@@ -271,7 +271,8 @@
       }
       A({ id: 'conversar', icon: '💬', label: 'Conversar', sub: '+relación', limit: 2, run: (g) => { r.rel = U.clamp(r.rel + U.int(1, 6), 0, 100); return U.pick([`Hablaste con ${n.first} sobre la vida. ${U.cap(MV.relLabel(t, n).toLowerCase())} feliz.`, `Charlaron de todo y de nada con ${n.first}.`, `${n.first} te contó un chisme jugoso.`, `Hablaron del clima durante 20 minutos. Intensísimo.`]); } });
       A({ id: 'tiempo', icon: '🫂', label: 'Pasar tiempo juntos', sub: '+relación, +felicidad', limit: 2, run: (g) => { r.rel = U.clamp(r.rel + U.int(4, 10), 0, 100); MV.fx.stat(g, 'happy', U.int(2, 5)); return quiet(g, U.pick([`Pasaste la tarde con ${n.first}. ${U.pick(['Vieron una película malísima.', 'Cocinaron algo incomible y se rieron mucho.', 'Fueron a caminar por el parque.', 'Jugaron cartas y hubo trampas.'])}`])); } });
-      A({ id: 'cumplido', icon: '🌹', label: 'Hacer un cumplido', sub: 'Endulza el día', limit: 1, run: (g) => { if (U.chance(0.8)) { r.rel = U.clamp(r.rel + U.int(2, 6), 0, 100); return `Le dijiste a ${n.first} que ${U.pick(['tiene una sonrisa preciosa', 'es una persona increíble', 'cocina mejor que nadie', 'su corte de pelo le queda genial'])}. Se sonrojó.`; } r.rel = U.clamp(r.rel - 3, 0, 100); return `Intentaste decirle un cumplido a ${n.first} pero sonó raro. Muy raro.`; } });
+      const school = t === 'curso' || t === 'profe'; // la escuela: menores y docentes, sin violencia ni nada que suene a romance
+      if (t !== 'profe' && !n.schoolTeacher) A({ id: 'cumplido', icon: '🌹', label: 'Hacer un cumplido', sub: 'Endulza el día', limit: 1, run: (g) => { if (U.chance(0.8)) { r.rel = U.clamp(r.rel + U.int(2, 6), 0, 100); return `Le dijiste a ${n.first} que ${U.pick(['tiene una sonrisa preciosa', 'es una persona increíble', 'cocina mejor que nadie', 'su corte de pelo le queda genial'])}. Se sonrojó.`; } r.rel = U.clamp(r.rel - 3, 0, 100); return `Intentaste decirle un cumplido a ${n.first} pero sonó raro. Muy raro.`; } });
       A({ id: 'regalo', icon: '🎁', label: 'Hacer un regalo', sub: 'Elige entre más de 35 regalos', limit: 1, ui: 'gift', relId: n.id,
         opts: (g) => rels.giftOptions(g, n.id).map((x) => ({ id: x.id, icon: x.icon, label: x.name, sub: U.money(x.price) })),
         run: (g, giftId) => rels.giveGift(g, n.id, giftId) });
@@ -456,7 +457,7 @@
           }
           return `Le pusiste sal al café de ${n.first}. Se rió (después de escupir).`;
         } r.rel = U.clamp(r.rel - 8, 0, 100); MV.sys.memory.remember(g, n.id, 'broma'); return `Tu broma a ${n.first} salió fatal. Ahora planea venganza.`; } });
-      if (p.age >= 8) A({ id: 'atacar', icon: '👊', label: 'Atacar', sub: 'Violencia: mala idea', limit: 1, confirm: `¿Atacar a ${n.first}?`,
+      if (p.age >= 8 && !school) A({ id: 'atacar', icon: '👊', label: 'Atacar', sub: 'Violencia: mala idea', limit: 1, confirm: `¿Atacar a ${n.first}?`,
         run: (g) => {
           r.rel = U.clamp(r.rel - U.int(25, 45), 0, 100); MV.fx.stat(g, 'karma', -8);
           MV.sys.memory.remember(g, n.id, 'golpe');
@@ -466,7 +467,7 @@
           if (r.rel < 15 && !MV.FAMILY.includes(t) && !ROMANTIC.includes(t)) r.type = 'enemigo';
           return win ? `Le diste una paliza a ${n.first}. No te sientes orgullos${U.gw(p.gender, 'o', 'a')}... o sí.` : `Atacaste a ${n.first} y te devolvió el doble. Mala idea.`;
         } });
-      if (p.age >= 16) A({ id: 'asesinar', icon: '🔪', label: 'Deshacerte de esta persona', sub: 'Crimen grave', limit: 1, confirm: `¿Intentar asesinar a ${n.first}? Esto es muy grave.`,
+      if (p.age >= 16 && !school) A({ id: 'asesinar', icon: '🔪', label: 'Deshacerte de esta persona', sub: 'Crimen grave', limit: 1, confirm: `¿Intentar asesinar a ${n.first}? Esto es muy grave.`,
         opts: () => [
           { id: 'veneno', icon: '☕', label: 'Algo raro en su café' },
           { id: 'accidente', icon: '🪜', label: 'Un "accidente" doméstico' },

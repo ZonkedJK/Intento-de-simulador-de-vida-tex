@@ -1108,11 +1108,35 @@ test('concordancia de género en los eventos de la escuela', () => {
   }
 });
 
+/** Un alumno de 9 sin abusón en el curso (así sale el evento viejo `abuson`) y con la barra dada. */
+function noBullyScene(seed, pop, gender) {
+  MV.rng.seed(seed);
+  const g = student(MV, seed, 9);
+  S().mates(g).forEach((x) => { if (x.m.role === 'abuson') x.m.role = 'comun'; });
+  g.p.edu.pop = pop; if (gender) g.p.gender = gender;
+  return g;
+}
+
 test('sin fama en los resultados con la barra baja', () => {
   const BIG = /leyenda|\brey\b|\breina\b|famos|popular/i;
   for (const bar of [15, 69]) for (const id of ESC) {
     const mk = () => { const g = escScene(81, 15, bar); g.p.edu.susp = 1; g.p.skills.arte = 70; return g; };
     everything(mk, id, showEv).forEach((t) => assert.ok(!BIG.test(t.replace(/no eres popular/gi, '')), `${id}: ${t}`));
+  }
+  // con la barra en 30: el evento viejo `abuson` y la acción "Enfrentar al abusón" (con nombre y sin nombre)
+  for (const gender of ['m', 'f']) {
+    const all = everything(() => noBullyScene(85, 30, gender), 'abuson', withOld);
+    assert.ok(all.length >= 6);
+    all.forEach((t) => assert.ok(!BIG.test(t) && !BAD_TEXT.test(t), t));
+    for (const named of [true, false]) for (const val of [true, false]) {
+      const g = escScene(86, 9, 30); g.p.gender = gender;
+      const ab = S().mate(g, 'abuson');
+      if (named) g.p.flags.abuson = ab.n.id; else { ab.m.role = 'comun'; g.p.flags.abuson = true; }
+      const a = MV.sys.edu.actions(g).find((x) => x.id === 'abuson');
+      const t = quiet(val, () => a.run(g));
+      assert.ok(!BIG.test(t) && !BAD_TEXT.test(t), t);
+      if (named) assert.ok(t.includes(ab.n.first), t);
+    }
   }
 });
 
@@ -1538,4 +1562,47 @@ test('coquetear con alguien dramático que dice que sí deja la pareja en 55 o m
     }
   }
   assert.ok(dating >= 100, 'parejas ' + dating);
+});
+
+test('con el curso y los profesores no hay Atacar, Deshacerte ni cumplidos al profesor', () => {
+  for (let s = 1; s <= 10; s++) {
+    MV.rng.seed(s);
+    const g = student(MV, s, 17, 'secundaria');
+    S().staff(g);
+    for (const x of S().mates(g)) {
+      const ids = MV.sys.rels.actions(g, x.r, x.n).map((a) => a.id);
+      assert.ok(!ids.includes('atacar') && !ids.includes('asesinar'), `${x.m.role}: ${ids.join(',')}`);
+    }
+    const t = S().teacher(g);
+    const tid = MV.sys.rels.actions(g, t.r, t.n).map((a) => a.id);
+    assert.ok(!tid.includes('atacar') && !tid.includes('asesinar') && !tid.includes('cumplido'), tid.join(','));
+    // ni como ex tutor que quedó de amigo
+    t.r.rel = 85; S().cleanup(g);
+    assert.strictEqual(t.r.type, 'amigo');
+    assert.ok(!MV.sys.rels.actions(g, t.r, t.n).some((a) => a.id === 'cumplido'));
+  }
+  // con un amigo adulto siguen estando (fuera de esta parte)
+  const h = game(MV, 3, 30); const a = person(MV, h, 'amigo', [], { age: 30 });
+  const ids = MV.sys.rels.actions(h, a.r, a.n).map((x) => x.id);
+  assert.ok(['atacar', 'asesinar', 'cumplido'].every((id) => ids.includes(id)));
+});
+
+
+test('el evento viejo del abusón no describe golpes y conserva sus efectos', () => {
+  const FORBID = /peg|golpe|nariz|piña|herid|sangre|moret|puñ|patada/i;
+  for (const gender of ['m', 'f']) {
+    everything(() => noBullyScene(87, 50, gender), 'abuson', withOld).forEach((t) => assert.ok(!FORBID.test(t), t));
+  }
+  // la tercera opción: ganar da +8 de felicidad y -1 de karma; perder, -5 de salud, -6 de felicidad y la bandera
+  const win = noBullyScene(88, 50), lose = noBullyScene(88, 50);
+  const vw = withOld(win, 'abuson'), h0 = win.p.stats.happy, k0 = win.p.karma;
+  quiet(true, () => MV.EV.choose(win, vw.choices[2].i));
+  assert.strictEqual(win.p.stats.happy, Math.min(100, h0 + 8));
+  assert.strictEqual(win.p.karma, k0 - 1);
+  assert.ok(!win.p.flags.abuson);
+  const vl = withOld(lose, 'abuson'), hl = lose.p.stats.health, hh = lose.p.stats.happy;
+  quiet(false, () => MV.EV.choose(lose, vl.choices[2].i));
+  assert.strictEqual(lose.p.stats.health, hl - 5);
+  assert.strictEqual(lose.p.stats.happy, Math.max(0, hh - 6));
+  assert.strictEqual(lose.p.flags.abuson, true);
 });

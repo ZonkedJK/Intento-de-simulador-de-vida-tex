@@ -48,11 +48,11 @@
     choices: [
       { t: 'Dársela', eff: { happy: -6, flag: 'abuson', msg: 'Le diste la merienda. Y mañana también. Y pasado...' } },
       { t: 'Decírselo a la maestra', eff: { p: 0.6, ok: { happy: 3, msg: 'La maestra intervino. El abusón ya no te molesta... de frente.' }, ko: { happy: -6, flag: 'abuson', msg: 'La maestra habló con él. Ahora te odia más. "Buchón".' } } },
-      { t: 'Pegarle en la nariz', eff: (g) => {
-        if (U.chance(0.4 + g.p.skills.deporte / 150)) { fx.stat(g, 'happy', 8); fx.stat(g, 'karma', -1); return 'Le diste un golpe y salió llorando. Te suspendieron un día, pero eres leyenda.'; }
-        fx.stat(g, 'health', -5); fx.stat(g, 'happy', -6); g.p.flags.abuson = true; return 'Le pegaste. Él te pegó más fuerte. Mucho más fuerte.';
+      { t: 'Apartarlo de un empujón', eff: (g) => {
+        if (U.chance(0.4 + g.p.skills.deporte / 150)) { fx.stat(g, 'happy', 8); fx.stat(g, 'karma', -1); return 'Lo apartaste de un empujón y le dijiste que basta. Te suspendieron un día, pero desde entonces te deja en paz.'; }
+        fx.stat(g, 'health', -5); fx.stat(g, 'happy', -6); g.p.flags.abuson = true; return 'Intentaste apartarlo, pero era el doble de grande y ni se movió. Te quedaste sin merienda y con el orgullo por el piso.';
       } },
-      { t: 'Intentar hacerte su amigo', eff: { p: (g) => 0.3 + g.p.skills.carisma / 150, ok: { happy: 5, skills: { carisma: 3 }, msg: 'Le hiciste un chiste y se rió. Ahora te protege de los demás.' }, ko: { happy: -5, flag: 'abuson', msg: 'Intentaste ser su amigo. Te metió en un tacho de basura.' } } }
+      { t: 'Intentar hacerte su amig{o}', eff: { p: (g) => 0.3 + g.p.skills.carisma / 150, ok: { happy: 5, skills: { carisma: 3 }, msg: 'Le hiciste un chiste y se rió. Ahora te protege de los demás.' }, ko: { happy: -5, flag: 'abuson', msg: 'Intentaste hacerte su amig{o}. Te tiró la mochila al tacho de basura.' } } }
     ] });
   ev({ id: 'concurso_dibujo', age: [6, 12], when: H.school, icon: '🖍️', scene: 'escuela', title: 'Concurso de dibujo',
     text: 'Hay un concurso de dibujo en la escuela. El premio: una caja de lápices de 48 colores.',
