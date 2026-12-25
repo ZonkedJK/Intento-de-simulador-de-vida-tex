@@ -64,7 +64,29 @@
       return n;
     },
 
-    /** Completa el curso: tutor, papeles que faltan y, desde los 14, quien te gusta. No cambia nada si ya está completo. */
+    /**
+     * Saca a alguien del curso con las reglas del fin de curso: el compañero con relación 60+ queda como amigo,
+     * la víctima con un recuerdo malo sin cobrar queda como enemigo y el resto sale de tu vida.
+     */
+    _leave(g, id) {
+      const r = MV.relOf(g, id);
+      if (!r || r.type !== 'curso') return;
+      if (r.rel >= 60) r.type = 'amigo';
+      else if ((r.mem || []).some((x) => x.v < 0 && !x.done)) r.type = 'enemigo'; // la víctima guarda el recuerdo
+      else MV.removeRel(g, id);
+    },
+
+    /** El tutor deja el curso: con relación 80+ queda como amigo; si no, sale de tu vida. */
+    _teacherLeaves(g, id) {
+      const r = MV.relOf(g, id);
+      if (r && r.type === 'profe') { if (r.rel >= 80) r.type = 'amigo'; else MV.removeRel(g, id); }
+    },
+
+    /**
+     * Completa el curso: tutor, papeles que faltan y, de los 14 a los 17, quien te gusta. No cambia nada si ya está
+     * completo. Los compañeros son siempre menores: quien cumple 18 deja el curso y su papel se llena con alguien
+     * de 17 o menos.
+     */
     staff(g) {
       const p = g.p;
       if (!school.active(p)) return;
@@ -84,7 +106,15 @@
       }
 
       // Quien ya no es compañero de curso (murió, pareja, enemigo...) sale del curso y conserva su relación.
-      c.mates = c.mates.filter((m) => { const x = live(g, m.id); return x && x.r.type === 'curso'; });
+      // Quien cumplió 18 sale con las reglas del fin de curso.
+      c.mates = c.mates.filter((m) => {
+        const x = live(g, m.id);
+        if (!x || x.r.type !== 'curso') return false;
+        if (x.n.age >= 18) { school._leave(g, m.id); return false; }
+        return true;
+      });
+      // Desde los 18 ya nadie del curso te gusta: es menor.
+      if (p.age >= 18) c.mates.forEach((m) => { if (m.role === 'crush') m.role = 'comun'; });
       // Perder el papel de mejor amigo.
       c.mates.forEach((m) => { if (m.role === 'amigo' && MV.relOf(g, m.id).rel < 30) m.role = 'comun'; });
 
@@ -183,16 +213,8 @@
     cleanup(g) {
       const e = g.p.edu, c = e.class;
       if (!c) return;
-      const t = c.teacher && MV.relOf(g, c.teacher.id);
-      if (t && t.type === 'profe') { if (t.rel >= 80) t.type = 'amigo'; else MV.removeRel(g, t.id); }
-      (c.mates || []).forEach((m) => {
-        const r = MV.relOf(g, m.id);
-        if (r && r.type === 'curso') {
-          if (r.rel >= 60) r.type = 'amigo';
-          else if ((r.mem || []).some((x) => x.v < 0 && !x.done)) r.type = 'enemigo'; // la víctima guarda el recuerdo
-          else MV.removeRel(g, m.id);
-        }
-      });
+      if (c.teacher) school._teacherLeaves(g, c.teacher.id);
+      (c.mates || []).forEach((m) => school._leave(g, m.id));
       e.class = null;
     },
 

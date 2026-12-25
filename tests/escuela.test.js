@@ -1418,3 +1418,73 @@ test('molestar no es la mejor manera de ser popular', () => {
   assert.ok(karma('abusona') < karma('amable'), 'karma');
   assert.ok(withSusp > res.abusona.length / 2, `suspensiones ${withSusp}/${res.abusona.length}`);
 });
+
+// ---- Arreglos de la revisión final ----
+/** Al cierre de cada año, fuera del encierro: todo `curso` tiene 17 o menos y nadie te gusta si tienes 18 o más. */
+function checkMinors(g, where) {
+  if (g.p.prison) return;
+  g.p.rels.filter((r) => r.type === 'curso').forEach((r) => {
+    const n = g.people[r.id];
+    assert.ok(n && n.age <= 17, `${where}: compañero de ${n && n.age} años con el jugador de ${g.p.age}`);
+    if (g.p.age >= 18) assert.ok(!MV.sys.rels.actions(g, r, n).some((a) => a.id === 'coquetear'), `${where}: coquetear con ${n.first} a los ${g.p.age}`);
+  });
+  const c = g.p.edu.class;
+  if (g.p.age >= 18 && c) assert.ok(!(c.mates || []).some((m) => m.role === 'crush'), `${where}: alguien te gusta con ${g.p.age}`);
+}
+
+test('los compañeros son siempre menores: una vida que repite y pasa por el centro de menores', () => {
+  let repeats = 0, released = 0;
+  for (let s = 1; s <= 12; s++) {
+    MV.rng.seed(s);
+    const g = game(MV, s, 5);
+    const p = g.p;
+    let repeated = false, jailed = false;
+    for (let i = 0; i < 30 && !g.over; i++) {
+      if (p.edu.done.includes('secundaria') && !p.edu.stage) break;
+      g.queue = [];
+      // de los 13 a los 14, notas por el piso para repetir el año
+      if (!repeated && p.age >= 13 && p.age <= 14) { p.stats.smarts = 0; p.yearActs = { faltar: 3 }; }
+      if (p.age === 15 && !jailed) { MV.sys.crime.jail(g, 3, 'Robo'); jailed = true; }
+      const year = p.edu.year, wasIn = !!p.prison;
+      MV.ageUp(g);
+      if (g.over) break;
+      if (p.edu.stage === 'secundaria' && !wasIn && p.edu.year <= year && p.age > 13) { repeated = true; p.stats.smarts = 60; }
+      if (wasIn && !p.prison) released++;
+      checkMinors(g, `seed ${s}, ${p.age} años`);
+    }
+    if (repeated) repeats++;
+  }
+  assert.ok(repeats >= 3, 'repitieron ' + repeats);
+  assert.ok(released >= 6, 'salieron del centro ' + released);
+});
+
+test('canRomance: nunca con un compañero de curso de 18 o más', () => {
+  const mk = (seed, pAge, nAge, type) => { const g = game(MV, seed, pAge); g.p.orientation = 'bi'; const x = person(MV, g, type, [], { age: nAge }); return MV.sys.rels.canRomance(g, x.n, x.r); };
+  assert.strictEqual(mk(5, 18, 18, 'curso'), false);
+  assert.strictEqual(mk(5, 19, 18, 'curso'), false);
+  assert.strictEqual(mk(5, 18, 19, 'curso'), false);
+  assert.strictEqual(mk(5, 18, 18, 'amigo'), true, 'un amigo adulto sí');
+  assert.strictEqual(mk(5, 16, 16, 'curso'), true, 'dos compañeros de 16 sí');
+});
+
+test('al cumplir 18 en la escuela, nadie del curso te gusta ni hay coqueteo', () => {
+  let seen = 0;
+  for (let s = 1; s <= 20; s++) {
+    MV.rng.seed(s);
+    const g = student(MV, s, 17, 'secundaria');
+    g.p.edu.year = 3; g.p.stats.smarts = 70; g.p.edu.perf = 80;
+    S().staff(g);
+    const c = S().mate(g, 'crush');
+    if (!c) continue;
+    seen++;
+    g.queue = [];
+    MV.ageUp(g);
+    if (g.over) continue;
+    assert.strictEqual(g.p.age, 18);
+    assert.ok(!S().mate(g, 'crush'), 'seed ' + s);
+    const r = MV.relOf(g, c.n.id);
+    if (r && r.type === 'curso') assert.ok(!MV.sys.rels.actions(g, r, c.n).some((a) => a.id === 'coquetear'), 'seed ' + s);
+    checkMinors(g, 'seed ' + s);
+  }
+  assert.ok(seen >= 10, 'crushes ' + seen);
+});

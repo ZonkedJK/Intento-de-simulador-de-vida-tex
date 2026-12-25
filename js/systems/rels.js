@@ -19,6 +19,7 @@
       if (!n || !n.alive || n.species !== 'humano') return false;
       if (n.schoolTeacher || (r && r.type === 'profe')) return false;
       if (r && (MV.FAMILY.includes(r.type) || ROMANTIC.includes(r.type))) return false;
+      if (r && r.type === 'curso' && (p.age >= 18 || n.age >= 18)) return false; // el curso es siempre de menores
       if (p.age < 14 || n.age < 14) return false;
       const minor = p.age < 18 || n.age < 18;
       if (minor && (p.age >= 18 || n.age >= 18 || Math.abs(p.age - n.age) > 2)) return false;

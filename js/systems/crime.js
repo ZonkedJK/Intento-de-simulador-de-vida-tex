@@ -82,6 +82,7 @@
     release(g, how) {
       const p = g.p;
       p.prison = null;
+      MV.sys.school.staff(g); // si vuelves a la escuela, el curso ya está al día (sin mayores de edad)
       MV.fx.stat(g, 'happy', 20);
       MV.EV.info(g, { title: 'Libertad', text: how || 'Cumpliste tu condena. Saliste con una bolsa de plástico y tus cordones de vuelta.', icon: '🕊️', scene: 'ciudad' });
     },
@@ -152,6 +153,7 @@
             if (U.chance(ch)) {
               const left = pr.left;
               p.prison = null; p.wanted = left;
+              MV.sys.school.staff(g);
               MV.ach.unlock(g, 'fuga');
               MV.fx.stat(g, 'happy', 20);
               return { cuchara: 'Tras meses cavando con una cuchara, saliste por una alcantarilla. Eres libre (y buscado).', disfraz: 'Saliste por la puerta principal disfrazado de guardia. Hasta te saludaron.', basura: 'Te escondiste entre la basura y el camión te sacó de la cárcel. Libre y apestoso.', soborno: 'El guardia "se olvidó" de cerrar una puerta. Eres libre.' }[opt] || 'Te fugaste.';
