@@ -78,14 +78,19 @@
       return persona.line(main, sign > 0 ? 'up' : 'down', n);
     },
 
-    /** Devuelve la misma acción con un `run` que aplica el ajuste y suma la línea de reacción. */
+    /**
+     * Devuelve la misma acción con un `run` que aplica el ajuste y suma la línea de reacción.
+     * Si la acción cambió el tipo de relación (empezar a salir, hacer las paces...), la relación nueva ya trae
+     * su propio valor y no se ajusta.
+     */
     wrap(g, r, n, action) {
       if (!action || typeof action.run !== 'function' || !n || n.species !== 'humano') return action;
       const orig = action.run;
       action.run = function () {
-        const before = r.rel;
+        const before = r.rel, type = r.type;
         fired = false;
         const out = orig.apply(this, arguments);
+        if (r.type !== type) { fired = false; return out; }
         const line = persona.adjust(g, r, n, action.id, before);
         return line && typeof out === 'string' ? `${out} ${line}` : out;
       };

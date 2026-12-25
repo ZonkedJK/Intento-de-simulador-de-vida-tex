@@ -1520,3 +1520,22 @@ test('el tutor que llega a los 65 se va y llega otro', () => {
     }
   }
 });
+
+test('coquetear con alguien dramático que dice que sí deja la pareja en 55 o más', () => {
+  let dating = 0;
+  for (let s = 1; s <= 300; s++) {
+    MV.rng.seed(s);
+    const g = game(MV, s, 25); g.p.orientation = 'bi';
+    const x = person(MV, g, 'amigo', ['dramático'], { age: 25 });
+    x.r.rel = 95;
+    const a = MV.sys.rels.actions(g, x.r, x.n).find((y) => y.id === 'coquetear');
+    assert.ok(a, 'coquetear');
+    const t = a.run(g);
+    assert.ok(!BAD_TEXT.test(t), t);
+    if (x.r.type === 'pareja') {
+      dating++;
+      assert.ok(x.r.rel >= 55 && x.r.rel <= 85, `seed ${s}: relación ${x.r.rel}`);
+    }
+  }
+  assert.ok(dating >= 100, 'parejas ' + dating);
+});
