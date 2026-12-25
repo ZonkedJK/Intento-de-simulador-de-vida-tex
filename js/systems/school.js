@@ -85,7 +85,7 @@
     /**
      * Completa el curso: tutor, papeles que faltan y, de los 14 a los 17, quien te gusta. No cambia nada si ya está
      * completo. Los compañeros son siempre menores: quien cumple 18 deja el curso y su papel se llena con alguien
-     * de 17 o menos.
+     * de 17 o menos. El tutor que llega a los 65 deja el curso con las reglas del fin de curso y llega otro.
      */
     staff(g) {
       const p = g.p;
@@ -95,6 +95,8 @@
       const c = e.class;
       c.mates = c.mates || [];
 
+      const old = school.teacher(g);
+      if (old && old.n.age >= MV.SCHOOL.RETIRE) { school._teacherLeaves(g, old.n.id); c.teacher = null; }
       if (!school.teacher(g)) {
         const sec = e.stage === 'secundaria';
         const gender = U.pick(['m', 'f']);

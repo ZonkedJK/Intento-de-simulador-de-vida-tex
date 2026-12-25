@@ -20,5 +20,6 @@
     crush: { icon: '💘', name: 'te gusta', rel: [45, 60], minAge: 14 }
   };
 
-  MV.SCHOOL = { CATCH: 0.25, EXPEL: 3, HIGH: 70, LOW: 30 };
+  /** RETIRE: edad con la que el tutor deja el curso (antes de que su ficha diga "Jubilado"). */
+  MV.SCHOOL = { CATCH: 0.25, EXPEL: 3, HIGH: 70, LOW: 30, RETIRE: 65 };
 })(window.MV = window.MV || {});

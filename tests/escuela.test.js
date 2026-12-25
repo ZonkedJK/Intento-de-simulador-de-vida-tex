@@ -1488,3 +1488,35 @@ test('al cumplir 18 en la escuela, nadie del curso te gusta ni hay coqueteo', ()
   }
   assert.ok(seen >= 10, 'crushes ' + seen);
 });
+
+test('el tutor que llega a los 65 se va y llega otro', () => {
+  for (const [rel, after] of [[85, 'amigo'], [60, null]]) {
+    MV.rng.seed(90);
+    const g = student(MV, 90, 15);
+    const t = S().teacher(g);
+    t.n.age = 65; t.r.rel = rel;
+    S().staff(g);
+    const t2 = S().teacher(g);
+    assert.ok(t2 && t2.n.id !== t.n.id, 'tutor nuevo');
+    assert.ok(t2.n.age >= 25 && t2.n.age <= 60);
+    const r = MV.relOf(g, t.n.id);
+    if (after) assert.strictEqual(r && r.type, after); else assert.ok(!r, 'sale de tu vida');
+  }
+  // con 64 se queda
+  MV.rng.seed(91);
+  const h = student(MV, 91, 15);
+  const k = S().teacher(h); k.n.age = 64;
+  S().staff(h);
+  assert.strictEqual(S().teacher(h).n.id, k.n.id);
+  // en una vida, ningún tutor llega a jubilado
+  for (let s = 92; s < 100; s++) {
+    MV.rng.seed(s);
+    const x = student(MV, s, 12, 'secundaria');
+    S().teacher(x).n.age = 60;
+    for (let i = 0; i < 5 && !x.over; i++) {
+      x.queue = []; MV.ageUp(x);
+      const tt = S().active(x.p) && S().teacher(x);
+      if (tt) assert.ok(tt.n.age < 65 && !/Jubilad/.test(tt.n.job), `tutor de ${tt.n.age}: ${tt.n.job}`);
+    }
+  }
+});
