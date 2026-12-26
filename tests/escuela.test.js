@@ -1709,3 +1709,24 @@ test('palabras de aquí: buchón o buchona y mala onda', () => {
   const lines = Object.values(MV.TRAIT_INFO.fiestero.lines).flat().map((fn) => fn({ first: 'Ana', gender: 'f' }));
   assert.ok(lines.every((t) => !/malos rollos/.test(t)) && lines.some((t) => /mala onda/.test(t)), lines.join(' | '));
 });
+
+test('pagar la universidad: tras reprobar no habla de puntos y el examen cuenta lo que estudiaste el último año', () => {
+  const M = MV.EDU.majors.medicina;
+  const uniEv = (g, ctx) => { g.queue = []; MV.EV.push(g, 'pagar_universidad', Object.assign({ major: 'medicina', mname: M.name }, ctx), true); return MV.EV.view(g); };
+  const g = game(MV, 95, 18); g.p.edu.done = ['primaria', 'secundaria']; g.p.edu.gpa = 95; g.p.stats.smarts = 40;
+  assert.match(uniEv(g, {}).text, /te suma 10 puntos en el examen/);
+  const failed = uniEv(g, { failed: true });
+  assert.ok(!/punto|exige un examen/.test(failed.text) && /reprobaste/i.test(failed.text) && !BAD_TEXT.test(failed.text), failed.text);
+  assert.ok(!failed.choices.some((c) => /pública/.test(c.label)));
+  // El examen se rinde después del cierre del año: cuenta lo estudiado en el año que terminó (p.lastActs).
+  const exam = (last) => {
+    const h = game(MV, 96, 18); h.p.edu.done = ['primaria', 'secundaria']; h.p.edu.gpa = 55; h.p.stats.smarts = M.smarts - 9;
+    h.p.lastActs = last; h.p.yearActs = {};
+    const v = uniEv(h, {});
+    const oi = MV.U.int; MV.U.int = () => 0;
+    try { MV.EV.choose(h, labelIdx(v, /pública/)); } finally { MV.U.int = oi; }
+    return h.p.edu.stage;
+  };
+  assert.strictEqual(exam({ estudiar: 3 }), 'universidad', 'tres veces estudiar: +9');
+  assert.notStrictEqual(exam({}), 'universidad');
+});

@@ -383,15 +383,18 @@
     id: 'pagar_universidad', manual: true, prison: 'any', icon: '💸', scene: 'universidad', title: '¿Cómo vas a pagar {mname}?',
     text: (g, ctx) => {
       const M = E.majors[ctx.major];
+      const priv = `La privada cuesta ${U.money(M.cost)} al año durante ${M.years} años.`;
+      if (ctx.failed) return `${priv} Reprobaste el examen de ingreso, así que la pública ya no es opción este año.`;
       const b = edu.examBonus(g.p);
       const nota = b > 0 ? ` Tu promedio te suma ${b} ${b === 1 ? 'punto' : 'puntos'} en el examen.` : b < 0 ? ` Tu promedio te resta ${-b} ${b === -1 ? 'punto' : 'puntos'} en el examen.` : '';
-      return `La privada cuesta ${U.money(M.cost)} al año durante ${M.years} años. La pública es gratis pero exige un examen (dificultad ${M.smarts}).${nota}`;
+      return `${priv} La pública es gratis pero exige un examen (dificultad ${M.smarts}).${nota}`;
     },
     choices: [
       { t: '🏛️ Universidad pública (rendir examen)', when: (g, ctx) => !ctx.failed,
         eff: (g, ctx) => {
           const M = E.majors[ctx.major];
-          if (g.p.stats.smarts + U.int(-15, 15) + (g.p.yearActs.estudiar || 0) * 3 + edu.examBonus(g.p) >= M.smarts) return edu.enrollUni(g, ctx.major, 'publica');
+          // El examen se rinde después del cierre del año: cuenta lo que estudiaste en el año que terminó.
+          if (g.p.stats.smarts + U.int(-15, 15) + ((g.p.lastActs || {}).estudiar || 0) * 3 + edu.examBonus(g.p) >= M.smarts) return edu.enrollUni(g, ctx.major, 'publica');
           MV.EV.push(g, 'pagar_universidad', Object.assign({}, ctx, { failed: true }), true);
           MV.fx.stat(g, 'happy', -6);
           return 'Reprobaste el examen de ingreso. Quedan otras opciones...';
