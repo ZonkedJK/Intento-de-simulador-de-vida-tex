@@ -204,7 +204,7 @@
     actions(g) {
       const p = g.p, e = p.edu;
       if (!school.active(p) || !school.mates(g).length) return [];
-      const opts = () => school.mates(g).filter((x) => x.m.role !== 'amigo').map((x) => ({ id: x.n.id, icon: '🎒', label: x.n.first, sub: x.m.role === 'comun' ? 'Compañero del curso' : U.gw(x.n.gender, MV.CLASS_ROLES[x.m.role].name.split('|')[0], MV.CLASS_ROLES[x.m.role].name.split('|')[1] || MV.CLASS_ROLES[x.m.role].name) }));
+      const opts = () => school.mates(g).filter((x) => x.m.role !== 'amigo').map((x) => ({ id: x.n.id, icon: '🎒', label: x.n.first, sub: x.m.role === 'comun' ? U.gw(x.n.gender, 'Compañero del curso', 'Compañera del curso') : U.gw(x.n.gender, MV.CLASS_ROLES[x.m.role].name.split('|')[0], MV.CLASS_ROLES[x.m.role].name.split('|')[1] || MV.CLASS_ROLES[x.m.role].name) }));
       return Object.keys(BULLY).filter((k) => !BULLY[k].primaria || e.stage === 'primaria').map((k) => {
         const d = BULLY[k];
         return { id: k, icon: d.icon, label: d.label, sub: d.sub, limit: 1, opts, run: (g, id) => school.tease(g, id, k) };

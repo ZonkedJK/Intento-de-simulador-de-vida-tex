@@ -1028,7 +1028,7 @@ test('la foto vergonzosa, la copia y la pelea con el mejor amigo', () => {
 
 test('los logros de la escuela', () => {
   ['delegado', 'abanderado', 'recreo'].forEach((id) => assert.ok(MV.ach.def(id) && MV.ach.def(id).name && MV.ach.def(id).icon && MV.ach.def(id).desc, id));
-  assert.strictEqual(MV.ach.def('delegado').name, 'Delegado del curso');
+  assert.strictEqual(MV.ach.def('delegado').name, 'Delegado o delegada del curso');
   assert.strictEqual(MV.ach.def('recreo').name, 'Rey o reina del recreo');
   let g = egresar(60, 95, false); MV.sys.edu.graduate(g);
   assert.ok(g.achLife.includes('abanderado'));
@@ -1654,4 +1654,31 @@ test('el rumor del profesor de química no suena a romance y concuerda en géner
   const d = MV.EV.byId.rumor_profe;
   assert.deepStrictEqual(Array.from(d.age), [13, 17]);
   assert.strictEqual(d.choices.length, 3);
+});
+
+test('concordancia: líneas de personalidad, compañeras en la lista de molestar y los logros de la escuela', () => {
+  // Las líneas de reacción solo reciben a la otra persona: con ella mujer no queda nada en masculino, ni "ti mismo".
+  const MASC = /\b(investigador|privado|mismo|callado|dormido|conmovido|rojo|ofendido)\b/;
+  const her = { first: 'Ana', gender: 'f' }, him = { first: 'Juan', gender: 'm' };
+  const all = (n) => Object.keys(MV.TRAIT_INFO).flatMap((id) => Object.values(MV.TRAIT_INFO[id].lines || {}).flat().map((fn) => fn(n)));
+  all(her).forEach((t) => assert.ok(!MASC.test(t) && !BAD_TEXT.test(t), t));
+  assert.ok(all(her).some((t) => /investigadora privada/.test(t)));
+  assert.ok(all(him).some((t) => /investigador privado/.test(t)));
+  // La lista de a quién molestar: "Compañera del curso" para ellas.
+  for (const gender of ['m', 'f']) {
+    MV.rng.seed(91);
+    const g = student(MV, 91, 13); g.p.gender = 'f';
+    const x = S().mates(g).find((y) => y.m.role === 'rival');
+    x.m.role = 'comun'; x.n.gender = gender;
+    const o = MV.sys.edu.actions(g).find((a) => a.id === 'burla').opts(g).find((y) => y.id === x.n.id);
+    assert.strictEqual(o.sub, gender === 'f' ? 'Compañera del curso' : 'Compañero del curso');
+  }
+  // Los logros se ven en todas las vidas: llevan las dos formas, como "Rey o reina del recreo".
+  assert.strictEqual(MV.ach.def('delegado').name, 'Delegado o delegada del curso');
+  assert.strictEqual(MV.ach.def('abanderado').name, 'Abanderado o abanderada');
+  // Y el texto de ganar la elección, con jugadora.
+  const g = escScene(92, 15, 80); setGenders(g, 'f', 'f');
+  const v = showEv(g, 'esc_delegado');
+  const t = quiet(true, () => MV.EV.choose(g, v.choices[0].i)).msg;
+  assert.ok(/delegada del curso/.test(t) && !/delegado/.test(t), t);
 });

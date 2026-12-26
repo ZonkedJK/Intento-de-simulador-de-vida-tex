@@ -77,12 +77,12 @@
       down: [(n) => `${n.first} no dijo nada. Lo está publicando en el grupo de chat.`, (n) => `${n.first} puso cara de "no cuento nada" y a los diez minutos lo sabía el barrio.`]
     },
     'leal': {
-      up: [(n) => `${n.first} te defendería hasta de ti mismo. Y esta vez lo anotó con cariño.`, (n) => `${n.first} es ${lab('leal', n)} y tomó el gesto como un pacto de por vida.`],
+      up: [(n) => `${n.first} te defendería hasta de tu propia sombra. Y esta vez lo anotó con cariño.`, (n) => `${n.first} es ${lab('leal', n)} y tomó el gesto como un pacto de por vida.`],
       down: [(n) => `A ${n.first} le dolió más de lo que dice, pero te sigue defendiendo en voz baja.`, (n) => `${n.first} te perdonó casi sin parpadear. Casi.`]
     },
     'celoso': {
       up: [(n) => `${n.first} lo disfrutó, aunque revisó dos veces quién más estaba en la foto.`, (n) => `${n.first} sonrió y, de reojo, miró tu celular. Rutina.`],
-      down: [(n) => `${n.first} puso cara de investigador privado y te hizo ocho preguntas.`, (n) => `${n.first} se pasó la noche pensando en quién tenía la culpa. Spoiler: tú.`]
+      down: [(n) => `${n.first} puso cara de ${gw(n, 'investigador privado', 'investigadora privada')} y te hizo ocho preguntas.`, (n) => `${n.first} se pasó la noche pensando en quién tenía la culpa. Spoiler: tú.`]
     },
     'divertido': {
       up: [(n) => `${n.first} se rió tan fuerte que los vecinos preguntaron si todo estaba bien.`, (n) => `${n.first} lo convirtió en anécdota antes de que terminara el día.`],
