@@ -1638,3 +1638,20 @@ test('el evento viejo del abusón no describe golpes y conserva sus efectos', ()
   assert.strictEqual(lose.p.stats.happy, Math.max(0, hh - 6));
   assert.strictEqual(lose.p.flags.abuson, true);
 });
+
+test('el rumor del profesor de química no suena a romance y concuerda en género', () => {
+  const ROM = /enamorad|novi|beso|gust|coquete|amor|cita\b|sonroj/i;
+  for (const gender of ['m', 'f']) {
+    const mk = () => { MV.rng.seed(90); const g = student(MV, 90, 15); g.p.gender = gender; g.queue = []; return g; };
+    const all = everything(mk, 'rumor_profe', withOld);
+    assert.ok(all.length >= 6, all.join(' | '));
+    all.forEach((t) => assert.ok(!ROM.test(t) && !BAD_TEXT.test(t), t));
+    const txt = all.join(' ');
+    if (gender === 'f') assert.ok(/la preferida/.test(txt) && !/el preferido|enamorado/.test(txt), txt);
+    else assert.ok(/el preferido/.test(txt) && !/la preferida/.test(txt), txt);
+  }
+  // mismas edades y efectos parecidos
+  const d = MV.EV.byId.rumor_profe;
+  assert.deepStrictEqual(Array.from(d.age), [13, 17]);
+  assert.strictEqual(d.choices.length, 3);
+});

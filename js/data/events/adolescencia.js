@@ -149,9 +149,9 @@
       { t: 'Mirar desde la tribuna', eff: { happy: 2, msg: 'Miraste el torneo y comiste nachos. Victoria personal.' } }
     ] });
   ev({ id: 'rumor_profe', age: [13, 17], when: H.school, icon: '🗣️', scene: 'escuela', title: 'El rumor',
-    text: 'Corre el rumor de que estás enamorado del profesor de química.',
+    text: (g) => `Corre el rumor de que eres ${U.gw(g.p.gender, 'el preferido', 'la preferida')} del profesor de química y que te pasa las preguntas del examen antes que a nadie.`,
     choices: [
-      { t: 'Negarlo con furia', eff: { happy: -3, msg: 'Lo negaste con tanta furia que ahora todos están más convencidos.' } },
+      { t: 'Negarlo con furia', eff: { happy: -3, msg: 'Lo negaste con tanta furia que ahora todos están más convencidos. Hasta te piden que les consigas las respuestas.' } },
       { t: 'Ignorarlo', eff: { karma: 1, msg: 'Lo ignoraste. En dos semanas el rumor pasó a otra víctima.' } },
       { t: 'Inventar un rumor peor sobre otro', eff: { karma: -4, skills: { carisma: 2 }, msg: 'Inventaste que el director tiene una doble vida como mago. Funcionó demasiado bien.' } }
     ] });
