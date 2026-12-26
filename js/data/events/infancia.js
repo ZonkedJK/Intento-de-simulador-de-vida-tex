@@ -98,7 +98,7 @@
   ev({ id: 'cumple_fiesta', age: [4, 12], icon: '🎂', scene: 'fiesta', title: '¡Tu cumpleaños!',
     text: 'Se acerca tu cumpleaños. ¿Qué fiesta quieres?',
     choices: [
-      { t: 'Piñata y payaso', eff: { p: 0.75, ok: { happy: 7, msg: 'La piñata explotó y hubo una estampida de niños. Fiesta perfecta.' }, ko: { happy: -2, msg: 'El payaso llegó borracho y lloró en el inflable. Inolvidable, por las razones equivocadas.' } } },
+      { t: 'Piñata y payaso', eff: { p: 0.75, ok: { happy: 7, msg: 'La piñata explotó y hubo una estampida de niños. Fiesta perfecta.' }, ko: { happy: -2, msg: 'El payaso llegó tardísimo y lloró en el inflable. Inolvidable, por las razones equivocadas.' } } },
       { t: 'Fiesta temática de dinosaurios', eff: { happy: 6, smarts: 1, msg: 'Fiesta de dinosaurios. Tu tío se disfrazó de T-Rex y se cayó en la torta.' } },
       { t: 'Pedir dinero en vez de fiesta', eff: { money: [20, 200], happy: 2, skills: { crimen: 1 }, msg: 'Pediste el dinero en efectivo. Recaudaste {amount}. Futuro empresario o futuro estafador.' } }
     ] });
