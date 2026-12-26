@@ -231,14 +231,32 @@
       return e.pop;
     },
 
-    /** Cierre de año dentro del curso: popularidad y carácter del tutor. */
+    /**
+     * Lo que resta en el año la marca de abusón: si molestaste 3 veces o más en la etapa y volviste a hacerlo en el
+     * último año, el curso te evita, 1 por cada vez desde la tercera, hasta MV.SCHOOL.SHUN. Si no, 0.
+     */
+    shun(g) {
+      const p = g.p, e = p.edu, n = e.bullied || 0;
+      if (n < 3 || e.lastBully == null || e.lastBully < p.age - 1) return 0;
+      return Math.min(MV.SCHOOL.SHUN, n - 2);
+    },
+
+    /**
+     * Cierre de año dentro del curso: popularidad y carácter del tutor. La barra suma 2 por club, resta 4 si faltaste
+     * 2 veces o más y resta lo de la marca de abusón; después se acerca un 20 % (MV.SCHOOL.PULL) a 50.
+     */
     yearly(g) {
       const p = g.p, e = p.edu;
       if (!school.active(p)) return;
       school.staff(g);
       const acts = p.lastActs || {};
       let pop = school.pop(g, 0) + 2 * MV.sys.edu.clubsOf(p).length - ((acts.faltar || 0) >= 2 ? 4 : 0);
-      pop = pop + (50 - pop) * 0.1;
+      const shun = school.shun(g);
+      if (shun) {
+        pop -= shun;
+        MV.log(g, `Te ganaste el nombre de ${U.gw(p.gender, 'abusón', 'abusona')} del curso: cada vez más compañeros te esquivan en el recreo.`, '😶', 'bad');
+      }
+      pop = pop + (50 - pop) * MV.SCHOOL.PULL;
       e.pop = U.clamp(Math.round(pop), 0, 100);
       if (e.pop >= 90 && e.stage === 'secundaria' && MV.ach) MV.ach.unlock(g, 'recreo');
       const t = school.teacher(g);

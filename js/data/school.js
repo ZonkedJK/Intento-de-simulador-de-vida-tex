@@ -20,6 +20,9 @@
     crush: { icon: '💘', name: 'te gusta', rel: [45, 60], minAge: 14 }
   };
 
-  /** RETIRE: edad con la que el tutor deja el curso (antes de que su ficha diga "Jubilado"). */
-  MV.SCHOOL = { CATCH: 0.25, EXPEL: 3, HIGH: 70, LOW: 30, RETIRE: 65 };
+  /**
+   * RETIRE: edad con la que el tutor deja el curso (antes de que su ficha diga "Jubilado").
+   * PULL: cuánto se acerca la barra a 50 cada año escolar. SHUN: lo más que resta en un año la marca de abusón.
+   */
+  MV.SCHOOL = { CATCH: 0.25, EXPEL: 3, HIGH: 70, LOW: 30, RETIRE: 65, PULL: 0.2, SHUN: 10 };
 })(window.MV = window.MV || {});

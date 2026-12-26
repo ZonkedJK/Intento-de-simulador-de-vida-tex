@@ -61,7 +61,10 @@ function socialAct(MV, g) {
   }
 }
 
-/** Vida escolar (solo con `school`): 'amable' hace amigos, se une a un club y estudia; 'abusona' usa las acciones de abusón. */
+/**
+ * Vida escolar (solo con `school`): 'amable' hace amigos, se une a un club y estudia; 'abusona' usa las acciones de
+ * abusón; 'abusona_clubes' molesta y además se une a un club, como la amable.
+ */
 function schoolAct(MV, g, mode) {
   const p = g.p;
   if (p.prison || !MV.sys.school.active(p)) return;
@@ -79,7 +82,10 @@ function schoolAct(MV, g, mode) {
     }
   };
   if (mode === 'amable') { go('amigos', 2); go('club'); go('estudiar', 3); }
-  else if (mode === 'abusona') { ['burla', 'broma_pesada', 'merienda'].forEach((id) => go(id)); }
+  else if (mode === 'abusona' || mode === 'abusona_clubes') {
+    ['burla', 'broma_pesada', 'merienda'].forEach((id) => go(id));
+    if (mode === 'abusona_clubes') go('club');
+  }
 }
 
 function special(MV, g, social) {

@@ -276,11 +276,11 @@ test('lo que hace un año', () => {
   const g = student(MV, 33, 9);
   g.p.edu.pop = 60; g.p.clubs = ['robotica', 'sport:futbol']; g.p.lastActs = {};
   S().yearly(g);
-  assert.strictEqual(g.p.edu.pop, 63);
+  assert.strictEqual(g.p.edu.pop, 61); // 60 + 2 × 2 = 64; el tirón del 20 % hacia 50: 64 - 2,8 = 61,2 -> 61
   const h = student(MV, 34, 9);
   h.p.edu.pop = 60; h.p.clubs = []; h.p.lastActs = { faltar: 2 };
   S().yearly(h);
-  assert.strictEqual(h.p.edu.pop, 55);
+  assert.strictEqual(h.p.edu.pop, 55); // 60 - 4 = 56; 56 - 1,2 = 54,8 -> 55
   // fuera de la escuela, nada
   const u = game(MV, 35, 19);
   u.p.edu.done = ['primaria', 'secundaria'];
@@ -434,8 +434,8 @@ test('faltar dos veces en el año baja la barra (por MV.ageUp)', () => {
     MV.ageUp(g);
     return g.p.edu.pop;
   };
-  assert.strictEqual(run(1), 59); // 60 -> 10 % hacia 50
-  assert.strictEqual(run(2), 55); // 60 - 4 = 56 -> 55
+  assert.strictEqual(run(1), 58); // 60 -> 20 % hacia 50: 58
+  assert.strictEqual(run(2), 55); // 60 - 4 = 56; 56 - 1,2 = 54,8 -> 55
 });
 
 test('estudiar durante el año sube el rendimiento que calcula edu.yearly', () => {
@@ -1417,7 +1417,7 @@ test('30 vidas con escuela', () => {
   assert.ok(conGpa > 0, 'alguien egresa con gpa');
 });
 
-/** Vive hasta egresar de la secundaria (o morir) con la estrategia dada; cuenta las suspensiones. */
+/** Vive hasta egresar de la secundaria (o morir) con la estrategia dada; cuenta las suspensiones y mira el logro del recreo. */
 function lifeToGrad(seed, mode) {
   const MV = load({ seed });
   const g = MV.newGame({ seed });
@@ -1426,21 +1426,53 @@ function lifeToGrad(seed, mode) {
   MV.sys.school._suspend = function (gg) { susp++; return orig.call(this, gg); };
   let reached = false;
   agent.live(MV, g, { acts: 2, school: mode, check: (x) => { if (x.p.edu.popEgreso != null) { reached = true; x.over = true; } } });
-  return { pop: g.p.edu.popEgreso, karma: g.p.karma, susp, reached };
+  return { pop: g.p.edu.popEgreso, karma: g.p.karma, susp, reached, recreo: (g.achLife || []).includes('recreo') };
 }
 
 test('molestar no es la mejor manera de ser popular', () => {
   const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
-  const res = { amable: [], abusona: [] };
-  for (const mode of ['amable', 'abusona']) for (let s = 900; s < 940; s++) res[mode].push(lifeToGrad(s, mode));
+  const MODES = ['amable', 'abusona', 'abusona_clubes'];
+  const res = {};
+  for (const mode of MODES) { res[mode] = []; for (let s = 900; s < 940; s++) res[mode].push(lifeToGrad(s, mode)); }
+  // Todo sobre la misma población: las vidas que egresaron de la secundaria.
   const ok = (m) => res[m].filter((r) => r.reached);
-  const pop = (m) => avg(ok(m).map((r) => r.pop)), karma = (m) => avg(res[m].map((r) => r.karma));
+  const pop = (m) => avg(ok(m).map((r) => r.pop)), karma = (m) => avg(ok(m).map((r) => r.karma));
+  const kings = ok('amable').filter((r) => r.recreo).length;
   const withSusp = res.abusona.filter((r) => r.susp > 0).length;
-  if (process.env.MV_BALANCE) console.log({ popA: pop('amable'), popB: pop('abusona'), karmaA: karma('amable'), karmaB: karma('abusona'), withSusp, n: [ok('amable').length, ok('abusona').length] });
-  assert.ok(ok('amable').length >= 20 && ok('abusona').length >= 20, 'suficientes vidas llegan al egreso');
-  assert.ok(pop('abusona') <= pop('amable'), `popularidad ${pop('abusona')} vs ${pop('amable')}`);
-  assert.ok(karma('abusona') < karma('amable'), 'karma');
+  if (process.env.MV_BALANCE) console.log(MODES.map((m) => ({ m, n: ok(m).length, pop: pop(m), karma: karma(m), recreo: ok(m).filter((r) => r.recreo).length, susp: res[m].filter((r) => r.susp > 0).length })));
+  MODES.forEach((m) => assert.ok(ok(m).length >= 20, 'suficientes vidas llegan al egreso: ' + m));
+  assert.ok(pop('amable') >= pop('abusona_clubes') + 3, `con clubes: amable ${pop('amable')} vs abusona ${pop('abusona_clubes')}`);
+  assert.ok(pop('amable') > pop('abusona'), `amable ${pop('amable')} vs abusona ${pop('abusona')}`);
+  assert.ok(pop('amable') >= 60 && pop('amable') <= 90, 'amable entre 60 y 90: ' + pop('amable'));
+  assert.ok(kings >= 1 && kings <= 0.6 * ok('amable').length, `rey o reina del recreo: ${kings}/${ok('amable').length}`);
+  assert.ok(karma('abusona') < karma('amable') && karma('abusona_clubes') < karma('amable'), 'karma');
   assert.ok(withSusp > res.abusona.length / 2, `suspensiones ${withSusp}/${res.abusona.length}`);
+});
+
+test('la fama de abusón se paga: el curso te evita cada año que sigues molestando', () => {
+  // Un año sin clubes ni faltas, con la barra en 60: el tirón del 20 % hacia 50 la deja en 58.
+  const run = (bullied, lastBully) => {
+    const g = student(MV, 57, 14);
+    g.p.edu.pop = 60; g.p.clubs = []; g.p.lastActs = {};
+    g.p.edu.bullied = bullied; if (lastBully != null) g.p.edu.lastBully = g.p.age - lastBully;
+    S().yearly(g);
+    return g;
+  };
+  assert.strictEqual(run(0).p.edu.pop, 58);
+  assert.strictEqual(run(2, 1).p.edu.pop, 58, 'con 2 veces todavía no');
+  assert.strictEqual(run(3, 1).p.edu.pop, 57, '3 veces: -1, 59 -> 57');
+  assert.strictEqual(run(6, 1).p.edu.pop, 55, '6 veces: -4, 56 -> 54,8 -> 55');
+  assert.strictEqual(run(30, 1).p.edu.pop, 50, 'hasta -10: 50 -> 50');
+  assert.strictEqual(run(6, 3).p.edu.pop, 58, 'si dejaste de molestar, el curso deja de evitarte');
+  // el texto del año, en el género del jugador y sin decir que eres popular
+  for (const gender of ['m', 'f']) {
+    const g = student(MV, 58, 14); g.p.gender = gender;
+    g.p.edu.pop = 60; g.p.clubs = []; g.p.lastActs = {}; g.p.edu.bullied = 6; g.p.edu.lastBully = g.p.age - 1;
+    S().yearly(g);
+    const items = g.log[g.log.length - 1].items, txt = items.length ? items[items.length - 1].t : '';
+    assert.ok(gender === 'f' ? /abusona/.test(txt) : /abusón/.test(txt), txt);
+    assert.ok(!/popular|famos|nadie te quiere/i.test(txt) && !BAD_TEXT.test(txt), txt);
+  }
 });
 
 // ---- Arreglos de la revisión final ----
