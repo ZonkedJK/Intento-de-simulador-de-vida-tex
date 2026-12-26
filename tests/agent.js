@@ -75,7 +75,7 @@ function schoolAct(MV, g, mode) {
     for (let i = 0; i < (n || 1) && !g.over; i++) {
       p.yearActs = p.yearActs || {};
       if ((p.yearActs[id] || 0) >= (a.limit || 1)) return;
-      const os = a.opts ? (a.opts(g) || []).filter((x) => !/^(Ya |Ya estás)/.test(x.sub || '')) : [undefined];
+      const os = a.opts ? (a.opts(g) || []).filter((x) => !/^Ya /.test(x.sub || '')) : [undefined];
       if (!os.length) return;
       const o = os[0] === undefined ? undefined : MV.U.pick(os).id;
       MV.doAction(g, a, o, p.yearActs);
