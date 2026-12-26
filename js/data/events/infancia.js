@@ -48,9 +48,9 @@
     choices: [
       { t: 'Dársela', eff: { happy: -6, flag: 'abuson', msg: 'Le diste la merienda. Y mañana también. Y pasado...' } },
       { t: 'Decírselo a la maestra', eff: { p: 0.6, ok: { happy: 3, msg: 'La maestra intervino. El abusón ya no te molesta... de frente.' }, ko: { happy: -6, flag: 'abuson', msg: 'La maestra habló con él. Ahora te odia más. "Buchón".' } } },
-      { t: 'Apartarlo de un empujón', eff: (g) => {
-        if (U.chance(0.4 + g.p.skills.deporte / 150)) { fx.stat(g, 'happy', 8); fx.stat(g, 'karma', -1); return 'Lo apartaste de un empujón y le dijiste que basta. Te suspendieron un día, pero desde entonces te deja en paz.'; }
-        fx.stat(g, 'health', -5); fx.stat(g, 'happy', -6); g.p.flags.abuson = true; return 'Intentaste apartarlo, pero era el doble de grande y ni se movió. Te quedaste sin merienda y con el orgullo por el piso.';
+      { t: 'Plantarte y decirle que basta', eff: (g) => {
+        if (U.chance(0.4 + g.p.skills.deporte / 150)) { fx.stat(g, 'happy', 8); fx.stat(g, 'karma', -1); return 'Te plantaste y le gritaste que basta, con tanta fuerza que salió media escuela a mirar. Desde entonces te deja en paz.'; }
+        fx.stat(g, 'health', -5); fx.stat(g, 'happy', -6); g.p.flags.abuson = true; return 'Intentaste plantarte, pero la voz te salió finita y se rió. Te quedaste sin merienda y con el orgullo por el piso.';
       } },
       { t: 'Intentar hacerte su amig{o}', eff: { p: (g) => 0.3 + g.p.skills.carisma / 150, ok: { happy: 5, skills: { carisma: 3 }, msg: 'Le hiciste un chiste y se rió. Ahora te protege de los demás.' }, ko: { happy: -5, flag: 'abuson', msg: 'Intentaste hacerte su amig{o}. Te tiró la mochila al tacho de basura.' } } }
     ] });
@@ -195,12 +195,12 @@
       { t: 'Sin casco, como los valientes', eff: { p: 0.7, ok: { happy: 6, msg: '¡Aprendiste a la primera! El viento en la cara. Libertad.' }, ko: { cond: 'fractura', happy: -5, msg: 'Te estrellaste contra un buzón. El buzón ganó.' } } },
       { t: 'Que me sigan sosteniendo', eff: { happy: 2, msg: 'Tu padre corrió detrás de ti dos kilómetros. Ahora él necesita un cardiólogo.' } }
     ] });
-  ev({ id: 'amor_infantil', age: [8, 12], icon: '💌', scene: 'escuela', title: 'Te gusta alguien',
-    text: 'Te gusta alguien de tu clase. Mucho. Te pones rojo cuando pasa.',
+  ev({ id: 'amor_infantil', age: [8, 12], icon: '🤝', scene: 'escuela', title: 'Un amigo nuevo',
+    text: (g) => `Quieres ser ${U.gw(g.p.gender, 'amigo', 'amiga')} de alguien de tu clase. Todavía no sabes cómo empezar.`,
     choices: [
-      { t: 'Darle una carta', eff: { p: 0.4, ok: { happy: 8, msg: 'Te respondió con otra carta: "Sí, me gustas. ¿Quieres compartir el recreo?"' }, ko: { happy: -6, msg: 'Leyó tu carta en voz alta frente a todos. Trauma desbloqueado.' } } },
-      { t: 'Tirarle del pelo (método antiguo)', eff: { karma: -1, happy: -2, msg: 'Le tiraste del pelo. No funcionó. Nunca funciona.' } },
-      { t: 'Sufrir en silencio', eff: { happy: -2, skills: { arte: 2 }, msg: 'Escribiste su nombre 400 veces en tu cuaderno. Arte puro.' } }
+      { t: 'Regalarle un dibujo', eff: { p: 0.4, ok: { happy: 8, msg: 'Te devolvió otro dibujo: los dos en un cohete. "¿Jugamos en el recreo?"' }, ko: { happy: -6, msg: 'Miró tu dibujo y preguntó si el perro era una papa. Era un caballo.' } } },
+      { t: 'Invitar a jugar en el recreo', eff: { p: 0.5, ok: { happy: 5, skills: { carisma: 2 }, msg: 'Jugaron todo el recreo y se pelearon por quién era el dragón. Buena señal.' }, ko: { happy: -2, msg: 'Ya tenía equipo para jugar. Mañana vuelves a probar.' } } },
+      { t: 'Esperar a que hable primero', eff: { happy: -2, skills: { arte: 2 }, msg: 'Mientras esperabas, llenaste tu cuaderno de dragones. Arte puro.' } }
     ] });
   ev({ id: 'hermano_juguete', age: [4, 12], when: H.has('hermano'), target: H.rel('hermano'), icon: '🧸', title: 'Juguete roto',
     text: '{t} rompió tu juguete favorito. Dice que fue "sin querer".',

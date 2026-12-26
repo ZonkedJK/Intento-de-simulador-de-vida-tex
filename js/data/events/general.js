@@ -138,24 +138,48 @@
       { t: 'Salir con humor: brindar por la paz mundial', eff: { p: 0.6, ok: { happy: 4, skills: { carisma: 1 }, msg: 'Levantaste la copa "por la paz, empezando por esta mesa". Todos se rieron y cambiaron de tema.' }, ko: { stress: 3, msg: 'Tu tío dijo que la paz mundial es un invento de los otros. Siguió el debate.' } } }
     ] });
 
+  // — Centro de menores —
+  /** Portarse bien acerca la salida. */
+  const behave = (n, msg) => (g) => { if (g.p.prison) g.p.prison.behavior = U.clamp(g.p.prison.behavior + n, 0, 100); return msg; };
+  ev({ id: 'menores_taller', prison: true, age: [10, 17], cd: 2, icon: '🛠️', scene: 'carcel', title: 'Hay taller',
+    text: 'En el centro abren los talleres de la tarde. Puedes anotarte en uno. El de siesta no existe, ya preguntaste.',
+    choices: [
+      { t: '🪚 Carpintería', eff: { skills: { arte: 3 }, happy: 3, then: behave(8, 'Hiciste un banquito. Tiene tres patas y media, pero la profesora dijo que tiene personalidad.') } },
+      { t: '🥕 La huerta', eff: { skills: { cocina: 3 }, health: 2, then: behave(8, 'Plantaste zanahorias y las saludas cada mañana. Una ya asomó. Fue el acontecimiento de la semana.') } },
+      { t: '🥁 Música', eff: { skills: { musica: 4 }, happy: 4, then: behave(6, 'Te tocó el tambor. Ahora todo el pasillo sabe que tienes ritmo, lo quiera o no.') } }
+    ] });
+  ev({ id: 'menores_educadora', prison: true, age: [10, 17], cd: 2, icon: '☕', scene: 'carcel', title: 'Alguien que escucha',
+    text: 'Marta, una de las educadoras, se sienta cerca con dos tazas de chocolatada y pregunta cómo estás. De verdad.',
+    choices: [
+      { t: 'Contarle cómo te sientes', eff: { happy: 6, stress: -10, then: behave(8, 'Hablaron un largo rato. Marta no te retó ni una vez. Saliste con el pecho más liviano.') } },
+      { t: 'Zafar con un chiste', eff: { happy: 2, skills: { carisma: 2 }, then: behave(2, 'Marta se rió y dijo que la oferta sigue en pie. La chocolatada también.') } },
+      { t: 'Pedirle ayuda con la tarea', eff: { smarts: 3, then: behave(8, 'Repasaron fracciones con galletitas. Por primera vez, las fracciones tuvieron sentido.') } }
+    ] });
+  ev({ id: 'menores_carta', prison: true, age: [10, 17], cd: 2, icon: '✉️', scene: 'carcel', title: 'Extrañar tu casa',
+    text: 'Hoy extrañas tu casa: tu almohada, el ruido de la cocina y hasta que te manden a ordenar.',
+    choices: [
+      { t: 'Escribir una carta a casa', eff: { happy: 5, stress: -6, then: (g) => { MV.rels(g, 'padre').forEach((x) => { x.r.rel = U.clamp(x.r.rel + 5, 0, 100); }); return behave(5, 'Escribiste tres páginas y una posdata sobre la comida. La carta ya va en camino.')(g); } } },
+      { t: 'Dibujar tu cuarto de memoria', eff: { skills: { arte: 3 }, happy: 2, then: behave(3, 'Dibujaste tu cuarto con todo, hasta la media perdida debajo de la cama. Lo pegaste en la pared.') } }
+    ] });
+
   // — Cárcel —
-  ev({ id: 'carcel_companero', prison: true, age: [10, 110], icon: '🛏️', scene: 'carcel', title: 'Compañero de celda',
+  ev({ id: 'carcel_companero', prison: true, age: [18, 110], icon: '🛏️', scene: 'carcel', title: 'Compañero de celda',
     text: (g) => `Tu nuevo compañero de celda, ${MV.randomFirst('m', g.p.country)} "${U.pick(['El Martillo', 'Cucaracha', 'Dedos', 'El Abuelo', 'Sonrisas'])}", ronca como un oso y habla dormido.`,
     choices: [
       { t: 'Hacerte su amigo', eff: (g) => { const n = MV.newNPC(g, { gender: 'm', age: U.int(20, 60), country: g.p.country, job: 'Recluso' }); MV.addRel(g, n, 'amigo', U.int(40, 70)); fx.skill(g, 'crimen', 2); return `Te hiciste amigo de ${n.first}. Te enseñó a abrir cerraduras con un clip.`; } },
       { t: 'Pedir cambio de celda', eff: { p: 0.4, ok: { stress: -5, msg: 'Te cambiaron de celda. El nuevo compañero solo silba. Mejora.' }, ko: { stress: 5, msg: 'El guardia se rió. Te quedas con el oso.' } } },
       { t: 'Marcar territorio', eff: { p: 0.5, ok: { happy: 3, msg: 'Le dejaste claro quién manda. Ahora ronca más bajito.' }, ko: { health: -10, msg: 'Intentaste marcar territorio. Él marcó tu cara.' } } }
     ] });
-  ev({ id: 'carcel_comida', prison: true, age: [10, 110], icon: '🥣', scene: 'carcel', text: (g) => `La comida de hoy: ${U.pick(['algo gris con grumos', 'sopa de "carne" (no se especifica de qué)', 'puré de algo que se movía', 'pan duro con esperanza'])}. Tu estómago llora.`, auto: { health: -1, happy: -2 } });
+  ev({ id: 'carcel_comida', prison: true, age: [18, 110], icon: '🥣', scene: 'carcel', text: (g) => `La comida de hoy: ${U.pick(['algo gris con grumos', 'sopa de "carne" (no se especifica de qué)', 'puré de algo que se movía', 'pan duro con esperanza'])}. Tu estómago llora.`, auto: { health: -1, happy: -2 } });
   ev({ id: 'carcel_visita', prison: true, age: [10, 110], when: H.has(['padre', 'conyuge', 'hijo', 'hermano', 'pareja'], (n, r) => r.rel >= 40), target: H.rel(['padre', 'conyuge', 'hijo', 'hermano', 'pareja'], (n, r) => r.rel >= 40), icon: '🫂', scene: 'carcel', text: '{t} vino a visitarte. Lloró, te trajo comida casera y te dijo que te espera.', auto: { happy: 8, rel: 5 } });
-  ev({ id: 'carcel_pandilla', prison: true, age: [14, 110], icon: '⛓️', scene: 'carcel', title: 'Protección',
+  ev({ id: 'carcel_pandilla', prison: true, age: [18, 110], icon: '⛓️', scene: 'carcel', title: 'Protección',
     text: 'Una pandilla te exige pagar "protección" o atenerte a las consecuencias.',
     choices: [
       { t: 'Pagar ($1.000)', when: (g) => g.p.money >= 1000, eff: { money: -1000, msg: 'Pagaste. Ahora tienes "amigos" que te cuidan las espaldas.' } },
       { t: 'Pelear', eff: { p: (g) => 0.35 + g.p.skills.deporte / 200, ok: { happy: 6, skills: { crimen: 2 }, msg: 'Peleaste contra tres. Ganaste. Te dejan en paz y te llaman "Tormenta".' }, ko: { health: -18, msg: 'Peleaste. Perdiste. Pasaste un mes en la enfermería.' } } },
       { t: 'Unirte a ellos', eff: (g) => { if (g.p.prison) g.p.prison.gang = true; fx.stat(g, 'karma', -5); fx.skill(g, 'crimen', 3); return 'Te uniste a la pandilla. Ahora tú cobras protección.'; } }
     ] });
-  ev({ id: 'carcel_tatuaje', prison: true, age: [14, 110], icon: '🖊️', scene: 'carcel', title: 'Arte carcelario',
+  ev({ id: 'carcel_tatuaje', prison: true, age: [18, 110], icon: '🖊️', scene: 'carcel', title: 'Arte carcelario',
     text: 'Un recluso ofrece tatuarte con una birome y una aguja de coser.',
     choices: [
       { t: 'Aceptar', eff: (g) => {
@@ -167,7 +191,7 @@
       } },
       { t: 'Rechazar', eff: { msg: 'Rechazaste. Tu piel y tu salud te lo agradecen.' } }
     ] });
-  ev({ id: 'carcel_guardia', prison: true, age: [14, 110], icon: '💂', scene: 'carcel', title: 'Un guardia "amigo"',
+  ev({ id: 'carcel_guardia', prison: true, age: [18, 110], icon: '💂', scene: 'carcel', title: 'Un guardia "amigo"',
     text: 'Un guardia te ofrece privilegios (celular, comida decente) a cambio de dinero.',
     choices: [
       { t: 'Pagar ($2.000)', when: (g) => g.p.money >= 2000, eff: { money: -2000, happy: 8, msg: 'Ahora comes milanesas y ves series. La vida en prisión mejoró mucho.' } },
@@ -175,7 +199,7 @@
       { t: 'Ignorarlo', eff: { msg: 'Lo ignoraste. Sigues comiendo la sopa gris.' } },
       { t: 'Negociar: arreglarle el auto a cambio', eff: { p: 0.5, ok: { happy: 5, msg: 'Le arreglaste el auto al guardia. Ahora tienes celular los domingos y un amigo de uniforme.' }, ko: { then: (g) => { if (g.p.prison) g.p.prison.behavior = U.clamp(g.p.prison.behavior - 10, 0, 100); }, msg: 'El auto quedó peor. El guardia te anotó una falta y te mira mal.' } } }
     ] });
-  ev({ id: 'carcel_estudio', prison: true, age: [16, 110], icon: '🎓', scene: 'carcel', title: 'Programa educativo',
+  ev({ id: 'carcel_estudio', prison: true, age: [18, 110], icon: '🎓', scene: 'carcel', title: 'Programa educativo',
     text: 'La cárcel ofrece un programa para terminar los estudios.',
     choices: [
       { t: 'Inscribirme', eff: (g) => { fx.stat(g, 'smarts', U.int(3, 6)); if (g.p.prison) g.p.prison.behavior = U.clamp(g.p.prison.behavior + 10, 0, 100); if (!g.p.edu.done.includes('secundaria') && g.p.age >= 17 && U.chance(0.5)) { g.p.edu.done.push('secundaria'); if (!g.p.edu.done.includes('primaria')) g.p.edu.done.push('primaria'); return '¡Terminaste la secundaria en prisión! El director te dio un diploma y un apretón de manos.'; } return 'Estudiaste mucho. Ya puedes explicar el teorema de Pitágoras a tus compañeros.'; } },
@@ -208,7 +232,7 @@
     text: 'Encontraste un pescado envuelto en papel de diario en tu puerta. La familia no olvida.',
     choices: [
       { t: 'Mudarme lejos', eff: { money: -3000, stress: 10, msg: 'Te mudaste de barrio con nombre falso. Ahora miras por la ventana cada 5 minutos.' } },
-      { t: 'Pedir protección policial', eff: { p: 0.6, ok: { msg: 'La policía te protegió. La familia perdió interés.' }, ko: { health: -25, msg: 'La protección policial duró dos días. La familia, más.' } } },
+      { t: 'Pedir protección policial', eff: { p: 0.6, ok: { msg: 'La policía te protegió. La familia perdió interés.' }, ko: { then: (g) => { if (g.p.age < 18) { fx.stat(g, 'stress', 15); fx.stat(g, 'happy', -6); return 'La protección policial duró dos días. El miedo, bastante más.'; } fx.stat(g, 'health', -25); return 'La protección policial duró dos días. La familia, más.'; } } } },
       { t: 'Cocinar el pescado', eff: { happy: 2, skills: { cocina: 2 }, msg: 'Lo cocinaste a la parrilla con limón. Si la mafia te va a amenazar, al menos que sea con proteína.' } }
     ] });
   // Partir la diferencia, sin pasar lo que el comprador está dispuesto a pagar.

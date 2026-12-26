@@ -114,9 +114,9 @@
 
   /** Crímenes de la sección Actividades. sev: gravedad (1-5) → años de condena. */
   MV.CRIMES = {
-    hurto: { name: 'Robar en una tienda', icon: '🛍️', age: 10, sev: 1, loot: [5, 300], ok: 0.75, caught: 0.4, skill: 2 },
-    grafiti: { name: 'Pintar grafitis', icon: '🎨', age: 12, sev: 1, loot: [0, 0], ok: 0.8, caught: 0.3, skill: 1, art: true },
-    carterista: { name: 'Robar una billetera', icon: '👛', age: 13, sev: 1, loot: [20, 900], ok: 0.62, caught: 0.4, skill: 3 },
+    hurto: { name: 'Robar en una tienda', icon: '🛍️', age: 16, sev: 1, loot: [5, 300], ok: 0.75, caught: 0.4, skill: 2 },
+    grafiti: { name: 'Pintar grafitis', icon: '🎨', age: 16, sev: 1, loot: [0, 0], ok: 0.8, caught: 0.3, skill: 1, art: true },
+    carterista: { name: 'Robar una billetera', icon: '👛', age: 16, sev: 1, loot: [20, 900], ok: 0.62, caught: 0.4, skill: 3 },
     robo_auto: { name: 'Robar un auto', icon: '🚗', age: 16, sev: 2, loot: [2000, 30000], ok: 0.5, caught: 0.5, skill: 4 },
     robo_casa: { name: 'Entrar a robar a una casa', icon: '🏚️', age: 16, sev: 2, loot: [500, 25000], ok: 0.55, caught: 0.45, skill: 4 },
     estafa: { name: 'Estafa telefónica a jubilados', icon: '☎️', age: 18, sev: 2, loot: [1000, 40000], ok: 0.55, caught: 0.35, skill: 3, smarts: true, karma: -12 },

@@ -268,11 +268,15 @@
           MV.fx.skill(g, 'crimen', U.int(2, 4)); MV.fx.stat(g, 'karma', -4);
           if (U.chance(0.15 * (1 - p.skills.crimen / 150))) { MV.sys.crime.arrest(g, 'Extorsión', 3); return 'El encargo salió mal. Sirenas.'; }
           const pay = U.int(2000, 15000) * (job.level + 1); MV.sys.dirty.add(g, pay); job.perf = U.clamp(job.perf + 8, 0, 100);
-          return `${U.pick([`"Convenciste" a un comerciante de pagar protección. La familia te dio ${U.money(pay)}.`, `Llevaste un paquete sin preguntar qué había adentro. ${U.money(pay)}.`, `Diste un mensaje "con contundencia". ${U.money(pay)} y una palmada del jefe.`])} (dinero sucio)`;
+          return `${U.pick([`"Convenciste" a un comerciante de pagar protección. La familia te dio ${U.money(pay)}.`, `Llevaste un paquete sin preguntar qué había adentro. ${U.money(pay)}.`, `Diste un mensaje "con contundencia". ${U.money(pay)} y una palmada del jefe.`])} (dinero sucio)${p.age < 18 ? ' Volviste a casa con un nudo en el estómago.' : ''}`;
         } });
       list.push({ id: 'renunciar', icon: '🚪', label: 'Renunciar', sub: 'Dejar este trabajo', limit: 1, confirm: '¿Seguro que quieres renunciar?',
         run: (g) => {
-          if (J.id === 'mafia' && U.chance(0.4)) { MV.fx.stat(g, 'health', -U.int(15, 35)); career.leave(g, 'renuncia'); return 'De la familia no se renuncia así nomás. Te dieron una paliza de despedida.'; }
+          if (J.id === 'mafia' && U.chance(0.4)) {
+            career.leave(g, 'renuncia');
+            if (p.age < 18) { MV.fx.stat(g, 'stress', 15); MV.fx.stat(g, 'happy', -6); return 'Te dejaron ir, pero "con un favor pendiente". No sabes cuándo lo van a cobrar.'; }
+            MV.fx.stat(g, 'health', -U.int(15, 35)); return 'De la familia no se renuncia así nomás. Te dieron una paliza de despedida.';
+          }
           const t = career.title(p); career.leave(g, 'renuncia'); MV.fx.stat(g, 'stress', -10);
           return `Renunciaste a tu puesto de ${t}. ${U.pick(['Saliste con la frente en alto y una abrochadora robada.', 'Le dijiste a tu jefe lo que pensabas. Todo.', 'Mandaste un correo de despedida a toda la empresa con un GIF.'])}`;
         } });
@@ -288,7 +292,8 @@
       if (!m.ok) return `No cumples los requisitos: ${m.why.join(', ')}.`;
       if (id === 'politico') { MV.EV.push(g, 'eleccion', { job: 'politico' }, true); return ''; }
       if (id === 'mafia') {
-        if (U.chance(0.4 + g.p.skills.crimen / 120)) { career.hire(g, J); MV.fx.stat(g, 'karma', -8); return 'Te presentaron "a la familia". Te besaron en ambas mejillas. Ya eres parte.'; }
+        if (U.chance(0.4 + g.p.skills.crimen / 120)) { career.hire(g, J); MV.fx.stat(g, 'karma', -8); return g.p.age < 18 ? 'Te presentaron "a la familia". Un apretón de manos y ya eres parte. Sientes un nudo en el estómago que no se va.' : 'Te presentaron "a la familia". Te besaron en ambas mejillas. Ya eres parte.'; }
+        if (g.p.age < 18) { MV.fx.stat(g, 'happy', -4); MV.fx.stat(g, 'stress', 8); return 'Preguntaste por la mafia en el bar equivocado. Te mandaron a tu casa y ahora alguien sabe tu nombre.'; }
         MV.fx.stat(g, 'health', -U.int(3, 10)); return 'Preguntaste por la mafia en el bar equivocado. Te echaron a patadas.';
       }
       MV.EV.push(g, 'audicion', { job: id }, true);
@@ -334,19 +339,21 @@
     demo: ['🎸 Tocar un tema propio', '🎤 Cantar un clásico', '🕺 Bailar mientras cantas', '💵 Pagar por aparecer en la radio'],
     prueba: ['🏃 Darlo todo', '🧠 Jugar con inteligencia', '😤 Provocar al rival', '💵 Sobornar al entrenador']
   };
+  /** Con menos de 18, en un casting no se coquetea: se cae bien. */
+  const friendly = (g, ctx, i) => i === 2 && g.p.age < 18 && !['demo', 'prueba'].includes(MV.FAME[ctx.job].audition);
   MV.ev({
     id: 'audicion', manual: true, prison: 'any', icon: '🌟', scene: 'escenario',
     title: (g, ctx) => `Prueba: ${MV.FAME[ctx.job].sector}`,
     text: (g, ctx) => ({ actor: 'Sala llena de aspirantes con la misma foto de perfil. Te toca.', musico: 'Un productor con lentes de sol bajo techo te escucha.', atleta: 'El cazatalentos anota algo. Esperas que sea bueno.', modelo: 'Te piden caminar en línea recta sin caerte. Fácil, ¿no?' })[ctx.job],
     choices: [0, 1, 2, 3].map((i) => ({
-      t: (g, ctx) => (AUD[MV.FAME[ctx.job].audition] || AUD.casting)[i],
+      t: (g, ctx) => (friendly(g, ctx, i) ? '🙂 Caerle bien al director' : (AUD[MV.FAME[ctx.job].audition] || AUD.casting)[i]),
       when: (g) => i !== 3 || g.p.money >= 5000,
       eff: (g, ctx) => {
         const J = MV.FAME[ctx.job], p = g.p;
         let ch = J.key(p) / 100 + [0.05, 0.05, -0.05, 0.15][i] - 0.1;
         if (J.id === 'musico') ch += MV.sys.music.best(p) * 0.05; // tocar con tu instrumento ayuda
         if (i === 3) { MV.fx.money(g, -5000); MV.fx.stat(g, 'karma', -5); }
-        if (i === 2) MV.fx.stat(g, 'karma', -3);
+        if (i === 2 && !friendly(g, ctx, i)) MV.fx.stat(g, 'karma', -3);
         if (U.chance(U.clamp(ch, 0.05, 0.9))) {
           career.hire(g, J); MV.fx.stat(g, 'fame', U.int(3, 8)); MV.fx.stat(g, 'happy', 12);
           return `¡Lo lograste! Empiezas como ${career.title(p)}.`;

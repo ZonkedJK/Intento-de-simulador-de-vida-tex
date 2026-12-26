@@ -14,7 +14,8 @@
      *  icon, scene, title, text (string con {claves} o función(g,ctx)),
      *  ctx(g)->{datos extra del contexto}, choices:[{t, eff, when}]  ó  auto: efecto,
      *  modal (mostrar ventana aunque sea automático),
-     *  pushOnly (nunca sale al azar: solo lo encolan los sistemas, pero se revalida con when).
+     *  pushOnly (nunca sale al azar: solo lo encolan los sistemas, pero se revalida con when),
+     *  romance (true: las edades con ctx.target tienen que cerrar; 'adult': además, los dos con 18 o más).
      */
     def(d) {
       if (!d || !d.id) throw new Error('Evento sin id');
@@ -45,6 +46,7 @@
           const t = d.target(g);
           if (!t) return null;
           ctx.target = t;
+          if (!EV.agesOk(g, d, t)) return null;
         }
         if (d.ctx) Object.assign(ctx, d.ctx(g));
         return ctx;
@@ -176,9 +178,19 @@
         const t = MV.person(g, ctx.target);
         if (!t || !t.alive) return false;
       }
+      if (ctx.target && !EV.agesOk(g, d, ctx.target)) return false;
       if (d.manual) return true;
+      // Partidas viejas: un menor con un evento de adultos (cárcel, contenido desde los 16) en la cola.
+      if (!d.pushOnly && (d.prison === true || d.age[0] >= 16) && g.p.age < d.age[0]) return false;
       if (!!d.prison !== !!g.p.prison && d.prison !== 'any') return false;
       try { return !d.when || !!d.when(g, ctx); } catch (e) { return false; }
+    },
+
+    /** En los eventos de pareja (`romance`), la regla de edad con la otra persona. */
+    agesOk(g, d, target) {
+      if (!d.romance) return true;
+      const t = MV.person(g, target);
+      return !!t && MV.sys.rels.romanceOk(g.p, t) && (d.romance !== 'adult' || (g.p.age >= 18 && t.age >= 18));
     },
 
     /** Resuelve la decisión `i` del primer elemento de la cola. */

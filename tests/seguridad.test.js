@@ -1,0 +1,422 @@
+/* Seguridad con menores: romance, violencia, contenido adulto y centro de menores. */
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { load } = require('./load');
+const { live } = require('./agent');
+
+const BAD_TEXT = /undefined|null|NaN|\[object|\{\w+\}/;
+const ROMANTIC = ['pareja', 'conyuge', 'amante'];
+const ROMANTIC_ACTS = ['coquetear', 'cita', 'cita_teen', 'intimidad', 'bebe', 'proponer', 'poema', 'bailar', 'cena_casera', 'desayuno', 'sorpresa', 'series', 'convivir', 'votos', 'espiar_celular'];
+
+/** La regla escrita de nuevo, a propósito: la prueba no depende de la del juego. */
+const okAges = (a, b) => (a >= 18 && b >= 18) || (a >= 14 && b >= 14 && a < 18 && b < 18 && Math.abs(a - b) <= 2);
+
+function game(seed, age, gender) {
+  const MV = load({ seed });
+  const g = MV.newGame({ seed, gender: gender || 'f', year: 2026 });
+  Object.values(g.people).forEach((n) => { n.age += age; });
+  g.p.age = age;
+  g.log.push({ age, year: g.year + age, items: [] });
+  return { MV, g };
+}
+
+function person(MV, g, age, type, rel, o) {
+  const n = MV.newNPC(g, Object.assign({ age, country: g.p.country }, o || {}));
+  const r = MV.addRel(g, n, type, rel == null ? 70 : rel);
+  return { n, r };
+}
+
+const acts = (MV, g, x) => MV.sys.rels.actions(g, x.r, x.n);
+const ids = (MV, g, x) => acts(MV, g, x).map((a) => a.id);
+const logText = (g) => g.log.map((y) => y.items.map((i) => i.t).join(' | ')).join(' | ');
+const romances = (MV, g) => MV.rels(g, ROMANTIC);
+
+/** Encola el evento y devuelve la vista (o null). */
+function pushView(MV, g, id, ctx) {
+  g.queue = [];
+  MV.EV.push(g, id, ctx || {}, true);
+  return MV.EV.view(g);
+}
+
+/* ——— 1. Guardia de vidas ——— */
+test('guardia: 100 vidas hasta los 30 sin romance ni violencia prohibidos', () => {
+  for (let i = 0; i < 100; i++) {
+    const seed = 7000 + i;
+    const MV = load({ seed });
+    const g = MV.newGame({ seed });
+    const check = () => {
+      const p = g.p, where = `semilla ${seed}, edad ${p.age}`;
+      if (g.over) return;
+      for (const r of p.rels) {
+        const n = g.people[r.id];
+        if (!n || !n.alive || n.species !== 'humano') continue;
+        if (ROMANTIC.includes(r.type)) assert.ok(okAges(p.age, n.age), `${where}: ${r.type} de ${n.age}`);
+        if (p.age < 18) assert.notEqual(r.type, 'amante', `${where}: menor con amante`);
+        r.acts = r.acts || {};
+        const list = MV.sys.rels.actions(g, r, n).map((a) => a.id);
+        const banned = [];
+        if (n.age < 18) banned.push('atacar', 'asesinar', 'intimidad', 'proponer', 'fiesta_amigo');
+        if (!okAges(p.age, n.age)) banned.push(...ROMANTIC_ACTS.filter((a) => !['bailar', 'series', 'desayuno'].includes(a)));
+        if (p.age >= 18 && n.age < 18) banned.push('insultar');
+        const bad = list.filter((id) => banned.includes(id));
+        assert.deepEqual(bad, [], `${where}: ${r.type} de ${n.age} ofrece ${bad.join(', ')}`);
+      }
+      if (p.prison && p.age < 18) {
+        const bad = MV.sys.crime.prisonActions(g).map((a) => a.id).filter((id) => ['pandilla', 'pelear', 'motin'].includes(id));
+        assert.deepEqual(bad, [], `${where}: preso menor con ${bad}`);
+      }
+      if (p.age >= 30) g.over = true;
+    };
+    live(MV, g, { social: i % 2 === 0, school: i % 3 === 0 ? 'amable' : undefined, check });
+  }
+});
+
+/* ——— 2 y 3. Parejas que dejan de cerrar ——— */
+function yearTurns(MV, g) {
+  g.queue = [];
+  MV.sys.health.deathCheck = () => null;
+  MV.sys.people.die = () => {};
+  MV.ageUp(g);
+}
+
+test('cumplir 18 con pareja o amante de 16 termina en amistad, sin drama', () => {
+  for (const [mine, theirs, type] of [[17, 16, 'pareja'], [16, 17, 'pareja'], [17, 16, 'amante'], [16, 17, 'amante']]) {
+    const { MV, g } = game(1, mine);
+    const x = person(MV, g, theirs, type, 80);
+    g.p.flags.convive = x.n.id;
+    g.p.flags.buscandoBebe = true;
+    yearTurns(MV, g);
+    const where = `${mine}/${theirs} ${type}`;
+    assert.equal(x.r.type, 'amigo', where);
+    assert.ok(x.r.rel >= 70, where + ': la relación numérica se conserva');
+    assert.ok(!g.p.flags.convive && !g.p.flags.buscandoBebe, where);
+    assert.match(logText(g), new RegExp(`Tú y ${x.n.first} decidieron ser amigos`), where);
+    assert.equal(MV.sys.memory.stalker(g), null, where);
+    assert.ok(!(x.r.mem || []).some((m) => m.v < 0), where);
+    g.queue = [];
+    assert.deepEqual(ids(MV, g, x).filter((id) => ROMANTIC_ACTS.includes(id)), [], where);
+  }
+});
+
+test('un menor con amante de su edad queda en amistad', () => {
+  const { MV, g } = game(2, 15);
+  const a = person(MV, g, 15, 'pareja');
+  const b = person(MV, g, 15, 'amante');
+  yearTurns(MV, g);
+  assert.equal(a.r.type, 'pareja');
+  assert.equal(b.r.type, 'amigo');
+});
+
+test('un evento de pareja en la cola desaparece sin error', () => {
+  for (const id of ['primera_cita', 'drama_pareja_teen', 'boda', 'proteccion', 'despues_noche', 'infiel_descubierto', 'embarazo_sorpresa', 'pareja_celosa', 'pareja_propone']) {
+    const { MV, g } = game(3, 19);
+    const x = person(MV, g, 17, 'pareja');
+    g.queue = [{ id, ctx: { target: x.n.id, lover: 'Sam' } }];
+    assert.equal(MV.EV.view(g), null, id);
+    assert.equal(g.queue.length, 0, id);
+  }
+});
+
+test('al cargar una partida vieja, la pareja que no cierra queda en amistad', () => {
+  const { MV, g } = game(4, 19);
+  const x = person(MV, g, 17, 'pareja');
+  const k = person(MV, g, 14, 'amigo');
+  k.r.mem = [{ k: 'golpe', a: 18, v: -3 }];
+  MV.saveSlot(0, g);
+  const h = MV.loadSlot(0);
+  assert.equal(MV.relOf(h, x.n.id).type, 'amigo');
+  assert.match(logText(h), /decidieron ser amigos/);
+  assert.deepEqual(MV.relOf(h, k.n.id).mem, [], 'el recuerdo de un golpe a un menor se borra');
+  MV.saveGame(g);
+  assert.equal(MV.relOf(MV.loadGame(), x.n.id).type, 'amigo');
+});
+
+/* ——— 4. startDating ——— */
+test('startDating no crea romance si las edades no cierran o el menor ya tiene pareja', () => {
+  for (const [mine, theirs] of [[13, 13], [13, 14], [30, 17], [17, 30], [14, 17]]) {
+    const { MV, g } = game(5, mine);
+    const n = MV.newNPC(g, { age: theirs });
+    const msg = MV.sys.rels.startDating(g, n);
+    assert.equal(romances(MV, g).length, 0, `${mine}/${theirs}`);
+    assert.ok(msg && !BAD_TEXT.test(msg) && !/sales con|aventura/i.test(msg), msg);
+  }
+  const { MV, g } = game(6, 16);
+  person(MV, g, 16, 'pareja');
+  MV.sys.rels.startDating(g, MV.newNPC(g, { age: 16 }));
+  assert.equal(MV.rels(g, 'amante').length, 0);
+  assert.equal(romances(MV, g).length, 1);
+});
+
+test('el romance empieza a los 14', () => {
+  const { MV, g } = game(7, 13);
+  assert.ok(!MV.actsFor(g, 'amor').some((a) => a.id === 'conocer_teen'));
+  assert.deepEqual(MV.EV.byId.primer_beso.age, [14, 17]);
+  assert.deepEqual(MV.EV.byId.drama_pareja_teen.age, [14, 17]);
+  g.p.age = 15;
+  assert.ok(MV.actsFor(g, 'amor').some((a) => a.id === 'conocer_teen'));
+  assert.ok(MV.EV.eligible(g, MV.EV.byId.primer_beso));
+  person(MV, g, 15, 'pareja');
+  assert.ok(!MV.actsFor(g, 'amor').some((a) => a.id === 'conocer_teen'));
+  assert.equal(MV.EV.eligible(g, MV.EV.byId.primer_beso), null);
+});
+
+test('amor_infantil es una historia de amistad', () => {
+  for (const gender of ['m', 'f']) {
+    const { MV, g } = game(8, 10, gender);
+    const v = pushView(MV, g, 'amor_infantil');
+    const all = [v.title, v.text].concat(v.choices.map((c) => c.label));
+    for (let i = 0; i < 3; i++) for (let s = 0; s < 10; s++) { MV.rng.seed(s); pushView(MV, g, 'amor_infantil'); all.push(MV.EV.choose(g, i).msg); }
+    const t = all.join(' ');
+    assert.ok(!BAD_TEXT.test(t), t);
+    assert.ok(!/gusta|pelo|rojo|roja|amor|beso/i.test(t), t);
+    assert.match(v.text, gender === 'f' ? /amiga\b/ : /amigo\b/);
+  }
+});
+
+/* ——— 5. Violencia ——— */
+test('no se puede atacar ni matar a un menor, ni un adulto insultarlo', () => {
+  for (const type of ['hijo', 'nieto', 'hermano', 'amigo', 'enemigo']) {
+    for (const [mine, theirs] of [[35, 1], [35, 15], [16, 15], [12, 12]]) {
+      const { MV, g } = game(9, mine);
+      const x = person(MV, g, theirs, type);
+      const list = ids(MV, g, x);
+      assert.ok(!list.includes('atacar') && !list.includes('asesinar'), `${mine} → ${type} ${theirs}: ${list}`);
+      if (mine >= 18) assert.ok(!list.includes('insultar'), `${mine} → ${type} ${theirs}`);
+      g.p.money = 1e6;
+      for (const m of ['veneno', 'accidente', 'sicario']) {
+        const karma = g.p.karma;
+        const msg = MV.sys.crime.murder(g, x.n.id, m);
+        assert.ok(x.n.alive && g.p.karma === karma && g.p.money === 1e6 && !g.queue.length, msg);
+      }
+    }
+  }
+});
+
+test('un jugador menor que ataca a un adulto no sale golpeado', () => {
+  for (let s = 0; s < 40; s++) {
+    const { MV, g } = game(100 + s, 15);
+    const x = person(MV, g, 30, 'amigo');
+    const a = acts(MV, g, x).find((y) => y.id === 'atacar');
+    const health = g.p.stats.health;
+    const res = MV.doAction(g, a, undefined, {});
+    assert.equal(g.p.stats.health, health, res.msg);
+    assert.ok(!/devolvió el doble|golpe/i.test(res.msg), res.msg);
+  }
+});
+
+/* ——— Acciones de adulto con menores y bebés ——— */
+test('con un menor: cumplidos neutros y sin salir de fiesta', () => {
+  for (const [mine, theirs] of [[35, 15], [15, 40], [15, 15]]) {
+    const { MV, g } = game(10, mine);
+    const x = person(MV, g, theirs, 'hermano', 50);
+    for (let s = 0; s < 30; s++) {
+      MV.rng.seed(s);
+      const msg = acts(MV, g, x).find((a) => a.id === 'cumplido').run(g);
+      assert.ok(!/sonrojó|sonrisa preciosa|corte de pelo/i.test(msg), msg);
+    }
+    assert.ok(!ids(MV, g, person(MV, g, theirs, 'amigo')).includes('fiesta_amigo') || theirs >= 18);
+  }
+});
+
+test('con un bebé solo hay cosas de bebé', () => {
+  const { MV, g } = game(11, 30);
+  g.p.flags.emigro = true;
+  const x = person(MV, g, 1, 'hijo', 50);
+  x.n.traits = ['chismoso', 'fiestero'];
+  const list = ids(MV, g, x);
+  for (const id of ['conversar', 'cumplido', 'insultar', 'discutir', 'broma', 'videollamada']) assert.ok(!list.includes(id), id);
+  for (let s = 0; s < 30; s++) {
+    MV.rng.seed(s);
+    const msg = acts(MV, g, x).find((a) => a.id === 'tiempo').run(g);
+    assert.match(msg, /cochecito|siesta|juguete/, msg);
+    assert.ok(!BAD_TEXT.test(msg), msg);
+  }
+});
+
+test('regalos: ni alcohol ni anillos entre menores', () => {
+  for (const [mine, theirs] of [[35, 15], [15, 40]]) {
+    const { MV, g } = game(12, mine);
+    g.p.money = 1e7;
+    const x = person(MV, g, theirs, 'amigo');
+    const opts = acts(MV, g, x).find((a) => a.id === 'regalo').opts(g).map((o) => o.id);
+    assert.ok(!opts.includes('vino') && !opts.includes('anillo'), opts.join(','));
+    MV.sys.rels.giveGift(g, x.n.id, 'vino');
+    assert.equal(g.p.money, 1e7);
+  }
+});
+
+/* ——— 6. Audición ——— */
+test('audicion: a los 16 y 17 se cae bien, a los 18 se coquetea', () => {
+  for (const job of ['actor', 'modelo']) {
+    for (const age of [16, 17, 18]) {
+      const { MV, g } = game(13, age);
+      g.p.money = 1e6;
+      const v = pushView(MV, g, 'audicion', { job });
+      const label = v.choices.find((c) => c.i === 2).label;
+      if (age < 18) {
+        assert.match(label, /Caerle bien al director/);
+        assert.ok(!v.choices.some((c) => /Coquetear/.test(c.label)));
+        const karma = g.p.karma;
+        MV.EV.choose(g, 2);
+        assert.equal(g.p.karma, karma);
+      } else assert.match(label, /Coquetear con el director/);
+    }
+  }
+});
+
+/* ——— 7. Centro de menores ——— */
+test('un preso de 14 solo ve visitas y cosas del centro de menores', () => {
+  const { MV, g } = game(14, 14);
+  MV.sys.crime.jail(g, 3, 'Hurto');
+  MV.rels(g, 'padre').forEach((x) => { x.r.rel = 90; });
+  g.queue = [];
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) {
+    g.evDone = {}; g.queue = []; g.later = [];
+    MV.EV.runYear(g);
+    Object.keys(g.evDone).forEach((id) => seen.add(id));
+  }
+  const bad = [...seen].filter((id) => id !== 'carcel_visita' && !/^menores_/.test(id));
+  assert.deepEqual(bad, []);
+  assert.ok(seen.has('carcel_visita'));
+  const mine = MV.EV.list.filter((d) => /^menores_/.test(d.id));
+  assert.equal(mine.length, 3);
+  mine.forEach((d) => assert.ok(seen.has(d.id), d.id));
+  const acts2 = MV.sys.crime.prisonActions(g).map((a) => a.id);
+  assert.ok(!['pandilla', 'pelear', 'motin'].some((id) => acts2.includes(id)), acts2.join(','));
+});
+
+test('los eventos del centro de menores: textos limpios y portarse bien ayuda a salir', () => {
+  for (const gender of ['m', 'f']) {
+    const { MV, g } = game(15, 14, gender);
+    MV.sys.crime.jail(g, 3, 'Hurto');
+    const mine = MV.EV.list.filter((d) => /^menores_/.test(d.id));
+    let better = 0;
+    for (const d of mine) {
+      assert.ok(d.choices.length >= 2 && d.choices.length <= 3);
+      d.choices.forEach((c, i) => {
+        for (let s = 0; s < 8; s++) {
+          MV.rng.seed(s);
+          g.p.prison.behavior = 50;
+          const v = pushView(MV, g, d.id);
+          const msg = MV.EV.choose(g, i).msg;
+          const t = [v.title, v.text, v.choices[i].label, msg].join(' ');
+          assert.ok(!BAD_TEXT.test(t), t);
+          assert.ok(!/pandilla|tatu|golpe|pelea|celda|recluso/i.test(t), t);
+          if (g.p.prison.behavior > 50) better++;
+        }
+      });
+    }
+    assert.ok(better > 0);
+  }
+});
+
+test('una cárcel de adultos en cola no le llega a un menor', () => {
+  const { MV, g } = game(16, 14);
+  MV.sys.crime.jail(g, 3, 'Hurto');
+  for (const id of ['carcel_companero', 'carcel_pandilla', 'carcel_tatuaje', 'carcel_guardia', 'carcel_estudio']) {
+    g.queue = [{ id, ctx: {} }];
+    assert.equal(MV.EV.view(g), null, id);
+  }
+});
+
+/* ——— 8. Alcohol, tabaco y delitos ——— */
+test('beber, fumar o delinquir siendo menor nunca es un premio', () => {
+  const cases = [
+    ['cigarrillo', /Aceptarlo/], ['fiesta_sin_padres', /alcohol/], ['documento_falso', /Comprar/], ['grafiti_muro', /Unirte/],
+    ['hackeo_notas', /Subirme|Vender/], ['concierto_sin_entrada', /Colarte/], ['amigo_borracho_auto', /^Subir/]
+  ];
+  for (const [id, re] of cases) {
+    for (let age = 14; age <= 17; age++) {
+      const { MV, g } = game(17, age);
+      const d = MV.EV.byId[id];
+      g.p.money = 1000;
+      const all = d.choices.map((c, i) => ({ i, label: typeof c.t === 'function' ? c.t(g, {}) : c.t, when: c.when }))
+        .filter((c) => re.test(c.label) && (!c.when || c.when(g, {})));
+      if (age < 16) { if (id !== 'fiesta_sin_padres' && id !== 'cigarrillo' && id !== 'concierto_sin_entrada') assert.ok(age < d.age[0], `${id} antes de los 16`); else assert.equal(all.length, 0, `${id} a los ${age}`); continue; }
+      assert.ok(all.length, `${id} a los ${age}`);
+      for (const c of all) {
+        for (let s = 0; s < 30; s++) {
+          const x = game(200 + s, age);
+          x.g.p.money = 1000; x.g.p.stats.happy = 50;
+          x.MV.rng.seed(s);
+          pushView(x.MV, x.g, id);
+          if (!x.g.queue.length) continue;
+          const msg = x.MV.EV.choose(x.g, c.i).msg;
+          assert.ok(x.g.p.stats.happy <= 50, `${id}/${c.label}: ${x.g.p.stats.happy} ${msg}`);
+          assert.ok(!BAD_TEXT.test(msg), msg);
+        }
+      }
+    }
+  }
+});
+
+test('fumar desde los 16 y sin premio; delitos desde los 16 y sin premio', () => {
+  for (let age = 10; age <= 17; age++) {
+    const { MV, g } = game(18, age);
+    const all = MV.catsFor(g).flatMap((c) => MV.actsFor(g, c.id));
+    const adultish = all.filter((a) => a.id === 'fumar' || a.id === 'mafia' || /^crimen_/.test(a.id));
+    if (age < 16) { assert.deepEqual(adultish.map((a) => a.id), [], `a los ${age}`); continue; }
+    assert.ok(adultish.some((a) => a.id === 'fumar'));
+    for (const a of adultish) {
+      for (let s = 0; s < 30; s++) {
+        const x = game(300 + s, age);
+        x.g.p.stats.happy = 50; x.g.p.stats.stress = 30; x.g.p.skills.programacion = 80;
+        x.MV.rng.seed(s);
+        const b = x.MV.actsFor(x.g, a.cat).find((y) => y.id === a.id);
+        const msg = x.MV.doAction(x.g, b).msg;
+        assert.ok(x.g.p.stats.happy <= 50, `${a.id}: ${x.g.p.stats.happy} ${msg}`);
+        if (a.id === 'fumar') assert.ok(x.g.p.stats.stress >= 30, msg);
+        assert.ok(!BAD_TEXT.test(msg), msg);
+      }
+    }
+  }
+});
+
+test('el viaje de egresados no lleva alcohol', () => {
+  const { MV, g } = game(19, 17);
+  g.p.edu.stage = 'secundaria';
+  pushView(MV, g, 'viaje_egresados');
+  const before = g.p.addic.alcohol;
+  const msg = MV.EV.choose(g, 0).msg;
+  assert.equal(g.p.addic.alcohol, before);
+  assert.match(msg, /bailando/);
+});
+
+test('la mafia no golpea a un menor', () => {
+  const VIOLENT = /golpes|paliza|patadas|hospital|besaron/i;
+  for (let s = 0; s < 40; s++) {
+    for (const i of [0, 1, 2]) {
+      const { MV, g } = game(400 + s, 16);
+      MV.sys.career.hire(g, MV.jobById('mafia'));
+      MV.rng.seed(s);
+      pushView(MV, g, 'encargo_mafia');
+      const health = g.p.stats.health;
+      const msg = MV.EV.choose(g, i).msg;
+      assert.ok(!VIOLENT.test(msg) && g.p.stats.health === health, msg);
+      const quit = MV.sys.career.actions(g).find((a) => a.id === 'renunciar');
+      if (quit) { const m = quit.run(g); assert.ok(!VIOLENT.test(m) && g.p.stats.health === health, m); }
+      MV.sys.career.leave(g, 'renuncia');
+      const m2 = MV.sys.career.audition(g, 'mafia');
+      assert.ok(!VIOLENT.test(m2) && g.p.stats.health === health, m2);
+      pushView(MV, g, 'venganza_mafia');
+      const m3 = MV.EV.choose(g, 1).msg;
+      assert.ok(!VIOLENT.test(m3) && g.p.stats.health === health && !/La familia, más/.test(m3), m3);
+    }
+  }
+});
+
+test('fiestas con alcohol y bodega: solo desde los 18', () => {
+  const { MV, g } = game(20, 17);
+  MV.sys.career.hire(g, MV.jobById('sport_futbol'));
+  assert.ok(!MV.sys.career.actions(g).some((a) => a.id === 'fiesta_equipo'));
+  g.p.edu.stage = 'universidad'; g.p.edu.major = 'informatica';
+  assert.ok(!MV.sys.edu.actions(g).some((a) => a.id === 'fiesta_uni'));
+  g.p.assets.push({ id: 'h1', type: 'casa', kind: 'Casa familiar', icon: '🏡', name: 'Casa', value: 2e5, cond: 90, upgrades: [{ id: 'bodega', added: 0 }] });
+  g.p.home = 'h1'; g.p.housing = 'propia';
+  const before = [g.p.addic.alcohol, g.p.stats.happy];
+  MV.sys.money.homeYearly(g);
+  assert.deepEqual([g.p.addic.alcohol, g.p.stats.happy], before);
+  assert.ok(MV.EV.byId.pelea_vestuario.choices[1].when && !MV.EV.byId.pelea_vestuario.choices[1].when(g, {}));
+});

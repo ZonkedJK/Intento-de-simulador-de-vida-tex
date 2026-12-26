@@ -51,7 +51,7 @@
         A({ id: 'paseo_yate', icon: '🛥️', label: 'Paseo en yate', sub: `$800 de combustible${extra}. Menos estrés`, limit: 2, when: () => p.money >= 800 + crew,
           run: (g) => { MV.fx.money(g, -(800 + crew)); MV.fx.stat(g, 'stress', -U.int(12, 25)); MV.fx.stat(g, 'happy', U.int(4, 8));
             return `Saliste a navegar en tu yate${who}. ${U.pick(['Viste delfines. Uno te miró con lástima.', 'El mar estaba tan tranquilo que te dormiste en cubierta.', 'Te mareaste un poco, pero con estilo.'])}`; } });
-        A({ id: 'fiesta_yate', icon: '🍾', label: 'Fiesta en el yate', sub: `$5.000${extra}. Fama, amigos nuevos y algún desastre`, limit: 2, when: () => p.money >= 5000 + crew,
+        A({ id: 'fiesta_yate', icon: '🍾', label: 'Fiesta en el yate', sub: `$5.000${extra}. Fama, amigos nuevos y algún desastre`, limit: 2, when: () => p.age >= 18 && p.money >= 5000 + crew,
           run: (g) => {
             MV.fx.money(g, -(5000 + crew)); MV.fx.stat(g, 'fame', U.int(1, 4)); MV.fx.stat(g, 'happy', U.int(5, 10)); MV.fx.addic(g, 'alcohol', 3);
             let extraTxt = '';

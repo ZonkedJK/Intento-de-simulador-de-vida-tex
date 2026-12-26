@@ -14,6 +14,7 @@
     g.log.push({ age: p.age, year: g.year, items: [] });
     MV.sys.world.yearly(g);
     MV.sys.people.yearly(g);
+    MV.sys.rels.closeMismatched(g); // todos ya cumplieron años y todavía no hay eventos
     MV.sys.health.yearly(g);
     if (!p.prison) MV.sys.edu.yearly(g);
     else MV.sys.school._onlyMinors(g); // en el encierro el curso queda quieto, salvo quien cumple 18

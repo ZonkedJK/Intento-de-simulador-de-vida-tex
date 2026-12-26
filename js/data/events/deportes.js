@@ -72,6 +72,7 @@
         const amt = Math.max(20000, Math.round(g.p.job.salary * 0.4));
         fx.money(g, amt); fx.stat(g, 'karma', -15); perf(g, -10);
         if (U.chance(0.3)) { MV.sys.career.leave(g, 'amaño'); MV.sys.crime.arrest(g, 'Amaño de partidos', 2); return 'La policía tenía intervenido el teléfono del apostador. Te descubrieron.'; }
+        if (g.p.age < 18) { fx.stat(g, 'stress', 12); fx.stat(g, 'happy', -6); return `Perdiste a propósito y cobraste ${U.money(amt)}. Tus hinchas lloraron. Ahora no duermes pensando en que se sepa.`; }
         return `Perdiste a propósito y cobraste ${U.money(amt)}. Tus hinchas lloraron. Tú también, pero en un yate.`;
       } },
       { t: 'Rechazar', eff: { karma: 3, msg: 'Lo mandaste a pasear. El apostador sonrió y se fue. Inquietante.' } },
@@ -121,7 +122,7 @@
     text: 'Un compañero te culpa de la derrota delante de todo el plantel.',
     choices: [
       { t: 'Responderle con calma', eff: { skills: { carisma: 3 }, karma: 2, msg: 'Le respondiste con calma y el plantel te dio la razón. Él se disculpó al día siguiente.' } },
-      { t: 'Ir a las manos', eff: (g) => { fx.stat(g, 'health', -U.int(3, 10)); perf(g, -8); fx.stat(g, 'fame', 2); return 'Se pelearon. Multa para los dos y un video filtrado que todos vieron.'; } },
+      { t: 'Ir a las manos', when: (g) => g.p.age >= 18, eff: (g) => { fx.stat(g, 'health', -U.int(3, 10)); perf(g, -8); fx.stat(g, 'fame', 2); return 'Se pelearon. Multa para los dos y un video filtrado que todos vieron.'; } },
       { t: 'Ignorarlo', eff: { stress: 4, msg: 'Lo ignoraste. El ambiente quedó tenso durante semanas.' } }
     ] });
   ev({ id: 'oferta_post_retiro', manual: true, icon: '🎙️', title: 'La vida después del deporte',

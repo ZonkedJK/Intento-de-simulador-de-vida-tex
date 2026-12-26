@@ -150,7 +150,7 @@
       { t: 'Negarte', eff: { rel: -8, msg: 'Te negaste. {t} dijo que "nunca crees en sus sueños". Drama familiar.' } },
       { t: 'Ofrecerle un trabajo honesto', eff: { rel: -2, karma: 2, msg: 'Le ofreciste trabajo a {t}. Te miró como si le hubieras ofrecido veneno.' } }
     ] });
-  ev({ id: 'pareja_celosa', age: [18, 70], when: H.has(['pareja', 'conyuge'], (n) => n.traits.includes('celoso')), target: H.rel(['pareja', 'conyuge'], (n) => n.traits.includes('celoso')), icon: '🔍', title: 'Celos',
+  ev({ id: 'pareja_celosa', romance: true, age: [18, 70], when: H.has(['pareja', 'conyuge'], (n) => n.traits.includes('celoso')), target: H.rel(['pareja', 'conyuge'], (n) => n.traits.includes('celoso')), icon: '🔍', title: 'Celos',
     text: '{t} revisó tu celular mientras dormías.',
     choices: [
       { t: 'Mostrarle todo', eff: { rel: 5, stress: 3, msg: 'Le mostraste todo a {t}. Encontró un "jaja" sospechoso a tu primo. Media hora de explicaciones.' } },
@@ -236,7 +236,7 @@
       { t: 'No ir', eff: { msg: 'No fuiste. Mandaste un regalo: una tostadora. Mensaje claro.' } }
     ] });
   ev({ id: 'gimnasio_anual', age: [20, 70], icon: '🏋️', text: 'Pagaste la membresía del gimnasio todo el año. Fuiste dos veces. Una fue para preguntar dónde quedaba el baño.', auto: { money: -400, happy: -1 } });
-  ev({ id: 'pareja_propone', age: [20, 60], when: H.has('pareja', (n, r, g) => n.age >= 18 && g.p.age - r.since >= 2 && r.rel >= 60), target: H.rel('pareja', (n, r, g) => n.age >= 18 && g.p.age - r.since >= 2 && r.rel >= 60), icon: '💍', scene: 'boda', title: '¡Te proponen matrimonio!',
+  ev({ id: 'pareja_propone', romance: 'adult', age: [20, 60], when: H.has('pareja', (n, r, g) => n.age >= 18 && g.p.age - r.since >= 2 && r.rel >= 60), target: H.rel('pareja', (n, r, g) => n.age >= 18 && g.p.age - r.since >= 2 && r.rel >= 60), icon: '💍', scene: 'boda', title: '¡Te proponen matrimonio!',
     text: '{t} se arrodilla con un anillo en la mano. Todo el restaurante mira.',
     choices: [
       { t: '¡Sí!', eff: (g, ctx) => { MV.EV.push(g, 'boda', { target: ctx.target }, true); fx.stat(g, 'happy', 8); return 'Dijiste que sí. El restaurante aplaudió. Les regalaron un postre.'; } },
@@ -262,9 +262,9 @@
   ev({ id: 'encargo_mafia', age: [16, 80], when: (g) => !!g.p.job && g.p.job.id === 'mafia', icon: '🔫', scene: 'ciudad', title: 'Un encargo especial',
     text: 'La familia te pide "convencer" a un comerciante que no quiere pagar protección.',
     choices: [
-      { t: 'Hacerlo a la manera de la familia', eff: (g) => { fx.stat(g, 'karma', -12); fx.skill(g, 'crimen', 4); g.p.job.perf = U.clamp(g.p.job.perf + 15, 0, 100); if (U.chance(0.15)) { MV.sys.crime.arrest(g, 'Extorsión agravada', 3); return 'El comerciante tenía cámaras. Ups.'; } const pay = U.int(5000, 20000); MV.sys.dirty.add(g, pay); return `El comerciante ahora paga puntualmente. El jefe está orgulloso y te dio ${U.money(pay)} (dinero sucio).`; } },
-      { t: 'Negarte', eff: (g) => { if (U.chance(0.5)) { fx.stat(g, 'health', -U.int(10, 25)); return 'Te negaste. La familia te recordó, a golpes, que no se negocia.'; } g.p.job.perf = U.clamp(g.p.job.perf - 15, 0, 100); return 'Te negaste. El jefe te miró largo rato. Muy largo.'; } },
-      { t: 'Avisarle al comerciante', eff: { karma: 8, p: 0.6, ok: { msg: 'Le avisaste al comerciante, que huyó a tiempo. Nadie sabe que fuiste tú.' }, ko: { health: -20, msg: 'La familia se enteró de que avisaste. Despertaste en un hospital.' } } }
+      { t: 'Hacerlo a la manera de la familia', eff: (g) => { fx.stat(g, 'karma', -12); fx.skill(g, 'crimen', 4); g.p.job.perf = U.clamp(g.p.job.perf + 15, 0, 100); if (U.chance(0.15)) { MV.sys.crime.arrest(g, 'Extorsión agravada', 3); return 'El comerciante tenía cámaras. Ups.'; } const pay = U.int(5000, 20000); MV.sys.dirty.add(g, pay); const kid = g.p.age < 18; if (kid) { fx.stat(g, 'stress', 10); fx.stat(g, 'happy', -4); } return `El comerciante ahora paga puntualmente. El jefe está orgulloso y te dio ${U.money(pay)} (dinero sucio).${kid ? ' No puedes sacarte su cara de susto de la cabeza.' : ''}`; } },
+      { t: 'Negarte', eff: (g) => { if (g.p.age < 18) { fx.stat(g, 'stress', 12); fx.stat(g, 'happy', -5); g.p.job.perf = U.clamp(g.p.job.perf - 10, 0, 100); return 'Te negaste. La familia dice que ahora le debes un favor, y lo va a cobrar. Duermes con un ojo abierto.'; } if (U.chance(0.5)) { fx.stat(g, 'health', -U.int(10, 25)); return 'Te negaste. La familia te recordó, a golpes, que no se negocia.'; } g.p.job.perf = U.clamp(g.p.job.perf - 15, 0, 100); return 'Te negaste. El jefe te miró largo rato. Muy largo.'; } },
+      { t: 'Avisarle al comerciante', eff: { karma: 8, p: 0.6, ok: { msg: 'Le avisaste al comerciante, que huyó a tiempo. Nadie sabe que fuiste tú.' }, ko: { then: (g) => { if (g.p.age < 18) { fx.stat(g, 'stress', 15); fx.stat(g, 'happy', -8); return 'La familia se enteró de que avisaste. Nadie te grita: solo te recuerdan que ahora les debes, y mucho.'; } fx.stat(g, 'health', -20); return 'La familia se enteró de que avisaste. Despertaste en un hospital.'; } } } }
     ] });
   ev({ id: 'oferta_freelance', age: [20, 64], when: (g) => g.p.skills.programacion >= 40 || g.p.skills.arte >= 40, icon: '💻', title: 'Trabajo extra',
     text: 'Un cliente te ofrece un trabajo freelance urgente para el fin de semana.',

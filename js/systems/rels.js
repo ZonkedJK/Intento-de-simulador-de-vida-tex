@@ -13,16 +13,41 @@
       return p.orientation === 'homo' ? n.gender === p.gender : n.gender !== p.gender;
     },
 
-    /** Romance permitido: ambos adultos, o ambos adolescentes (14-17) de edad parecida. */
+    /** La regla de edad, sola: los dos con 18 o más, o los dos entre 14 y 17 con 2 años de diferencia como mucho. */
+    romanceOk(p, n) {
+      if (!p || !n) return false;
+      if (p.age >= 18 && n.age >= 18) return true;
+      return p.age >= 14 && n.age >= 14 && p.age < 18 && n.age < 18 && Math.abs(p.age - n.age) <= 2;
+    },
+
+    /**
+     * Cierra los romances que ya no respetan la regla de edad (uno cumplió 18 y el otro no, o un menor con amante):
+     * quedan en amistad, sin ruptura. Corre cada año antes de los eventos y al cargar una partida. También borra
+     * los recuerdos de golpes a alguien que entonces era menor, de partidas viejas.
+     */
+    closeMismatched(g) {
+      const p = g.p;
+      for (const r of p.rels || []) {
+        const n = g.people[r.id];
+        if (!n || !n.alive || n.species !== 'humano') continue;
+        if (Array.isArray(r.mem)) r.mem = r.mem.filter((m) => !(m.k === 'golpe' && n.age - (p.age - m.a) < 18));
+        if (!ROMANTIC.includes(r.type) || (rels.romanceOk(p, n) && !(p.age < 18 && r.type === 'amante'))) continue;
+        if (r.type !== 'amante') delete p.flags.buscandoBebe;
+        if (p.flags.convive === r.id) delete p.flags.convive;
+        delete r.prof;
+        r.type = 'amigo';
+        MV.log(g, `Tú y ${n.first} decidieron ser amigos. Las edades ya no cerraban.`, '🤝');
+      }
+    },
+
+    /** Romance permitido: la regla de edad, sin familia ni docentes, y que la orientación encaje. */
     canRomance(g, n, r) {
       const p = g.p;
       if (!n || !n.alive || n.species !== 'humano') return false;
       if (n.schoolTeacher || (r && r.type === 'profe')) return false;
       if (r && (MV.FAMILY.includes(r.type) || ROMANTIC.includes(r.type))) return false;
       if (r && r.type === 'curso' && (p.age >= 18 || n.age >= 18)) return false; // el curso es siempre de menores
-      if (p.age < 14 || n.age < 14) return false;
-      const minor = p.age < 18 || n.age < 18;
-      if (minor && (p.age >= 18 || n.age >= 18 || Math.abs(p.age - n.age) > 2)) return false;
+      if (!rels.romanceOk(p, n)) return false;
       return rels.attracted(p, n);
     },
 
@@ -43,7 +68,11 @@
     },
 
     startDating(g, n) {
-      const cur = MV.partner(g);
+      const p = g.p, cur = MV.partner(g), r = MV.relOf(g, n.id);
+      // Nada de romance si las edades no cierran, si es familia o docente, ni una segunda pareja siendo menor.
+      if (!rels.romanceOk(p, n) || (p.age < 18 && cur) || n.schoolTeacher || (r && MV.FAMILY.includes(r.type))) {
+        return `Al final, tú y ${n.first} dejaron las cosas como estaban.`;
+      }
       MV.addRel(g, n, cur ? 'amante' : 'pareja', U.int(55, 85));
       MV.fx.stat(g, 'happy', 8);
       return cur ? `Empezaste una aventura secreta con ${n.first}. ${cur.n.first} no sabe nada... todavía.` : `¡Ahora sales con ${n.first}!`;
@@ -206,12 +235,15 @@
     },
 
     /** Regalos que puedes pagar. */
-    giftOptions(g, relId) { return MV.GIFTS.filter((x) => x.price <= g.p.money && relId); },
+    giftOptions(g, relId) { const n = g.people[relId]; return MV.GIFTS.filter((x) => x.price <= g.p.money && relId && rels.giftAllowed(g.p, n, x)); },
+
+    /** El alcohol y los anillos solo se regalan entre adultos. */
+    giftAllowed(p, n, gift) { return !gift.adults || (p.age >= 18 && !!n && n.age >= 18); },
 
     /** Hace un regalo y devuelve el texto del resultado. */
     giveGift(g, relId, giftId) {
       const n = g.people[relId], r = MV.relOf(g, relId), gift = MV.GIFTS.find((x) => x.id === giftId);
-      if (!n || !r || !gift) return 'Ese regalo no está disponible.';
+      if (!n || !r || !gift || !rels.giftAllowed(g.p, n, gift)) return 'Ese regalo no está disponible.';
       if (g.p.money < gift.price) return `No te alcanza para ${gift.name.toLowerCase()}.`;
       MV.fx.money(g, -gift.price);
       const react = MV.giftReaction(n, gift, r.type);
@@ -250,7 +282,9 @@
       if (!n || !n.alive) return list;
       if (r.type === 'acosador') return MV.sys.memory.stalkActions(g, r, n);
       const t = r.type, adult = p.age >= 18, human = n.species === 'humano';
-      const A = (o) => list.push(MV.sys.persona.wrap(g, r, n, o));
+      const baby = human && n.age < 3, kid = human && n.age < 18;
+      // Un bebé no tiene reacciones de personalidad.
+      const A = (o) => list.push(baby ? o : MV.sys.persona.wrap(g, r, n, o));
       /** Especial: un fiestero se aburre en las salidas tranquilas, pero algo de ruido hace igual. */
       const quiet = (g, text) => {
         if (!MV.sys.persona.has(n, 'fiestero')) return text;
@@ -269,10 +303,14 @@
           run: (g) => { const bye = n.talk ? MV.sys.talkcat.adopted(g, n) : null; MV.removeRel(g, n.id); MV.fx.stat(g, 'karma', -5); MV.fx.stat(g, 'happy', -6); return bye || `Diste en adopción a ${n.first}. Te miró por última vez con ojos de traición.`; } });
         return list.filter((a) => !a.when || a.when(g));
       }
-      A({ id: 'conversar', icon: '💬', label: 'Conversar', sub: '+relación', limit: 2, run: (g) => { r.rel = U.clamp(r.rel + U.int(1, 6), 0, 100); return U.pick([`Hablaste con ${n.first} sobre la vida. ${U.cap(MV.relLabel(t, n).toLowerCase())} feliz.`, `Charlaron de todo y de nada con ${n.first}.`, `${n.first} te contó un chisme jugoso.`, `Hablaron del clima durante 20 minutos. Intensísimo.`]); } });
-      A({ id: 'tiempo', icon: '🫂', label: 'Pasar tiempo juntos', sub: '+relación, +felicidad', limit: 2, run: (g) => { r.rel = U.clamp(r.rel + U.int(4, 10), 0, 100); MV.fx.stat(g, 'happy', U.int(2, 5)); return quiet(g, U.pick([`Pasaste la tarde con ${n.first}. ${U.pick(['Vieron una película malísima.', 'Cocinaron algo incomible y se rieron mucho.', 'Fueron a caminar por el parque.', 'Jugaron cartas y hubo trampas.'])}`])); } });
+      if (!baby) A({ id: 'conversar', icon: '💬', label: 'Conversar', sub: '+relación', limit: 2, run: (g) => { r.rel = U.clamp(r.rel + U.int(1, 6), 0, 100); return U.pick([`Hablaste con ${n.first} sobre la vida. ${U.cap(MV.relLabel(t, n).toLowerCase())} feliz.`, `Charlaron de todo y de nada con ${n.first}.`, `${n.first} te contó un chisme jugoso.`, `Hablaron del clima durante 20 minutos. Intensísimo.`]); } });
+      A({ id: 'tiempo', icon: '🫂', label: 'Pasar tiempo juntos', sub: '+relación, +felicidad', limit: 2, run: (g) => { r.rel = U.clamp(r.rel + U.int(4, 10), 0, 100); MV.fx.stat(g, 'happy', U.int(2, 5));
+        if (baby) return U.pick([`Sacaste a pasear a ${n.first} en el cochecito. Saludó a todas las palomas.`, `Durmieron una siesta con ${n.first}. Se despertó primero y te lo hizo saber.`, `Le acercaste a ${n.first} un juguete que suena. Sonó 300 veces.`]);
+        return quiet(g, U.pick([`Pasaste la tarde con ${n.first}. ${U.pick(['Vieron una película malísima.', 'Cocinaron algo incomible y se rieron mucho.', 'Fueron a caminar por el parque.', 'Jugaron cartas y hubo trampas.'])}`])); } });
       const school = t === 'curso' || t === 'profe'; // la escuela: menores y docentes, sin violencia ni nada que suene a romance
-      if (t !== 'profe' && !n.schoolTeacher) A({ id: 'cumplido', icon: '🌹', label: 'Hacer un cumplido', sub: 'Endulza el día', limit: 1, run: (g) => { if (U.chance(0.8)) { r.rel = U.clamp(r.rel + U.int(2, 6), 0, 100); return `Le dijiste a ${n.first} que ${U.pick(['tiene una sonrisa preciosa', 'es una persona increíble', 'cocina mejor que nadie', 'su corte de pelo le queda genial'])}. Se sonrojó.`; } r.rel = U.clamp(r.rel - 3, 0, 100); return `Intentaste decirle un cumplido a ${n.first} pero sonó raro. Muy raro.`; } });
+      // Con un menor de por medio, elogios neutros.
+      const praise = kid || !adult ? ['dibuja muy bien', 'tiene muy buenas ideas', 'es una gran persona'] : ['tiene una sonrisa preciosa', 'es una persona increíble', 'cocina mejor que nadie', 'su corte de pelo le queda genial'];
+      if (t !== 'profe' && !n.schoolTeacher && !baby) A({ id: 'cumplido', icon: '🌹', label: 'Hacer un cumplido', sub: 'Endulza el día', limit: 1, run: (g) => { if (U.chance(0.8)) { r.rel = U.clamp(r.rel + U.int(2, 6), 0, 100); return `Le dijiste a ${n.first} que ${U.pick(praise)}. ${kid || !adult ? 'Le gustó mucho.' : 'Se sonrojó.'}`; } r.rel = U.clamp(r.rel - 3, 0, 100); return `Intentaste decirle un cumplido a ${n.first} pero sonó raro. Muy raro.`; } });
       A({ id: 'regalo', icon: '🎁', label: 'Hacer un regalo', sub: 'Elige entre más de 35 regalos', limit: 1, ui: 'gift', relId: n.id,
         opts: (g) => rels.giftOptions(g, n.id).map((x) => ({ id: x.id, icon: x.icon, label: x.name, sub: U.money(x.price) })),
         run: (g, giftId) => rels.giveGift(g, n.id, giftId) });
@@ -303,7 +341,7 @@
         run: (g) => { if (U.chance(r.rel / 180)) { const sp = U.pick(['perro', 'gato', 'hamster', 'pez', 'conejo']); const pet = MV.newPet(g, sp); MV.addRel(g, pet, 'mascota', U.int(70, 95)); MV.fx.stat(g, 'happy', 12); return `¡${n.first} dijo que sí! Ahora tienes un ${MV.SPECIES[sp].name.toLowerCase()} llamado ${pet.first}.`; } MV.fx.stat(g, 'happy', -3); return `${n.first} dijo: "Ya veremos". Que significa "no".`; } });
       if (t === 'abuelo') A({ id: 'historias', icon: '🪑', label: 'Escuchar sus historias', sub: '+inteligencia', limit: 1, run: (g) => { r.rel = U.clamp(r.rel + 6, 0, 100); MV.fx.stat(g, 'smarts', U.int(1, 2)); return `${n.first} te contó cómo era todo "en sus tiempos". Incluye una guerra, un amor perdido y el precio del pan.`; } });
       // Romance
-      if (ROMANTIC.includes(t)) {
+      if (ROMANTIC.includes(t) && rels.romanceOk(p, n)) {
         if (adult) A({ id: 'cita', icon: '🍷', label: 'Salir en una cita', sub: '$150', limit: 2, run: (g) => { MV.fx.money(g, -150); r.rel = U.clamp(r.rel + U.int(4, 10), 0, 100); MV.fx.stat(g, 'happy', U.int(3, 6)); return U.pick([`Cena romántica con ${n.first}. El mesero cantó. Nadie se lo pidió.`, `Fueron al cine con ${n.first}. No recuerdas la película.`, `Picnic con ${n.first}. Las hormigas también vinieron.`]); } });
         else A({ id: 'cita_teen', icon: '🍦', label: 'Ir por un helado', sub: 'Cita adolescente', limit: 2, run: (g) => { r.rel = U.clamp(r.rel + U.int(4, 9), 0, 100); MV.fx.stat(g, 'happy', 4); return `Fueron por un helado con ${n.first}. Se tomaron de la mano. Momento histórico.`; } });
         if (adult && n.age >= 18) A({ id: 'intimidad', icon: '🌙', label: 'Pasar la noche juntos', sub: '(fundido a negro)', limit: 2,
@@ -345,7 +383,7 @@
           return `Coqueteaste con ${n.first}. ${U.pick(['Te dijo que te ve "como un hermano".', 'Se rió pensando que era un chiste.', 'Te dejó en visto. En persona.'])}`;
         } });
       if (t === 'enemigo') A({ id: 'paces', icon: '🕊️', label: 'Hacer las paces', sub: '', limit: 1, run: (g) => { if (U.chance(0.45)) { r.type = 'amigo'; r.rel = 45; MV.fx.stat(g, 'karma', 4); return `Hiciste las paces con ${n.first}. Hasta se abrazaron.`; } return `${n.first} no quiere saber nada contigo.`; } });
-      if (t === 'amigo' && adult) A({ id: 'fiesta_amigo', icon: '🪩', label: 'Salir de fiesta juntos', sub: '+felicidad', limit: 1, run: (g) => { r.rel = U.clamp(r.rel + U.int(5, 10), 0, 100); MV.fx.stat(g, 'happy', U.int(4, 8)); MV.fx.addic(g, 'alcohol', 3); return `Salieron de fiesta con ${n.first}. ${U.pick(['Terminaron cantando en un karaoke a las 5 a.m.', 'Hicieron amigos con un grupo de turistas suecos.', 'Perdiste el celular. Lo encontraste en el freezer.'])}`; } });
+      if (t === 'amigo' && adult && n.age >= 18) A({ id: 'fiesta_amigo', icon: '🪩', label: 'Salir de fiesta juntos', sub: '+felicidad', limit: 1, run: (g) => { r.rel = U.clamp(r.rel + U.int(5, 10), 0, 100); MV.fx.stat(g, 'happy', U.int(4, 8)); MV.fx.addic(g, 'alcohol', 3); return `Salieron de fiesta con ${n.first}. ${U.pick(['Terminaron cantando en un karaoke a las 5 a.m.', 'Hicieron amigos con un grupo de turistas suecos.', 'Perdiste el celular. Lo encontraste en el freezer.'])}`; } });
       // — Planes nuevos con la pareja —
       const bump = (lo, hi) => { r.rel = U.clamp(r.rel + U.int(lo, hi), 0, 100); };
       if (ROMANTIC.includes(t) && adult && n.age >= 18) {
@@ -403,7 +441,7 @@
           if (U.chance(0.5)) { MV.EV.later(g, 'amigo_devuelve', U.int(1, 3), { target: n.id }); return `Le prestaste $1.000 a ${n.first}. Juró devolverlo "la semana que viene".`; }
           return `Le prestaste $1.000 a ${n.first}. Los dos saben que no lo vas a volver a ver.`;
         } });
-        if (p.flags.emigro || (['hijo', 'padre', 'hermano'].includes(t) && p.age >= 18 && n.age >= 18)) A({ id: 'videollamada', icon: '📹', label: 'Hacer una videollamada', sub: 'Acorta la distancia', limit: 1, run: (g) => { bump(3, 7); return `Videollamada con ${n.first}. ${U.pick(['Se congeló la imagen en una cara horrible.', 'Te mostró su casa entera con la cámara al revés.', 'Hablaron una hora. Se nota que te extraña.'])}`; } });
+        if (!baby && (p.flags.emigro || (['hijo', 'padre', 'hermano'].includes(t) && p.age >= 18 && n.age >= 18))) A({ id: 'videollamada', icon: '📹', label: 'Hacer una videollamada', sub: 'Acorta la distancia', limit: 1, run: (g) => { bump(3, 7); return `Videollamada con ${n.first}. ${U.pick(['Se congeló la imagen en una cara horrible.', 'Te mostró su casa entera con la cámara al revés.', 'Hablaron una hora. Se nota que te extraña.'])}`; } });
       }
       if (['padre', 'abuelo'].includes(t) && n.age >= 60 && p.age >= 16) A({ id: 'medico_familiar', icon: '🏥', label: 'Llevarl' + U.gw(n.gender, 'o', 'a') + ' al médico', sub: '+salud de tu familiar', limit: 1, run: (g) => {
         n.health = U.clamp(n.health + U.int(8, 18), 0, 100); bump(4, 8); MV.fx.stat(g, 'karma', 2);
@@ -429,8 +467,8 @@
         return `Le enseñaste a ${n.first} a jugar. ${U.pick(['Tiene talento: ya te gana.', 'Pateó la pelota al techo del vecino. Dos veces.', 'Dice que de grande quiere ser como tú.'])}`;
       } });
       // Conflicto
-      A({ id: 'discutir', icon: '😤', label: 'Discutir', sub: '-relación', limit: 1, run: (g) => { r.rel = U.clamp(r.rel - U.int(5, 12), 0, 100); MV.fx.stat(g, 'stress', 3); return U.pick([`Discutiste con ${n.first} por ${U.pick(['política', 'quién lava los platos', 'una deuda de hace años', 'el final de una serie', 'nada en particular'])}.`, `Le gritaste a ${n.first}. Te gritó más fuerte.`]); } });
-      A({ id: 'insultar', icon: '🤬', label: 'Insultar', sub: '-relación, -karma', limit: 1, run: (g) => {
+      if (!baby) A({ id: 'discutir', icon: '😤', label: 'Discutir', sub: '-relación', limit: 1, run: (g) => { r.rel = U.clamp(r.rel - U.int(5, 12), 0, 100); MV.fx.stat(g, 'stress', 3); return U.pick([`Discutiste con ${n.first} por ${U.pick(['política', 'quién lava los platos', 'una deuda de hace años', 'el final de una serie', 'nada en particular'])}.`, `Le gritaste a ${n.first}. Te gritó más fuerte.`]); } });
+      if (!baby && !(adult && kid)) A({ id: 'insultar', icon: '🤬', label: 'Insultar', sub: '-relación, -karma', limit: 1, run: (g) => {
           const was = r.rel;
           r.rel = U.clamp(r.rel - U.int(10, 20), 0, 100); MV.fx.stat(g, 'karma', -2);
           const said = U.pick(['tiene cara de papa hervida', 'su comida sabe a cartón', 'nadie ' + U.gw(n.gender, 'lo', 'la') + ' soporta', 'se viste como un sillón viejo']);
@@ -448,7 +486,7 @@
           }
           return `Le dijiste a ${n.first} que ${said}. Silencio incómodo.`;
         } });
-      A({ id: 'broma', icon: '🃏', label: 'Hacerle una broma', sub: 'Puede salir mal', limit: 1, run: (g) => { if (U.chance(0.55)) {
+      if (!baby) A({ id: 'broma', icon: '🃏', label: 'Hacerle una broma', sub: 'Puede salir mal', limit: 1, run: (g) => { if (U.chance(0.55)) {
           r.rel = U.clamp(r.rel + 3, 0, 100); MV.fx.stat(g, 'happy', 4);
           if (MV.sys.persona.has(n, 'divertido')) {
             // Especial: alguien divertido sabe reconocer una buena broma.
@@ -457,17 +495,23 @@
           }
           return `Le pusiste sal al café de ${n.first}. Se rió (después de escupir).`;
         } r.rel = U.clamp(r.rel - 8, 0, 100); MV.sys.memory.remember(g, n.id, 'broma'); return `Tu broma a ${n.first} salió fatal. Ahora planea venganza.`; } });
-      if (p.age >= 8 && !school) A({ id: 'atacar', icon: '👊', label: 'Atacar', sub: 'Violencia: mala idea', limit: 1, confirm: `¿Atacar a ${n.first}?`,
+      // Nada de violencia contra menores: ni contra la otra persona ni, si el jugador es menor, contra quien ataca.
+      if (p.age >= 8 && !school && !kid) A({ id: 'atacar', icon: '👊', label: 'Atacar', sub: 'Violencia: mala idea', limit: 1, confirm: `¿Atacar a ${n.first}?`,
         run: (g) => {
           r.rel = U.clamp(r.rel - U.int(25, 45), 0, 100); MV.fx.stat(g, 'karma', -8);
           MV.sys.memory.remember(g, n.id, 'golpe');
           const win = U.chance(0.45 + p.skills.deporte / 200 + (p.stats.health - n.health) / 300);
+          if (!adult) {
+            MV.fx.stat(g, 'stress', 8); MV.fx.stat(g, 'happy', -5);
+            if (r.rel < 15 && !MV.FAMILY.includes(t) && !ROMANTIC.includes(t)) r.type = 'enemigo';
+            return `Te le fuiste encima a ${n.first}, pero los separaron antes de que pasara nada. En casa hubo una charla larguísima.`;
+          }
           if (win) n.health = U.clamp(n.health - U.int(10, 30), 0, 100); else MV.fx.stat(g, 'health', -U.int(8, 20));
           if (adult && U.chance(0.3)) { MV.sys.crime.arrest(g, 'Agresión', 2); return `Atacaste a ${n.first} y alguien llamó a la policía.`; }
           if (r.rel < 15 && !MV.FAMILY.includes(t) && !ROMANTIC.includes(t)) r.type = 'enemigo';
           return win ? `Le diste una paliza a ${n.first}. No te sientes orgullos${U.gw(p.gender, 'o', 'a')}... o sí.` : `Atacaste a ${n.first} y te devolvió el doble. Mala idea.`;
         } });
-      if (p.age >= 16 && !school) A({ id: 'asesinar', icon: '🔪', label: 'Deshacerte de esta persona', sub: 'Crimen grave', limit: 1, confirm: `¿Intentar asesinar a ${n.first}? Esto es muy grave.`,
+      if (p.age >= 16 && !school && !kid) A({ id: 'asesinar', icon: '🔪', label: 'Deshacerte de esta persona', sub: 'Crimen grave', limit: 1, confirm: `¿Intentar asesinar a ${n.first}? Esto es muy grave.`,
         opts: () => [
           { id: 'veneno', icon: '☕', label: 'Algo raro en su café' },
           { id: 'accidente', icon: '🪜', label: 'Un "accidente" doméstico' },
@@ -482,7 +526,7 @@
 
   // — Eventos manuales de relaciones —
   MV.ev({
-    id: 'boda', manual: true, prison: 'any', icon: '💒', scene: 'boda', title: '¡Boda!',
+    id: 'boda', manual: true, romance: 'adult', prison: 'any', icon: '💒', scene: 'boda', title: '¡Boda!',
     text: '¿Cómo va a ser la boda con {t}?',
     choices: [
       { t: '🏰 Boda de cuento ($40.000)', when: (g) => g.p.money >= 40000, eff: (g, ctx) => { MV.fx.money(g, -40000); const n = MV.person(g, ctx.target); rels.marry(g, n); MV.fx.stat(g, 'happy', 8); return `Boda espectacular con ${n.first}: fuegos artificiales, 300 invitados y un tío borracho bailando sobre la mesa.`; } },
@@ -493,7 +537,7 @@
   });
 
   MV.ev({
-    id: 'embarazo_sorpresa', manual: true, icon: '🍼', scene: 'hospital', title: 'Sorpresa',
+    id: 'embarazo_sorpresa', manual: true, romance: 'adult', icon: '🍼', scene: 'hospital', title: 'Sorpresa',
     text: (g) => g.p.gender === 'f' ? 'Estás embarazada. Con {t}. No estaba en los planes.' : '{t} está embarazada. De ti. No estaba en los planes.',
     choices: [
       { t: '👶 Tener al bebé', eff: (g, ctx) => rels.birth(g, MV.person(g, ctx.target)) },
@@ -503,7 +547,7 @@
   });
 
   MV.ev({
-    id: 'proteccion', manual: true, prison: 'any', icon: '🛡️', scene: 'hogar', title: 'Antes de apagar la luz',
+    id: 'proteccion', manual: true, romance: 'adult', prison: 'any', icon: '🛡️', scene: 'hogar', title: 'Antes de apagar la luz',
     text: 'Con {t} la noche promete. Antes de que se apague la luz, una pregunta de adultos: ¿protección?',
     choices: [
       { t: (g, ctx) => (rels.fertile(g, MV.person(g, ctx.target)) ? '🛡️ Con protección (0 % de embarazo)' : '🛡️ Con protección'), eff: (g, ctx) => rels.afterNight(g, ctx, true) },
@@ -512,7 +556,7 @@
   });
 
   MV.ev({
-    id: 'despues_noche', manual: true, prison: 'any', icon: '☕', scene: 'hogar', title: 'A la mañana siguiente',
+    id: 'despues_noche', manual: true, romance: 'adult', prison: 'any', icon: '☕', scene: 'hogar', title: 'A la mañana siguiente',
     text: 'Desayuno con {t}. Hay café, medialunas y un silencio que alguien tiene que romper. ¿Qué son ahora?',
     choices: [
       { t: '💑 Proponer que sean pareja', when: (g) => !MV.partner(g), eff: (g, ctx) => { const n = MV.person(g, ctx.target); MV.addRel(g, n, 'pareja', U.int(55, 80)); MV.fx.stat(g, 'happy', 8); return `Le propusiste a ${n.first} que sean pareja y dijo que sí. Ahora salen.`; } },
@@ -523,7 +567,7 @@
   });
 
   MV.ev({
-    id: 'infiel_descubierto', manual: true, icon: '📱', scene: 'hogar', title: '¡Te descubrieron!',
+    id: 'infiel_descubierto', manual: true, romance: true, icon: '📱', scene: 'hogar', title: '¡Te descubrieron!',
     text: (g, ctx) => `{t} encontró mensajes tuyos con ${ctx.lover}. Está furios${'{to}'}.`,
     choices: [
       { t: '🙏 Pedir perdón de rodillas', eff: (g, ctx) => { const r = MV.relOf(g, ctx.target); const lover = MV.rels(g, 'amante')[0]; if (lover) MV.removeRel(g, lover.n.id); MV.sys.memory.remember(g, ctx.target, 'infidelidad', ctx.lover); if (U.chance(r.rel / 110)) { r.rel = U.clamp(r.rel - 25, 0, 100); return 'Te perdonó. Pero lo va a sacar en cada discusión durante 30 años.'; } const n = MV.person(g, ctx.target); return r.type === 'conyuge' ? rels.divorce(g, n, true) : rels.breakUp(g, n, true); } },

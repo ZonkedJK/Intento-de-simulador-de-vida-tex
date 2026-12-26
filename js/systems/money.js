@@ -396,7 +396,7 @@
       if (!home || p.prison) return;
       (home.upgrades || []).forEach((u) => {
         const U2 = MV.HOUSE_UPGRADES.find((x) => x.id === u.id);
-        if (!U2) return;
+        if (!U2 || (U2.eff.addic && p.age < 18)) return; // la bodega no hace nada para un menor
         MV.fx.apply(g, U2.eff);
         if (U2.sport && p.age >= 6) { p.sportsExp = p.sportsExp || {}; p.sportsExp[U2.sport] = (p.sportsExp[U2.sport] || 0) + 1; }
         if (U2.elderHealth && p.age >= 70) MV.fx.stat(g, 'health', U2.elderHealth);

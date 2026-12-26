@@ -11,7 +11,7 @@
     { id: 'amor', name: 'Amor y amistad', icon: '💘', min: 13 },
     { id: 'ocio', name: 'Ocio y vicios', icon: '🎉', min: 8 },
     { id: 'azar', name: 'Azar y apuestas', icon: '🎰', min: 18 },
-    { id: 'crimen', name: 'Crimen', icon: '🦹', min: 10 },
+    { id: 'crimen', name: 'Crimen', icon: '🦹', min: 16 },
     { id: 'tramites', name: 'Trámites y vida', icon: '📋', min: 16 }
   ];
 
@@ -131,7 +131,7 @@
   // ——— Amor y amistad ———
   A({ id: 'app_citas', cat: 'amor', icon: '📱', label: 'Usar una app de citas', sub: 'Desliza a ver qué sale', minAge: 18, limit: 3,
     run: (g) => { const n = MV.sys.rels.candidate(g); MV.EV.push(g, 'match', { target: n.id }, true); return ''; } });
-  A({ id: 'conocer_teen', cat: 'amor', icon: '💌', label: 'Declararte a alguien de la escuela', sub: 'Valentía adolescente', minAge: 13, maxAge: 17, limit: 1,
+  A({ id: 'conocer_teen', cat: 'amor', icon: '💌', label: 'Declararte a alguien de la escuela', sub: 'Valentía adolescente', minAge: 14, maxAge: 17, limit: 1, when: (g) => !MV.partner(g),
     run: (g) => { const n = MV.sys.rels.candidate(g); if (U.chance(0.3 + g.p.stats.looks / 250 + g.p.skills.carisma / 300)) return MV.sys.rels.startDating(g, n); delete g.people[n.id]; fx.stat(g, 'happy', -6); return U.pick(['Te declaraste con una carta. La leyó en voz alta frente a todo el curso.', 'Le dijiste lo que sentías y respondió "ay, qué tierno". Derrota.', 'Te temblaba la voz tanto que no se entendió nada. Lo intentarás otro año.']); } });
   A({ id: 'discoteca', cat: 'amor', icon: '🪩', label: 'Ir a la discoteca', sub: 'La noche es joven', minAge: 18, limit: 2,
     opts: (g) => [{ id: 'bailar', icon: '💃', label: 'Bailar toda la noche' }, { id: 'beber', icon: '🍸', label: 'Beber hasta olvidar' }, { id: 'ligar', icon: '😏', label: 'Buscar compañía para esta noche' }, { id: 'pastilla', icon: '💊', label: 'Aceptar "algo" de un desconocido' }],
@@ -284,8 +284,10 @@
     run: (g) => { if (g.p.age >= 18) fx.money(g, -20); fx.stat(g, 'happy', U.int(2, 4)); return U.pick(['Viste una película de superhéroes. Había 12 escenas post-créditos.', 'Viste una de terror. Dormiste con la luz prendida.', 'Viste una película de arte. Duraba 4 horas. Era en blanco y negro. Sobre un pato.']); } });
   A({ id: 'bar', cat: 'ocio', icon: '🍺', label: 'Ir a un bar', sub: 'Socializar con alcohol', minAge: 18, limit: 2,
     run: (g) => { fx.money(g, -U.int(20, 80)); fx.addic(g, 'alcohol', U.int(3, 7)); fx.stat(g, 'happy', U.int(2, 5)); fx.skill(g, 'carisma', 1); if (U.chance(0.12)) { fx.stat(g, 'health', -U.int(5, 12)); return 'Te metiste en una pelea de bar por un partido de fútbol. Perdiste un diente.'; } return U.pick(['Le contaste tu vida al bartender. Te cobró igual.', 'Ganaste un torneo de dardos. Premio: más cerveza.', 'Cantaste en el karaoke. El bar se vació.']); } });
-  A({ id: 'fumar', cat: 'ocio', icon: '🚬', label: 'Fumar un cigarrillo', sub: 'Mala idea', minAge: 14, limit: 3,
-    run: (g) => { fx.addic(g, 'tabaco', U.int(4, 8)); fx.stat(g, 'stress', -3); fx.stat(g, 'health', -1); return U.pick(['Fumaste a escondidas. Tosiste como abuelo.', 'Fumaste para parecer cool. No funcionó.', 'Fumaste uno. Después otro. Tu madre lo olió desde otro país.']); } });
+  A({ id: 'fumar', cat: 'ocio', icon: '🚬', label: 'Fumar un cigarrillo', sub: 'Mala idea', minAge: 16, limit: 3,
+    run: (g) => { fx.addic(g, 'tabaco', U.int(4, 8));
+      if (g.p.age < 18) { fx.stat(g, 'stress', 4); fx.stat(g, 'health', -2); return U.pick(['Fumaste a escondidas. Tosiste media hora y la ropa quedó apestando.', 'Fumaste para parecer mayor. Terminaste con náuseas y con miedo de que te olieran.', 'Fumaste uno. En casa lo olieron apenas abriste la puerta y hubo sermón.']); }
+      fx.stat(g, 'stress', -3); fx.stat(g, 'health', -1); return U.pick(['Fumaste a escondidas. Tosiste como abuelo.', 'Fumaste para parecer cool. No funcionó.', 'Fumaste uno. Después otro. Tu madre lo olió desde otro país.']); } });
   A({ id: 'tatuaje', cat: 'ocio', icon: '🖋️', label: 'Hacerte un tatuaje', sub: 'Minijuego: dibuja tu diseño', minAge: 18, limit: 1, ui: 'tattoo',
     check: (g, o) => (o && o.design ? MV.sys.tattoo.refusal(g, o.design, o.cover) : null),
     run: (g, o) => (o && o.design ? MV.sys.tattoo.apply(g, o.design, o.artist, o.place, { cover: o.cover })
@@ -364,7 +366,7 @@
 
   // — Evento de la app de citas —
   MV.ev({
-    id: 'match', manual: true, icon: '📱', scene: 'ciudad', title: 'Nuevo perfil',
+    id: 'match', manual: true, romance: 'adult', icon: '📱', scene: 'ciudad', title: 'Nuevo perfil',
     text: (g, ctx) => {
       const n = MV.person(g, ctx.target);
       const bio = U.pick(['Amante de los viajes y del vino barato.', 'Si no te gustan los perros, sigue deslizando.', 'Busco a alguien que me aguante los audios de 7 minutos.', 'Ingeniero/a de día, DJ fracasado/a de noche.', 'Mi signo es importante para mí.', 'Solo vine a ver qué onda.', 'Cocino bien. Miento sobre todo lo demás.']);
@@ -389,7 +391,7 @@
   });
 
   MV.ev({
-    id: 'match_cita', manual: true, prison: 'any', icon: '💘', scene: 'ciudad', title: 'Después de la cita',
+    id: 'match_cita', manual: true, romance: 'adult', prison: 'any', icon: '💘', scene: 'ciudad', title: 'Después de la cita',
     text: 'La cita con {t} salió mejor de lo esperado. Están en la puerta y nadie quiere irse. ¿Y ahora?',
     choices: [
       { t: '💑 Proponer que sean pareja', when: (g) => !MV.partner(g), eff: (g, ctx) => MV.sys.rels.startDating(g, MV.person(g, ctx.target)) },

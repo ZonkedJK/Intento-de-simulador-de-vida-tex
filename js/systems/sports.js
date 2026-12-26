@@ -312,7 +312,7 @@
             sub: `${S.prize ? 'Premios estimados' : 'Sueldo'}: ${U.money(o.salary)} al año${o.level > job.level ? '. Sube de categoría' : ''}${hurtNote}` }));
         },
         run: (g, i) => { const o = sports.teamOffers(g)[+i]; return o ? sports.joinTeam(g, o) : 'Decidiste quedarte donde estás.'; } });
-      list.push({ id: 'fiesta_equipo', icon: '🪩', label: 'Salir de fiesta', sub: '+felicidad, -rendimiento', limit: 1,
+      if (p.age >= 18) list.push({ id: 'fiesta_equipo', icon: '🪩', label: 'Salir de fiesta', sub: '+felicidad, -rendimiento', limit: 1,
         run: (g) => { MV.fx.stat(g, 'happy', 6); MV.fx.addic(g, 'alcohol', 4); job.perf = U.clamp(job.perf - 6, 0, 100);
           if (U.chance(0.25)) { MV.fx.stat(g, 'fame', 3); return 'Te fotografiaron saliendo de una discoteca a las 6 a.m. antes de un partido. Portada de todos los diarios.'; }
           return 'Saliste con tus compañeros. Nadie se enteró. Milagro.'; } });

@@ -43,8 +43,13 @@ test('un regalo caro sube más la relación que uno barato, y uno odiado la baja
   assert.ok(avg('reloj_suizo') > avg('caramelos'), 'caro > barato');
   const { g, r } = withPerson(MV, 'hijo', 8, 7);
   const before = r.rel;
+  g.p.money = 1e6;
+  MV.sys.rels.giveGift(g, r.id, 'moto');
+  assert.ok(r.rel < before, 'una moto a un niño baja la relación');
+  // El vino ya no se le puede regalar a un menor.
+  const money = g.p.money, rel = r.rel;
   MV.sys.rels.giveGift(g, r.id, 'vino');
-  assert.ok(r.rel < before, 'el vino a un niño baja la relación');
+  assert.ok(g.p.money === money && r.rel === rel);
 });
 
 test('regalar cobra el precio y los regalos especiales funcionan', () => {

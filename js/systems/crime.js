@@ -16,16 +16,19 @@
       const skill = p.skills.crimen / 100;
       const okChance = U.clamp(C.ok + skill * 0.35 + (C.smarts ? (p.stats.smarts - 50) / 200 : 0), 0.05, 0.95);
       MV.fx.skill(g, 'crimen', C.skill);
+      const kid = p.age < 18;
+      const cost = kid ? ' ' + U.pick(['Esa noche no pudiste dormir pensando en que alguien tocaba el timbre.', 'En casa notaron que andas raro y ahora te miran con lupa.', 'La culpa y los nervios te arruinaron la semana.']) : '';
+      if (kid) MV.fx.stat(g, 'happy', -U.int(2, 5));
       if (U.chance(okChance)) {
         let loot = U.int(C.loot[0], C.loot[1]);
         if (id === 'fraude') loot = Math.round((p.job ? p.job.salary : p.business.value * 0.1) * U.float(0.1, 0.6));
         if (loot) MV.sys.dirty.add(g, loot);
-        MV.fx.stat(g, 'happy', U.int(1, 5));
-        MV.fx.stat(g, 'stress', 4);
+        if (!kid) MV.fx.stat(g, 'happy', U.int(1, 5));
+        MV.fx.stat(g, 'stress', kid ? 10 : 4);
         if (id === 'hackeo') MV.ach.unlock(g, 'hacker');
         if (C.art) MV.fx.skill(g, 'arte', 2);
-        return loot ? `${C.icon} Salió bien: conseguiste ${U.money(loot)} (dinero sucio). ${U.pick(['Nadie vio nada.', 'Te temblaban las piernas, pero lo lograste.', 'Fue sospechosamente fácil.'])}` :
-          `${C.icon} Lo hiciste y nadie te vio. ${U.pick(['Tu obra es la comidilla del barrio.', 'Te sientes un artista incomprendido.'])}`;
+        return (loot ? `${C.icon} Salió bien: conseguiste ${U.money(loot)} (dinero sucio). ${U.pick(['Nadie vio nada.', 'Te temblaban las piernas, pero lo lograste.', 'Fue sospechosamente fácil.'])}` :
+          `${C.icon} Lo hiciste y nadie te vio. ${U.pick(['Tu obra es la comidilla del barrio.', 'Te sientes un artista incomprendido.'])}`) + cost;
       }
       if (U.chance(U.clamp(C.caught - skill * 0.25, 0.1, 0.9))) {
         crime.arrest(g, C.name, C.sev);
@@ -113,15 +116,16 @@
     prisonActions(g) {
       const p = g.p, pr = p.prison;
       if (!pr) return [];
-      return [
+      const kid = p.age < 18;
+      const list = [
         { id: 'patio', icon: '🏋️', label: 'Entrenar en el patio', sub: '+salud, +respeto', limit: 2,
-          run: (g) => { MV.fx.stat(g, 'health', U.int(2, 5)); MV.fx.stat(g, 'looks', U.int(0, 2)); MV.fx.skill(g, 'deporte', 2); return U.pick(['Levantaste pesas hechas con bolsas de arena. Te ves amenazante.', 'Hiciste 300 flexiones. Ya nadie te pide el postre.']); } },
+          run: (g) => { MV.fx.stat(g, 'health', U.int(2, 5)); MV.fx.stat(g, 'looks', U.int(0, 2)); MV.fx.skill(g, 'deporte', 2); return U.pick(kid ? ['Corriste vueltas al patio hasta que sonó el timbre.', 'Armaron un partido con una pelota de trapo. Perdieron 9 a 8.'] : ['Levantaste pesas hechas con bolsas de arena. Te ves amenazante.', 'Hiciste 300 flexiones. Ya nadie te pide el postre.']); } },
         { id: 'libros_c', icon: '📚', label: 'Leer en la biblioteca', sub: '+inteligencia', limit: 2,
-          run: (g) => { MV.fx.stat(g, 'smarts', U.int(1, 4)); pr.behavior = U.clamp(pr.behavior + 3, 0, 100); return U.pick(['Leíste un libro de derecho. Ahora eres el abogado del pabellón.', 'Leíste Guerra y Paz. Dos veces. Tienes tiempo.']); } },
+          run: (g) => { MV.fx.stat(g, 'smarts', U.int(1, 4)); pr.behavior = U.clamp(pr.behavior + 3, 0, 100); return U.pick([kid ? 'Leíste un libro de derecho. Ahora opinas sobre todo con palabras difíciles.' : 'Leíste un libro de derecho. Ahora eres el abogado del pabellón.', 'Leíste Guerra y Paz. Dos veces. Tienes tiempo.']); } },
         { id: 'conducta', icon: '😇', label: 'Portarte bien', sub: 'Acerca la libertad condicional', limit: 2,
-          run: (g) => { pr.behavior = U.clamp(pr.behavior + U.int(6, 12), 0, 100); MV.fx.stat(g, 'karma', 2); return 'Limpiaste tu celda, saludaste a los guardias y ayudaste en la cocina.'; } },
+          run: (g) => { pr.behavior = U.clamp(pr.behavior + U.int(6, 12), 0, 100); MV.fx.stat(g, 'karma', 2); return kid ? 'Ordenaste tu cuarto, saludaste a los educadores y ayudaste en la cocina.' : 'Limpiaste tu celda, saludaste a los guardias y ayudaste en la cocina.'; } },
         { id: 'taller', icon: '🧵', label: 'Trabajar en el taller', sub: 'Unos pesos y buena conducta', limit: 1,
-          run: (g) => { MV.fx.money(g, U.int(200, 900)); pr.behavior = U.clamp(pr.behavior + 4, 0, 100); return 'Fabricaste patentes de autos durante meses. Ironía.'; } },
+          run: (g) => { MV.fx.money(g, U.int(200, 900)); pr.behavior = U.clamp(pr.behavior + 4, 0, 100); return kid ? 'Lijaste sillas y ayudaste a pintar el comedor. Te pagaron unos pesos.' : 'Fabricaste patentes de autos durante meses. Ironía.'; } },
         { id: 'pandilla', icon: '🦹', label: pr.gang ? 'Subir en la pandilla' : 'Unirte a una pandilla', sub: 'Protección a cambio de favores', limit: 1,
           run: (g) => {
             if (!pr.gang) { if (U.chance(0.6)) { pr.gang = true; MV.fx.stat(g, 'karma', -5); pr.behavior = U.clamp(pr.behavior - 10, 0, 100); return 'Te aceptaron en la pandilla tras una iniciación que prefieres no recordar.'; } MV.fx.stat(g, 'health', -U.int(5, 15)); return 'La pandilla te rechazó. A golpes.'; }
@@ -159,6 +163,7 @@
               return { cuchara: 'Tras meses cavando con una cuchara, saliste por una alcantarilla. Eres libre (y buscado).', disfraz: 'Saliste por la puerta principal disfrazado de guardia. Hasta te saludaron.', basura: 'Te escondiste entre la basura y el camión te sacó de la cárcel. Libre y apestoso.', soborno: 'El guardia "se olvidó" de cerrar una puerta. Eres libre.' }[opt] || 'Te fugaste.';
             }
             pr.left += U.int(1, 4); pr.total = Math.max(pr.total, pr.left); pr.behavior = U.clamp(pr.behavior - 25, 0, 100);
+            if (kid) return 'Te encontraron antes de llegar al portón. Más tiempo en el centro y una charla muy larga.';
             return 'Te atraparon en pleno intento de fuga. Más años y celda de aislamiento.';
           } },
         { id: 'apelar', icon: '⚖️', label: 'Apelar la condena', sub: 'Abogado: $8.000', limit: 1,
@@ -170,12 +175,15 @@
             return 'Apelación rechazada. El juez ni levantó la vista.';
           } }
       ];
+      // En el centro de menores no hay pandillas, peleas ni motines.
+      return kid ? list.filter((a) => !['pandilla', 'pelear', 'motin'].includes(a.id)) : list;
     },
 
     /** Intento de asesinato a un NPC con relación. */
     murder(g, targetId, method) {
       const p = g.p, n = MV.person(g, targetId);
       if (!n || !n.alive) return 'Esa persona ya no está entre nosotros.';
+      if (n.species === 'humano' && n.age < 18) return 'No. Con un menor, ni pensarlo.';
       const label = MV.relLabel((MV.relOf(g, n.id) || {}).type, n).toLowerCase();
       const M = { veneno: 0.55, accidente: 0.45, sicario: 0.65 }[method] || 0.4;
       MV.fx.stat(g, 'karma', -45);

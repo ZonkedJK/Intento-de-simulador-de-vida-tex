@@ -123,6 +123,7 @@
       g.realty = g.realty && g.realty.phase ? g.realty : { phase: 'estable', left: 3 };
       g.version = 9;
     }
+    if (g.people && Array.isArray(g.p.rels) && Array.isArray(g.log)) MV.sys.rels.closeMismatched(g);
     return g;
   };
 
