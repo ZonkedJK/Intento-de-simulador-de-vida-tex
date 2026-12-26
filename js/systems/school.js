@@ -11,13 +11,17 @@
   };
   const roleRange = (role) => MV.CLASS_ROLES[role].rel;
 
-  /** Las tres formas de molestar a un compañero. */
+  /**
+   * Las tres formas de molestar a un compañero. `laughed`: el texto cuando a la persona le hace gracia (la personalidad
+   * da vuelta la bajada, como alguien divertido con una broma): entonces no queda recuerdo malo.
+   */
   const BULLY = {
     burla: { icon: '😏', label: 'Burlarte de un compañero', sub: 'Popularidad, pero con tu karma', pop: 4, karma: -3, happy: 0, drop: 15, mem: 'humillacion',
       say: (n) => `Te burlaste de ${n.first} delante de todo el curso. Hubo risas, y ${U.gw(n.gender, 'él', 'ella')} bajó la vista.`,
       caught: (n, t) => `${t} te vio burlarte de ${n.first}.` },
     broma_pesada: { icon: '🃏', label: 'Hacerle una broma pesada', sub: 'Popularidad, pero con tu karma', pop: 4, karma: -2, happy: 0, drop: 12, mem: 'broma',
       say: (n) => `Le escondiste la mochila a ${n.first} y la dejaste en el techo del patio. Todos se rieron, menos ${U.gw(n.gender, 'él', 'ella')}.`,
+      laughed: (n) => `Le escondiste la mochila a ${n.first} y la dejaste en el techo del patio. Todos se rieron, y ${n.first} más que nadie.`,
       caught: (n, t) => `${t} descubrió la broma a ${n.first}.` },
     merienda: { icon: '🥪', label: 'Quitarle la merienda', sub: 'Solo en primaria', pop: 0, karma: -2, happy: 2, drop: 10, mem: 'humillacion', primaria: true,
       say: (n) => `Le quitaste la merienda a ${n.first} y te la comiste tú. Se quedó sin recreo.`,
@@ -183,8 +187,11 @@
         out += ` ${n.first} se puso a llorar en clase y ${t ? U.gw(t.n.gender, 'el', 'la') + ' ' + t.n.job.toLowerCase() : 'el profesor'} tuvo que parar la lección.`;
       }
       const line = MV.sys.persona.adjust(g, r, n, how, before);
+      // Molestar siempre baja la relación (o la deja en 0): si quedó igual o más arriba, se lo tomó con humor.
+      const laughed = r.rel >= before && r.rel > 0;
+      if (laughed && d.laughed) out = d.laughed(n);
       if (line) out += ' ' + line;
-      MV.sys.memory.remember(g, n.id, d.mem, null, sens ? 3 : undefined);
+      if (!laughed) MV.sys.memory.remember(g, n.id, d.mem, null, sens ? 3 : undefined);
       e.bullied = (e.bullied || 0) + 1;
       e.lastBully = p.age;
       if (e.bullied >= 3) p.flags.abusador = true;

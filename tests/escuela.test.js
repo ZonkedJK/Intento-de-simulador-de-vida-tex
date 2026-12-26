@@ -1740,3 +1740,22 @@ test('pagar la universidad: tras reprobar no habla de puntos y el examen cuenta 
   assert.strictEqual(exam({ estudiar: 3 }), 'universidad', 'tres veces estudiar: +9');
   assert.notStrictEqual(exam({}), 'universidad');
 });
+
+test('la broma pesada a alguien divertido: si se ríe, el texto lo dice y no queda recuerdo malo', () => {
+  for (const gender of ['m', 'f']) for (const val of [true, false]) {
+    const g = mkStudent(97, 9, true); g.p.edu.pop = 50;
+    const v = victim(g); v.n.traits = ['divertido']; v.n.gender = gender;
+    const before = v.r.rel;
+    const t = quiet(val, () => bully(g, 'broma_pesada').run(g, v.n.id));
+    assert.strictEqual(v.r.rel, before + 2, 'el rasgo da vuelta la bajada');
+    assert.ok(!/menos (él|ella)|no se rió|bajó la vista/.test(t) && t.includes(v.n.first) && !BAD_TEXT.test(t), t);
+    assert.ok(!(v.r.mem || []).some((m) => m.k === 'broma' && !m.done), 'sin recuerdo malo');
+    assert.strictEqual(g.p.edu.bullied, 1, 'molestar cuenta igual');
+  }
+  // sin el rasgo, todo como antes
+  const h = mkStudent(97, 9, true); h.p.edu.pop = 50;
+  const w = victim(h);
+  const t = quiet(false, () => bully(h, 'broma_pesada').run(h, w.n.id));
+  assert.ok(/menos (él|ella)/.test(t), t);
+  assert.ok(w.r.mem.some((m) => m.k === 'broma'));
+});
