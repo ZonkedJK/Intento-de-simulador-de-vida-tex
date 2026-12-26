@@ -1360,7 +1360,7 @@ const agent = require('./agent');
 test('el heredero empieza su propio curso', () => {
   const MV = load({ seed: 1001 });
   const g = MV.newGame({ seed: 1001 }); g.p.age = 40; g.queue = [];
-  g.p.edu.pop = 95; g.p.edu.gpa = 9.1; g.p.edu.susp = 2; g.p.edu.bullied = 3; g.p.edu.lastBully = 20; g.p.edu.popEgreso = 80;
+  g.p.edu.pop = 95; g.p.edu.gpa = 91; g.p.edu.susp = 2; g.p.edu.bullied = 3; g.p.edu.lastBully = 20; g.p.edu.popEgreso = 80;
   g.p.flags.abusador = true;
   const kid = MV.newNPC(g, { age: 10, last: g.p.last }); MV.addRel(g, kid, 'hijo', 80);
   MV.sys.legacy.die(g, 'una prueba');
@@ -1384,25 +1384,35 @@ test('la partida guardada conserva todo', () => {
   const g = student(MV, 1002, 15); g.p.edu.year = 3;
   S().staff(g);
   S().pop(g, 20);
-  g.p.edu.susp = 2; g.p.edu.gpa = 7.5;
+  g.p.edu.susp = 2; g.p.edu.gpa = 75; // gpa en la escala de 0 a 100
   const m = S().mate(g, 'amigo'); m.r.shy = true;
   const u = person(MV, g, 'pareja'); u.r.prof = true;
   const copy = JSON.parse(JSON.stringify(g));
   assert.strictEqual(copy.p.edu.pop, g.p.edu.pop);
   assert.strictEqual(copy.p.edu.susp, 2);
-  assert.strictEqual(copy.p.edu.gpa, 7.5);
+  assert.strictEqual(copy.p.edu.gpa, 75);
   assert.strictEqual(JSON.stringify(copy.p.edu.class), JSON.stringify(g.p.edu.class));
   assert.ok(copy.p.rels.find((r) => r.id === m.n.id).shy);
   assert.ok(copy.p.rels.find((r) => r.id === u.n.id).prof);
   copy.queue = [];
-  MV.rng.setState ? MV.rng.setState(copy.rng) : MV.rng.seed(5);
+  MV.rng.setState(copy.rng);
   MV.ageUp(copy);
   assert.ok(copy.p.age === 16);
-  // Una partida de antes, sin nada de esto, tampoco falla.
+  // El curso guardado sigue después del año: mismo curso, con tutor y compañeros.
+  const Sc = MV.sys.school;
+  assert.ok(copy.p.edu.class, 'el curso sobrevive a ageUp');
+  assert.ok(Sc.teacher(copy) && Sc.mates(copy).length >= 2, 'con tutor y compañeros');
+  if (copy.p.edu.year === 4) assert.strictEqual(copy.p.edu.class.teacher.id, g.p.edu.class.teacher.id, 'el mismo tutor');
+  // Una partida de antes, sin nada de esto, tampoco falla y arma su curso mientras está en la escuela.
   const old = JSON.parse(JSON.stringify(student(MV, 1003, 13)));
   delete old.p.edu.class; delete old.p.edu.pop; delete old.p.edu.gpa; delete old.p.edu.susp; delete old.p.edu.bullied; delete old.p.lastActs;
   old.queue = [];
-  for (let i = 0; i < 6 && !old.over; i++) { MV.ageUp(old); old.queue = []; }
+  let inSchool = 0;
+  for (let i = 0; i < 6 && !old.over; i++) {
+    MV.ageUp(old); old.queue = [];
+    if (Sc.active(old.p)) { inSchool++; assert.ok(Sc.teacher(old), 'la partida vieja arma su curso a los ' + old.p.age); }
+  }
+  assert.ok(inSchool >= 1, 'pasó al menos un año en la escuela');
   assert.ok(old.over || old.p.age >= 19);
 });
 
