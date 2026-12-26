@@ -118,7 +118,7 @@
         eff: (g, ctx) => {
           if (U.chance(0.6)) { fx.stat(g, 'happy', 3); fx.stat(g, 'karma', 1); return `${cap(tutor(g))} habló con {t}. Ahora te mira de lejos, y sin gritar. Un avance.`; }
           fx.stat(g, 'happy', -6); S().pop(g, -3); markBully(g, ctx);
-          return `${cap(tutor(g))} habló con {t}, pero {el} te llamó chivat{o} delante de todos. Ahora te odia con motivo.`;
+          return `${cap(tutor(g))} habló con {t}, pero {el} te llamó ${U.gw(g.p.gender, 'buchón', 'buchona')} delante de todos. Ahora te odia con motivo.`;
         } },
       { t: 'Plantarle cara', eff: { p: (g) => clamp(0.35 + g.p.skills.deporte / 150 + g.p.stats.health / 400, 0.1, 0.85),
         ok: { happy: 8, karma: 1, rel: -4, then: pop(8), msg: 'Le dijiste "basta" sin parpadear. {t} se quedó callad{to}, miró alrededor y se fue. Por un día, en el recreo no se habló de otra cosa.' },

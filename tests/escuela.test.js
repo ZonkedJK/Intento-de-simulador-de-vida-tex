@@ -1095,8 +1095,8 @@ const withOld = (g, id) => { MV.EV.push(g, id, {}, true); return MV.EV.view(g); 
 const evOf = (g, id) => (id === 'pelea_patio' ? withOld(g, id) : showEv(g, id));
 
 test('concordancia de género en los eventos de la escuela', () => {
-  const MASC = /el delegado|el distraído|el sordo|soplón|Ignorarlo|Defenderlo|Acusarlo|lo acusaste|un héroe|un actor|el tutor|El tutor|Él se|\bél\b|tu mejor amigo|Hacerte su amigo|que lo dejara|el abusón|El abusón|\bun compañero\b|el payaso|el profesor|el maestro|Lo ignoraste/;
-  const FEM = /la delegada|la distraída|la sorda|soplona|Ignorarla|Defenderla|Acusarla|la acusaste|una heroína|una actriz|la tutora|La tutora|Ella se|\bella\b|tu mejor amiga|Hacerte su amiga|la abusona|La abusona|una compañera|la payasa|la profesora|la maestra|Hacerte la|Eres la|La ignoraste/;
+  const MASC = /el delegado|el distraído|el sordo|soplón|buchón|Ignorarlo|Defenderlo|Acusarlo|lo acusaste|un héroe|un actor|el tutor|El tutor|Él se|\bél\b|tu mejor amigo|Hacerte su amigo|que lo dejara|el abusón|El abusón|\bun compañero\b|el payaso|el profesor|el maestro|Lo ignoraste/;
+  const FEM = /la delegada|la distraída|la sorda|soplona|buchona|Ignorarla|Defenderla|Acusarla|la acusaste|una heroína|una actriz|la tutora|La tutora|Ella se|\bella\b|tu mejor amiga|Hacerte su amiga|la abusona|La abusona|una compañera|la payasa|la profesora|la maestra|Hacerte la|Eres la|La ignoraste/;
   const mk = (pg, og) => (() => { const g = escScene(80, 15, 50); setGenders(g, pg, og); g.p.edu.susp = 1; g.p.skills.arte = 70; return g; });
   const kids = (id) => id === 'pelea_patio' ? (() => { const g = escScene(80, 9, 50); return g; }) : null;
   void kids;
@@ -1698,4 +1698,14 @@ test('la nota que se ve nunca llega a un corte que no alcanzaste', () => {
   assert.strictEqual(MV.grade(100), '10,0');
   assert.strictEqual(MV.grade(94), '9,4');
   assert.strictEqual(MV.grade(83), '8,4');
+});
+
+test('palabras de aquí: buchón o buchona y mala onda', () => {
+  for (const gender of ['m', 'f']) {
+    const all = everything(() => { const g = escScene(94, 10, 50); setGenders(g, gender, gender); return g; }, 'esc_abuson', showEv);
+    all.forEach((t) => assert.ok(!/chivat/i.test(t), t));
+    assert.ok(all.some((t) => (gender === 'f' ? /\bbuchona\b/ : /\bbuchón\b/).test(t)), all.join(' | '));
+  }
+  const lines = Object.values(MV.TRAIT_INFO.fiestero.lines).flat().map((fn) => fn({ first: 'Ana', gender: 'f' }));
+  assert.ok(lines.every((t) => !/malos rollos/.test(t)) && lines.some((t) => /mala onda/.test(t)), lines.join(' | '));
 });

@@ -104,7 +104,7 @@
     },
     'fiestero': {
       up: [(n) => `${n.first} ya está armando la lista de invitados y una playlist.`, (n) => `${n.first} dijo "esto hay que festejarlo" y festejó. Sin ti.`],
-      down: [(n) => `${n.first} cambió de tema enseguida: tiene una fiesta el sábado y no quiere malos rollos.`, (n) => `${n.first} lo olvidó a la segunda ronda de tragos.`],
+      down: [(n) => `${n.first} cambió de tema enseguida: tiene una fiesta el sábado y no quiere mala onda.`, (n) => `${n.first} lo olvidó a la segunda ronda de tragos.`],
       less: [(n) => `${n.first} pensó en cuántas fiestas se estaba perdiendo mientras tanto.`, (n) => `${n.first} se quedó en casa, pero miró el celular cada dos minutos esperando algún plan mejor.`]
     },
     'dramático': {
