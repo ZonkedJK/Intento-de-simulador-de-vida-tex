@@ -5,6 +5,10 @@
   MV.sys = MV.sys || {};
   const C = () => MV.sys.company;
   const MAX_ROSTER = 5, MAX_CLIENTS = 10;
+  /** Alcance de una agencia de representación: algunas no consiguen nada más que la comisión pelada. */
+  const REACH = [{ w: 35, mult: 0.7 }, { w: 45, mult: 1.1 }, { w: 20, mult: 1.8 }];
+  /** Representados: lo que cuesta firmarlos y lo que cuesta atenderlos cada año, según su nivel (1 a 5). */
+  const SIGN_FEE = [5000, 15000, 60000, 250000, 1200000], CLIENT_COST = [4000, 12000, 45000, 180000, 800000];
   const mine = (g, cid, type) => { const c = C().get(g, cid); return c && c.type === type ? c : null; };
   const profName = (prof, gender) => { const n = MV.AGENCY_PROFS[prof].name.split('|'); return gender === 'f' ? n[1] : n[0]; };
   const lawyers = (c) => Math.min(3, (c.staff || []).filter((e) => e.role === 'abogado').length);
@@ -106,6 +110,9 @@
       return c.scouted.list;
     },
 
+    signFee(level) { return SIGN_FEE[U.clamp(level || 1, 1, 5) - 1]; },
+    clientCost(level) { return CLIENT_COST[U.clamp(level || 1, 1, 5) - 1]; },
+
     signClient(g, cid, i, commission) {
       const c = mine(g, cid, 'representacion');
       if (!c) return 'Esa agencia ya no es tuya.';
@@ -114,11 +121,15 @@
       const list = agency.talents(g, cid), x = list[i];
       if (!x) return 'Ese talento ya firmó con otra agencia.';
       const com = U.clamp(Math.round((commission || 0.15) * 100) / 100, 0.1, 0.2);
+      const fee = agency.signFee(x.level);
+      if (c.cash < fee) return `La caja no alcanza: firmar a ${x.first} ${x.last} (nivel ${x.level}) cuesta ${U.money(fee)}.`;
       list.splice(i, 1);
       const who = profName(x.prof, x.gender).toLowerCase();
       if (!U.chance(0.9 - (com - 0.1) * 4 + (c.rep || 0) / 200)) return `${x.first} ${x.last} (${who}) leyó la comisión del ${Math.round(com * 100)} %, se rió y firmó con otra agencia.`;
+      c.cash -= fee;
+      C().revalue(c);
       c.clients.push(Object.assign({}, x, { commission: com, down: 0 }));
-      return `Ahora representas a ${x.first} ${x.last}, ${who} de nivel ${x.level} que gana ${U.money(x.salary)} al año. Te llevas el ${Math.round(com * 100)} %.`;
+      return `Ahora representas a ${x.first} ${x.last}, ${who} de nivel ${x.level} que gana ${U.money(x.salary)} al año. Te llevas el ${Math.round(com * 100)} %. Firmar costó ${U.money(fee)} y atender su carrera sale ${U.money(agency.clientCost(x.level))} al año.`;
     },
 
     revenueAgency(g, c) {
@@ -126,7 +137,7 @@
       let total = 0;
       (c.clients || []).slice().forEach((x) => {
         if (x.slump) { x.salary = x.base; x.slump = 0; }
-        total += Math.round(x.salary * x.commission);
+        total += Math.round(x.salary * x.commission * agency.reach(c));
         const before = x.salary;
         x.salary = Math.round(x.salary * agency.clientGrowth());
         x.down = x.salary < before ? (x.down || 0) + 1 : 0;
@@ -143,6 +154,9 @@
       c.rep = U.clamp((c.rep || 0) + (c.clients || []).length, 0, 100);
       return total;
     },
+
+    /** Lo que la agencia logra sacarle a cada contrato (marcas, giras, publicidad): se sortea una vez. */
+    reach(c) { if (c.reach == null) c.reach = U.pickW(REACH, 'w').mult; return c.reach; },
 
     /** Cambio anual del sueldo de un representado (promedio apenas por encima de 1). */
     clientGrowth() { return U.float(0.85, 1.2); },
@@ -200,7 +214,7 @@
 
   MV.sys.agency = agency;
   C().register('esports', { init: (c) => { c.roster = []; c.selfPlay = false; }, revenue: agency.revenueEsports, costs: (g, c) => (c.roster || []).reduce((s, x) => s + x.salary, 0) });
-  C().register('representacion', { init: (c) => { c.clients = []; }, revenue: agency.revenueAgency });
+  C().register('representacion', { init: (c) => { c.clients = []; }, revenue: agency.revenueAgency, costs: (g, c) => (c.clients || []).reduce((s, x) => s + agency.clientCost(x.level), 0) });
 
   // — Evento: renovación del contrato de un representado —
   const gone = 'Esa persona ya no es tu cliente. Que le vaya bien (o no).';
@@ -229,6 +243,8 @@
       job.deal = Math.round(U.clamp(prev * r.factor, 0.3, 2) * 100) / 100;
     } else if (how === 'amenazar' && !r.ok) p.flags.slump = before;
     job.salary = Math.round(before * r.factor);
+    // En un equipo, negociando no se pasa del tope de la categoría.
+    if (job.type === 'sport' && !agency.recomputed(job)) job.salary = Math.min(job.salary, Math.max(before, MV.sys.sports.salaryCap(job)));
     MV.fx.skill(g, 'carisma', 1);
     if (r.ok && r.factor > 1.1) return `¡Lo lograste! Tu sueldo pasa de ${U.money(before)} a ${U.money(job.salary)}.`;
     if (r.ok) return `Firmaste: ahora ganas ${U.money(job.salary)}. Prudente.`;

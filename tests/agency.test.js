@@ -98,6 +98,7 @@ test('firmar un cliente depende de la comisión', () => {
 test('la agencia cobra la comisión de sus clientes cada año', () => {
   const MV = load({ seed: 8 });
   const { g, c } = agency(MV, 8, 'representacion', 1e6);
+  c.reach = 1; // sin el alcance sorteado, queda la comisión pelada
   c.clients = [{ id: 'k1', first: 'Ana', last: 'Paz', gender: 'f', prof: 'actor', level: 3, salary: 400000, commission: 0.15, left: 3 },
     { id: 'k2', first: 'Leo', last: 'Sol', gender: 'm', prof: 'deportista', level: 2, salary: 150000, commission: 0.1, left: 3 }];
   year(MV, g);

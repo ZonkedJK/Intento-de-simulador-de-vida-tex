@@ -19,7 +19,7 @@ test('los tamaños de juego tienen costo, años y ventas base', () => {
   const MV = load();
   assert.deepEqual(MV.STUDIO_SIZES.chico, Object.assign({}, MV.STUDIO_SIZES.chico, { cost: 50000, years: 1, base: 150000 }));
   assert.deepEqual([MV.STUDIO_SIZES.mediano.cost, MV.STUDIO_SIZES.mediano.years, MV.STUDIO_SIZES.mediano.base], [300000, 1, 900000]);
-  assert.deepEqual([MV.STUDIO_SIZES.aaa.cost, MV.STUDIO_SIZES.aaa.years, MV.STUDIO_SIZES.aaa.base], [3000000, 2, 12000000]);
+  assert.deepEqual([MV.STUDIO_SIZES.aaa.cost, MV.STUDIO_SIZES.aaa.years, MV.STUDIO_SIZES.aaa.base], [3000000, 2, 3300000]);
 });
 
 test('un juego tarda lo que dice su tamaño y después vende pico y cola', () => {
@@ -136,8 +136,9 @@ test('la red social crece con el equipo y cobra $2 por usuario', () => {
   assert.ok(grow(4) > grow(0) * 2);
   c.users = 2e9; year(MV, g);
   assert.ok(c.users <= 2e9);
-  c.users = 1.5e8; year(MV, g);
-  assert.ok(MV.global().ach.red_social, 'logro a los 100 millones');
+  assert.ok(c.users <= 5e7, 'el techo es de 50 millones');
+  c.users = 5e7; c.ceil = 5e7; year(MV, g);
+  assert.ok(MV.global().ach.red_social, 'logro a los 20 millones');
   assert.ok(MV.ACHIEVEMENTS.find((a) => a.id === 'red_social'));
 });
 

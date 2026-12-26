@@ -64,7 +64,7 @@
         const l = h('div', { class: 'list' });
         list.forEach((x, i) => {
           const P = MV.AGENCY_PROFS[x.prof], n = P.name.split('|')[x.gender === 'f' ? 1 : 0];
-          l.append(UI.row(P.icon, `${x.first} ${x.last}`, `${n} · nivel ${x.level} · gana ${U.money(x.salary)} al año`, null, () => { UI.popSheet(); UI.runSystem('✍️', () => A().signClient(g, cid, i, st.com)); }));
+          l.append(UI.row(P.icon, `${x.first} ${x.last}`, `${n} · nivel ${x.level} · gana ${U.money(x.salary)} al año · firmar ${U.money(A().signFee(x.level))}, atenderlo ${U.money(A().clientCost(x.level))} al año`, null, () => { UI.popSheet(); UI.runSystem('✍️', () => A().signClient(g, cid, i, st.com)); }));
         });
         body.append(l);
       }
