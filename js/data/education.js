@@ -69,5 +69,9 @@
     return p.edu.degrees.some((d) => d.kind === kind && (!major || d.major === major ||
       (Array.isArray(major) && major.includes(d.major))));
   };
-  MV.grade = (perf) => (Math.round((1 + perf * 0.09) * 10) / 10).toFixed(1).replace('.', ',');
+  /**
+   * La nota de 1 a 10 de un rendimiento de 0 a 100: 1 + perf × 0,09, truncada a un decimal (no redondeada), así la
+   * nota que se ve nunca llega a un corte que no alcanzaste: "9,5" es gpa 95 y "8,5" es gpa 84.
+   */
+  MV.grade = (perf) => (Math.floor((100 + 9 * perf) / 10) / 10).toFixed(1).replace('.', ',');
 })(window.MV = window.MV || {});

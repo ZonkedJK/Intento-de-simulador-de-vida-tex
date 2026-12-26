@@ -1682,3 +1682,20 @@ test('concordancia: líneas de personalidad, compañeras en la lista de molestar
   const t = quiet(true, () => MV.EV.choose(g, v.choices[0].i)).msg;
   assert.ok(/delegada del curso/.test(t) && !/delegado/.test(t), t);
 });
+
+test('la nota que se ve nunca llega a un corte que no alcanzaste', () => {
+  const num = (s) => Number(s.replace(',', '.'));
+  for (let gpa = 0; gpa <= 100; gpa++) {
+    const shown = MV.grade(gpa);
+    assert.match(shown, /^\d{1,2},\d$/);
+    assert.strictEqual(num(shown) >= 9.5, gpa >= 95, `gpa ${gpa} se ve ${shown}`);
+    // Con la nota truncada, "8,5" es exactamente gpa 84: el corte de la beca por promedio.
+    assert.strictEqual(num(shown) >= 8.5, gpa >= 84, `gpa ${gpa} se ve ${shown}`);
+    const g = game(MV, 93, 18); g.p.stats.smarts = 0; g.p.edu.gpa = gpa;
+    assert.strictEqual(MV.sys.edu.canBeca(g.p), gpa >= 84, 'beca con gpa ' + gpa);
+  }
+  assert.strictEqual(MV.grade(0), '1,0');
+  assert.strictEqual(MV.grade(100), '10,0');
+  assert.strictEqual(MV.grade(94), '9,4');
+  assert.strictEqual(MV.grade(83), '8,4');
+});
