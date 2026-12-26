@@ -52,10 +52,12 @@
 
     hire(g, J, level, salary) {
       const p = g.p;
-      if (p.job) career.leave(g, 'cambio');
+      const had = !!p.job;
+      if (had) career.leave(g, 'cambio');
       const lvl = U.clamp(Math.round(level || 0), 0, J.titles.length - 1); // defensa: nunca fuera de la escalera
       p.job = { id: J.id, level: lvl, salary: salary != null ? Math.round(salary) : Math.round(J.pay[lvl] * U.float(0.9, 1.1)), perf: 55, years: 0, lvlYears: 0, type: J.type, start: p.age };
       p.retired = false;
+      if (p.pension && !had) MV.log(g, `Mientras tengas empleo, tu pensión de ${U.money(p.pension)} al año queda suspendida. Vuelve cuando lo dejes.`, '⏸️');
       MV.sys.workplace.staff(g);
       MV.ach.check(g);
       return p.job;
@@ -67,6 +69,11 @@
       p.jobs.push({ id: p.job.id, title: career.title(p), from: p.job.start, to: p.age, why });
       MV.sys.workplace.cleanup(g);
       p.job = null;
+      // Quien ya cobraba una pensión vuelve a la jubilación al dejar el empleo (no al cambiarlo por otro).
+      if (p.pension && why !== 'cambio' && why !== 'jubilación') {
+        p.retired = true;
+        MV.log(g, `Vuelve tu pensión de ${U.money(p.pension)} al año.`, '▶️', 'good');
+      }
     },
 
     fire(g, reason) {

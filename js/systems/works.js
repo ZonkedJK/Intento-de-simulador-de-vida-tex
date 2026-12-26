@@ -34,7 +34,9 @@
       const Gn = K.genres.find((x) => x.id === genre) || K.genres[0];
       const q = 8 + p.skills[K.skill] * 0.6 + p.stats.smarts * 0.2 + p.fame * 0.15 + Gn.bonus(p) + U.int(-10, 30) + (kind === 'cancion' ? MV.sys.music.best(p) * 4 : 0) + (kind === 'juego' ? p.skills.arte * 0.15 : 0);
       const st = U.clamp(Math.round(q / 18), 1, 5);
-      const hit = U.chance(st === 5 ? 0.4 + p.fame / 250 : st === 4 ? 0.1 + p.fame / 300 : st === 3 ? 0.02 : 0);
+      // Como mucho un éxito por año entre todas las obras.
+      const hit = !p.yearActs.exito_obra && U.chance(st === 5 ? 0.4 + p.fame / 250 : st === 4 ? 0.1 + p.fame / 300 : st === 3 ? 0.02 : 0);
+      if (hit) p.yearActs.exito_obra = 1;
       MV.fx.stat(g, 'stress', K.stress);
       MV.fx.skill(g, K.skill, 2);
       let earned, extra;

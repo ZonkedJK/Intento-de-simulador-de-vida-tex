@@ -36,6 +36,7 @@
     MV.sys.rels.yearly(g);
     MV.sys.talkcat.yearly(g);
     MV.sys.memory.yearly(g);
+    MV.sys.money.collect(g); // con todo cobrado y pagado, el banco mira la deuda
     MV.sys.legacy.yearly(g);
     MV.sys.challenge.yearly(g);
     MV.sys.history.record(g);

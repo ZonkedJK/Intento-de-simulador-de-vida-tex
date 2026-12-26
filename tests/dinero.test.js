@@ -215,10 +215,13 @@ test('construir en un terreno', () => {
   const t = own(MV, g, 'terreno', 100000);
   R(MV).build(g, t.id, 'casa');
   assert.equal(g.p.money, 400000);
+  assert.equal(t.type, 'terreno', 'la obra termina al cerrar el año');
+  R(MV).finishWorks(g);
   assert.equal(t.type, 'casa'); assert.equal(t.name, 'Casa en tu terreno'); assert.equal(t.value, 220000); assert.equal(t.cond, 100);
   const h = adult(MV, 29, 500000);
   const u = own(MV, h, 'terreno', 100000);
   R(MV).build(h, u.id, 'local');
+  R(MV).finishWorks(h);
   assert.equal(h.p.money, 380000); assert.equal(u.type, 'local'); assert.equal(u.value, 250000);
   const k = adult(MV, 30, 1000);
   const v = own(MV, k, 'terreno', 100000);
@@ -253,9 +256,10 @@ const I = (MV) => MV.sys.insurance;
 test('primas exactas', () => {
   const MV = load({ seed: 40 });
   const g = adult(MV, 40); g.p.age = 40; g.p.stats.health = 80;
-  assert.equal(I(MV).premium(g, 'vida', 500000), 3000);
-  g.p.stats.health = 30;
-  assert.equal(I(MV).premium(g, 'vida', 500000), 6000);
+  // 500.000 × riesgo de morir a los 40 (0,3 %) × 1,25
+  assert.equal(I(MV).premium(g, 'vida', 500000), 1875);
+  g.p.stats.health = 30; // recargo: 1 + (50 − 30) / 25 = 1,8
+  assert.equal(I(MV).premium(g, 'vida', 500000), 3375);
   assert.equal(I(MV).premium(g, 'salud'), 3100);
   const casa = own(MV, g, 'casa', 200000);
   assert.equal(I(MV).premium(g, 'hogar', casa.id), 600);
@@ -267,7 +271,7 @@ test('quién puede contratar', () => {
   assert.ok(!/contrataste/i.test(I(MV).buy(g, 'salud')));
   assert.equal(I(MV).covered(g, 'salud'), false);
   const h = adult(MV, 42); h.p.stats.health = 15;
-  assert.equal(I(MV).buy(h, 'vida', 500000), 'Ninguna aseguradora te quiere: dicen que eres un riesgo con patas');
+  assert.equal(I(MV).buy(h, 'vida', 500000), 'No se venden pólizas nuevas con la salud por debajo de 40.');
   assert.equal(I(MV).covered(h, 'vida'), false);
   h.p.stats.health = 70;
   I(MV).buy(h, 'vida', 500000);

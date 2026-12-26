@@ -33,7 +33,8 @@
       }
       const factor = retirement.ageFactor(p.age);
       const annuity = (p.pensionFund || 0) / Math.max(10, 85 - p.age);
-      return { base, factor, annuity, total: Math.round(base * factor + annuity) };
+      // Jubilarse de nuevo nunca deja menos que la pensión que ya tenías.
+      return { base, factor, annuity, total: Math.round(Math.max(base * factor, p.pension || 0) + annuity) };
     },
 
     /** Aporte del año (si alcanza la plata) y crecimiento del fondo. */

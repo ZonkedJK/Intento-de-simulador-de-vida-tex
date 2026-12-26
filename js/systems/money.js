@@ -8,7 +8,7 @@
     plazo: { name: 'Plazo fijo', icon: '🏦', ret: [0.01, 0.04], desc: 'Seguro y aburrido' },
     indice: { name: 'Fondo indexado', icon: '📊', ret: [-0.18, 0.26], desc: 'Riesgo moderado' },
     acciones: { name: 'Acciones de riesgo', icon: '📈', ret: [-0.45, 0.7], desc: 'Montaña rusa' },
-    cripto: { name: 'Criptomonedas', icon: '🪙', ret: [-0.75, 1.6], desc: 'Casino con gráficos' }
+    cripto: { name: 'Criptomonedas', icon: '🪙', ret: [-0.75, 1.0], desc: 'Casino con gráficos' }
   };
   MV.INVEST = INV;
 
@@ -21,7 +21,18 @@
   ];
   MV.RENTALS = RENTALS;
 
+  /** Por cada peso prestado se devuelven 1,25 (préstamos personales e hipotecas). */
+  const LOAN_FACTOR = 1.25;
+  /** Deuda: interés anual, efectivo desde el que el banco vende por ti y lo que paga por cada bien. */
+  const DEBT_RATE = 0.08, DEBT_LIMIT = -20000, BANK_PRICE = 0.85;
+  const BIZ_STEP = 10000, BIZ_GAIN = 9000;
+
+  /** Lo que vale un bien para tasarlo: en una obra sin terminar, el terreno más la mitad de lo gastado. */
+  const appraisal = (a) => a.value + (a.building ? Math.round(a.building.cost / 2) : 0);
+
   const money = {
+    LOAN_FACTOR, DEBT_RATE, DEBT_LIMIT, BIZ_STEP,
+
     /** Cuotas de préstamos de este año: lo que hay que pagar. */
     dues(g) {
       const p = g.p;
@@ -31,7 +42,8 @@
     /** Lo que entra en el año: sueldo más pensión. */
     income(g) {
       const p = g.p;
-      return (p.job ? p.job.salary || 0 : 0) + (p.pension || 0);
+      // Con empleo, la pensión queda suspendida.
+      return p.job ? p.job.salary || 0 : p.pension || 0;
     },
 
     tax(gross) {
@@ -43,7 +55,7 @@
 
     netWorth(g) {
       const p = g.p;
-      const assets = U.sum(p.assets, (a) => a.value);
+      const assets = U.sum(p.assets, (a) => a.value + (a.building ? a.building.cost : 0));
       const loans = U.sum(p.loans, (l) => l.left);
       const inv = U.sum(Object.values(p.inv));
       const firms = U.sum(p.companies || [], (c) => c.value * (c.public ? c.public.stake : 1)) + (MV.sys.market ? MV.sys.market.portfolioValue(g) : 0);
@@ -51,7 +63,8 @@
     },
 
     addLoan(g, name, amount, years, startAge, assetId) {
-      const l = { id: U.uid('l'), name, left: Math.round(amount), pay: Math.round(amount * 1.25 / years), start: startAge != null ? startAge : g.p.age, assetId: assetId || null };
+      const total = Math.round(amount * LOAN_FACTOR);
+      const l = { id: U.uid('l'), name, left: total, pay: Math.ceil(total / years), start: startAge != null ? startAge : g.p.age, assetId: assetId || null };
       g.p.loans.push(l);
       return l;
     },
@@ -83,7 +96,7 @@
         income += net;
         lines.push(`sueldo ${U.money(net)}`);
       }
-      if (p.pension) { income += p.pension; lines.push(`pensión ${U.money(p.pension)}`); }
+      if (p.pension && !p.job) { income += p.pension; lines.push(`pensión ${U.money(p.pension)}`); }
       // Ayuda social para adultos sin ningún ingreso
       if (p.age >= 18 && !p.job && !p.retired && !p.business && !p.prison && !p.edu.stage && p.money < 5000) {
         const aid = U.int(1800, 3200);
@@ -199,7 +212,7 @@
       }
       // Deudas
       if (p.money < 0) {
-        const interest = Math.round(Math.min(-p.money, 200000) * 0.08);
+        const interest = money.debtInterest(g);
         MV.fx.money(g, -interest);
         MV.fx.stat(g, 'stress', 4);
         MV.fx.stat(g, 'happy', -2);
@@ -210,6 +223,45 @@
       }
       if (p.housing === 'calle') { MV.fx.stat(g, 'health', -U.int(1, 4)); MV.fx.stat(g, 'happy', -U.int(2, 5)); }
       if (p.housing === 'padres' && p.age >= 26) MV.fx.stat(g, 'happy', -1);
+    },
+
+    /** Interés anual de la deuda en efectivo: el 8 % de todo lo que se debe. */
+    debtInterest(g) { return Math.round(Math.max(0, -g.p.money) * DEBT_RATE); },
+
+    /**
+     * Cierre del año con el efectivo por debajo del límite: el banco vende de a uno (inversiones, acciones, el bien
+     * más barato que alcance y, al final, la casa donde vives) hasta salir del límite o hasta que no quede nada.
+     */
+    collect(g) {
+      const p = g.p;
+      const deep = () => p.money < DEBT_LIMIT;
+      if (p.age < 18 || !deep()) return;
+      const say = (what, price) => MV.log(g, `El banco vendió ${what} por ${U.money(price)} para cubrir tu deuda.`, '🏦', 'bad');
+      Object.keys(INV).forEach((k) => {
+        const amt = p.inv[k];
+        if (!deep() || !(amt > 0)) return;
+        money.withdraw(g, k);
+        say(`tu inversión en ${INV[k].name.toLowerCase()}`, amt);
+      });
+      Object.keys(p.portfolio || {}).forEach((id) => {
+        if (!deep() || !(MV.sys.market.price(g, id) > 0)) return;
+        const before = p.money;
+        MV.sys.market.sell(g, id, 'all');
+        say(`tus acciones de ${id}`, p.money - before);
+      });
+      while (deep()) {
+        const offers = p.assets.map((a) => {
+          const price = Math.round(appraisal(a) * BANK_PRICE), loan = p.loans.find((l) => l.assetId === a.id);
+          return { a, price, net: price - (loan ? loan.left : 0), home: p.housing === 'propia' && p.home === a.id };
+        }).filter((o) => o.net > 0).sort((x, y) => x.price - y.price);
+        const others = offers.filter((o) => !o.home), pool = others.length ? others : offers;
+        if (!pool.length) return;
+        // El más barato que alcance; si ninguno alcanza solo, el que más deja.
+        const pick = pool.find((o) => p.money + o.net >= DEBT_LIMIT) || pool.reduce((m, o) => (o.net > m.net ? o : m));
+        const loan = p.loans.some((l) => l.assetId === pick.a.id);
+        money.sellFor(g, pick.a.id, pick.price);
+        say(`${pick.a.name}${loan ? ' (y canceló su hipoteca)' : ''}`, pick.price);
+      }
     },
 
     // — Mercado de bienes —
@@ -281,7 +333,7 @@
     },
 
     /** Precio estimado de venta de un bien. */
-    estimate(a) { return Math.round(a.value * (0.75 + a.cond / 400)); },
+    estimate(a) { return Math.round(a.value * (0.75 + a.cond / 400)) + appraisal(a) - a.value; },
 
     sell(g, assetId) {
       const a = g.p.assets.find((x) => x.id === assetId);
@@ -318,6 +370,8 @@
       price = Math.round(price);
       const loan = p.loans.find((l) => l.assetId === a.id);
       let net = price;
+      // Vender por menos de lo que falta de la hipoteca, sin efectivo para la diferencia, no se puede.
+      if (loan && price < loan.left && p.money + price - loan.left < 0) return `No puedes venderla así: la hipoteca pendiente es de ${U.money(loan.left)} y no te alcanza para pagar la diferencia.`;
       if (loan) { net -= loan.left; p.loans = p.loans.filter((l) => l !== loan); }
       MV.fx.money(g, net);
       p.assets = p.assets.filter((x) => x !== a);
@@ -436,6 +490,18 @@
       p.inv[k] = 0;
       MV.fx.money(g, amt);
       return `Retiraste ${U.money(amt)} de ${INV[k].name.toLowerCase()}.`;
+    },
+
+    /** "Invertir $10.000 más" en el negocio: una vez por año. */
+    investBusiness(g) {
+      const p = g.p, b = p.business;
+      if (!b) return 'No tienes un negocio.';
+      if (p.yearActs.invertir_negocio) return 'Ya pusiste plata extra este año. El año que viene, más.';
+      if (p.money < BIZ_STEP) return `No tienes ${U.money(BIZ_STEP)}.`;
+      p.yearActs.invertir_negocio = 1;
+      MV.fx.money(g, -BIZ_STEP);
+      b.value += BIZ_GAIN;
+      return `Invertiste ${U.money(BIZ_STEP)} en ${b.name}.`;
     },
 
     openBusiness(g, type) {

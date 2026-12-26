@@ -5,6 +5,8 @@
   MV.sys = MV.sys || {};
 
   const SUMS = [100000, 500000, 2000000];
+  /** Seguro de vida: margen sobre el riesgo y límites para contratar. */
+  const LIFE_MARGIN = 1.25, LIFE_MAX_AGE = 70, LIFE_MIN_HEALTH = 40;
   const NAMES = { vida: 'vida', salud: 'salud', hogar: 'hogar' };
 
   /** Pólizas del jugador (se crean vacías si faltan). */
@@ -23,11 +25,22 @@
       const p = g.p;
       if (kind === 'vida') {
         const sum = arg || ins(g).vida;
-        return Math.round(sum * (0.002 + p.age / 10000) * (p.stats.health < 40 ? 2 : 1));
+        // La suma por el riesgo de morir este año, con margen; la mala salud pesa igual que en la muerte.
+        const h = p.stats.health;
+        return Math.round(sum * MV.deathRate(p.age) * LIFE_MARGIN * (h < 50 ? 1 + (50 - h) / 25 : 1));
       }
       if (kind === 'salud') return Math.round(1500 + p.age * 40);
       if (kind === 'hogar') { const a = assetOf(g, arg); return a ? Math.round(a.value * 0.003) : 0; }
       return 0;
+    },
+
+    /** Por qué no te venden (o no te suben) un seguro de vida; null si puedes. */
+    lifeBlock(g) {
+      const p = g.p;
+      if (p.age < 18) return 'Ninguna aseguradora firma contratos con menores de 18.';
+      if (p.age > LIFE_MAX_AGE) return `No se venden pólizas nuevas después de los ${LIFE_MAX_AGE} años.`;
+      if (p.stats.health < LIFE_MIN_HEALTH) return `No se venden pólizas nuevas con la salud por debajo de ${LIFE_MIN_HEALTH}.`;
+      return null;
     },
 
     covered(g, kind, arg) {
@@ -43,7 +56,9 @@
       if (p.age < 18) return 'Ninguna aseguradora firma contratos con menores de 18.';
       if (kind === 'vida') {
         if (!SUMS.includes(arg)) return 'Esa suma no está en el catálogo.';
-        if (p.stats.health < 20) return 'Ninguna aseguradora te quiere: dicen que eres un riesgo con patas';
+        // Bajar la suma de una póliza que ya tienes se puede siempre.
+        const why = arg > I.vida ? insurance.lifeBlock(g) : null;
+        if (why) return why;
         I.vida = arg;
         return `Contrataste un seguro de vida por ${U.money(arg)} para tus herederos. Prima: ${U.money(insurance.premium(g, 'vida'))} al año.`;
       }

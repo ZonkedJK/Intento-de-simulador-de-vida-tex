@@ -6,12 +6,22 @@
 
   /** Rendimiento base de los autos viejos (sin modelo), según su tipo. */
   const OLD_PERF = { 'Chatarra con ruedas': 10, Moto: 35, Compacto: 22, 'Sedán': 30, 'Eléctrico': 40, Camioneta: 25, 'Clásico restaurado': 40, 'SUV de lujo': 35, Deportivo: 65, Superdeportivo: 82 };
+  /** Carreras por año (circuito y picadas juntas) y apuesta máxima de una picada. */
+  const MAX_RACES = 3, MAX_BET = 25000;
   const mine = (g, id) => g.p.assets.find((a) => a.id === id && a.type === 'auto') || null;
   const model = (a) => (a && a.model ? MV.CAR_CATALOG.find((m) => m.id === a.model) : null);
   const remove = (g, a) => { g.p.assets = g.p.assets.filter((x) => x !== a); g.queue = g.queue.filter((it) => !(it.ctx && it.ctx.asset === a.id)); };
   const short = (a) => { const m = model(a); return m ? `${m.brand} ${m.model}` : a.name; };
 
   const cars = {
+    MAX_RACES, MAX_BET,
+    racesLeft(p) { return Math.max(0, MAX_RACES - ((p.yearActs || {}).carreras || 0)); },
+    /** Cuenta la carrera del año y desgasta el auto. */
+    useRace(p, a) {
+      p.yearActs.carreras = (p.yearActs.carreras || 0) + 1;
+      a.cond = U.clamp(a.cond - U.int(3, 7), 0, 100);
+    },
+
     /** Rendimiento 0–130: velocidad y aceleración del modelo + tuneo, según el estado del auto. */
     perf(a) {
       const m = model(a);
@@ -41,11 +51,13 @@
       if (p.prison) return 'Desde la cárcel solo corres a la fila del comedor.';
       if (!MV.sys.license.has(g, 'auto')) return 'Sin licencia de conducir no te dejan correr (ni en la calle te aceptan los sin licencia).';
       if (a.cond < 10) return `Tu ${short(a)} no arranca. Primero llévalo al taller.`;
+      if (!cars.racesLeft(p)) return `Ya corriste ${MAX_RACES} carreras este año. El cuerpo y los neumáticos piden descanso.`;
       const me = cars.perf(a);
       if (kind === 'calle') {
         if (p.age < 18) return 'Tienes que tener 18 años para correr picadas. Y ni así deberías.';
-        bet = Math.max(0, Math.round(bet || 0));
+        bet = U.clamp(Math.round(bet || 0), 0, MAX_BET);
         if (bet > p.money) return `No tienes ${U.money(bet)} para apostar.`;
+        cars.useRace(p, a);
         p.flags.lastStreetRace = p.age;
         MV.fx.stat(g, 'stress', 3);
         if (U.chance(0.12)) {
@@ -68,6 +80,7 @@
       // En circuito
       if (p.money < 500) return 'La inscripción al circuito cuesta $500 y no te alcanza.';
       MV.fx.money(g, -500);
+      cars.useRace(p, a);
       const rivals = [0, 0, 0, 0, 0].map(() => U.int(20, 90) + U.int(-10, 10));
       const mine2 = me + U.int(-10, 10);
       const pos = 1 + rivals.filter((r) => r > mine2).length;

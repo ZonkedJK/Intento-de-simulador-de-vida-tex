@@ -96,10 +96,38 @@
       const stalks = !theyLeft && U.chance(0.08) && MV.sys.memory.makeStalker(g, n, 'ruptura');
       g.p.counters.divorcios = (g.p.counters.divorcios || 0) + 1;
       MV.fx.stat(g, 'happy', -15);
-      let lost = 0;
-      if (g.p.money > 0) { lost = Math.round(g.p.money * U.float(0.2, 0.5)); MV.fx.money(g, -lost); n.money += lost; }
+      const { lost, sold } = rels.settlement(g);
+      n.money += lost;
       MV.ach.check(g);
-      return `${theyLeft ? `${n.first} pidió el divorcio.` : `Te divorciaste de ${n.first}.`}${lost ? ` El acuerdo te costó ${U.money(lost)}.` : ''}${stalks ? ` ${n.first} no lo aceptó bien.` : ''}`;
+      return `${theyLeft ? `${n.first} pidió el divorcio.` : `Te divorciaste de ${n.first}.`}${lost ? ` El acuerdo te costó ${U.money(lost)}${sold ? ' (hubo que vender inversiones)' : ''}.` : ''}${stalks ? ` ${n.first} no lo aceptó bien.` : ''}`;
+    },
+
+    /**
+     * Reparto del divorcio: entre el 20 y el 50 % de efectivo, inversiones y acciones. Sale primero del efectivo y
+     * después se venden inversiones; el efectivo nunca queda en negativo.
+     */
+    settlement(g) {
+      const p = g.p, M = MV.sys.market;
+      const cash = Math.max(0, p.money);
+      const total = cash + U.sum(Object.values(p.inv)) + M.portfolioValue(g);
+      if (!(total > 0)) return { lost: 0, sold: false };
+      let lost = Math.round(total * U.float(0.2, 0.5)), need = lost - cash, sold = false;
+      Object.keys(p.inv).forEach((k) => {
+        const amt = Math.min(p.inv[k], Math.max(0, need));
+        if (!(amt > 0)) return;
+        p.inv[k] -= amt; need -= amt; sold = true;
+        MV.fx.money(g, amt);
+      });
+      Object.keys(p.portfolio || {}).forEach((id) => {
+        const price = M.price(g, id);
+        if (need <= 0 || !(price > 0)) return;
+        const before = p.money;
+        M.sell(g, id, Math.min(p.portfolio[id].shares, Math.ceil(need / (price * 0.99))));
+        need -= p.money - before; sold = true;
+      });
+      lost = Math.min(lost, Math.max(0, p.money));
+      MV.fx.money(g, -lost);
+      return { lost, sold };
     },
 
     /** Enseña un truco a una mascota. Aprende según la relación, su salud y su viveza. */

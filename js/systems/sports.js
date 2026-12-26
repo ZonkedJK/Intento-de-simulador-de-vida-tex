@@ -279,6 +279,9 @@
       MV.EV.later(g, 'oferta_post_retiro', 1);
     },
 
+    /** Sueldo máximo que se consigue negociando: el doble de la escala de la categoría. */
+    salaryCap(job) { return 2 * MV.jobById(job.id).pay[job.level]; },
+
     /** Acciones del deportista profesional (pestaña Ocupación). */
     actions(g) {
       const p = g.p, job = p.job, J = MV.jobById(job.id), S = MV.SPORTS[J.sport];
@@ -297,9 +300,16 @@
       if (S.team) {
         list.push({ id: 'vestuario', icon: '🍖', label: 'Unir al plantel', sub: '+carisma, +rendimiento', limit: 1,
           run: (g) => { MV.fx.skill(g, 'carisma', 3); job.perf = U.clamp(job.perf + 3, 0, 100); return 'Organizaste un asado con el plantel. Hubo discursos, abrazos y un karaoke desafinado.'; } });
-        list.push({ id: 'renovar', icon: '📝', label: 'Negociar el contrato', sub: 'Pide más dinero (carisma)', limit: 1,
+        const cap = sports.salaryCap(job);
+        const capped = `Ya cobras el tope de tu categoría (${U.money(cap)} al año). Para ganar más, tienes que subir`;
+        list.push({ id: 'renovar', icon: '📝', label: 'Negociar el contrato', sub: job.salary >= cap ? capped : 'Pide más dinero (carisma)', limit: 1,
+          check: () => (job.salary >= cap ? `${capped}.` : null),
           run: (g) => {
-            if (U.chance(p.skills.carisma / 130 + job.perf / 220)) { const inc = Math.round(job.salary * U.float(0.1, 0.3)); job.salary += inc; return `Tu representante y tu carisma lograron ${U.money(inc)} más al año.`; }
+            if (U.chance(p.skills.carisma / 130 + job.perf / 220)) {
+              const inc = Math.min(Math.round(job.salary * U.float(0.1, 0.3)), cap - job.salary);
+              job.salary += inc;
+              return `Tu representante y tu carisma lograron ${U.money(inc)} más al año.${job.salary >= cap ? ' Llegaste al tope de tu categoría.' : ''}`;
+            }
             job.perf = U.clamp(job.perf - 3, 0, 100); return 'El club no aceptó. El presidente dijo que "primero hay que ganar algo".';
           } });
       }

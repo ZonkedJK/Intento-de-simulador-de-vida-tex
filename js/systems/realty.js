@@ -20,6 +20,7 @@
 
     /** Avanza el ciclo: cada fase dura de 2 a 5 años y nunca se repite seguida. */
     yearly(g) {
+      realty.finishWorks(g);
       const m = realty.market(g);
       m.left--;
       if (m.left <= 0) {
@@ -164,18 +165,29 @@
       };
     },
 
-    /** Construye en un terreno: una casa (cuesta 1× el valor) o un local (1,2×). */
+    /** Construye en un terreno: una casa (cuesta 1× el valor) o un local (1,2×). La obra termina al cerrar el año. */
     build(g, id, what) {
       const p = g.p, a = p.assets.find((x) => x.id === id);
       if (!a || a.type !== 'terreno') return 'Solo se construye en un terreno.';
+      if (a.building) return `${a.name} ya está en obra.`;
       const casa = what === 'casa';
       const cost = Math.round(a.value * (casa ? 1 : 1.2));
       if (p.money < cost) return `No te alcanza: construir ${casa ? 'una casa' : 'un local'} cuesta ${U.money(cost)}.`;
       MV.fx.money(g, -cost);
-      Object.assign(a, casa
-        ? { type: 'casa', kind: 'Casa en tu terreno', name: 'Casa en tu terreno', icon: '🏡', value: Math.round(a.value * 2.2), cond: 100 }
-        : { type: 'local', kind: 'Local en tu terreno', name: 'Local en tu terreno', icon: '🏪', value: Math.round(a.value * 2.5), cond: 100 });
-      return `Construiste ${casa ? 'una casa' : 'un local'} en tu terreno por ${U.money(cost)}. Ahora vale ${U.money(a.value)}.`;
+      a.building = { what: casa ? 'casa' : 'local', cost };
+      return `Empezaste a construir ${casa ? 'una casa' : 'un local'} en tu terreno por ${U.money(cost)}. Estará listo el año que viene.`;
+    },
+
+    /** Termina las obras: el terreno pasa a ser casa o local, con su valor nuevo. */
+    finishWorks(g) {
+      g.p.assets.filter((a) => a.building).forEach((a) => {
+        const casa = a.building.what === 'casa';
+        delete a.building;
+        Object.assign(a, casa
+          ? { type: 'casa', kind: 'Casa en tu terreno', name: 'Casa en tu terreno', icon: '🏡', value: Math.round(a.value * 2.2), cond: 100 }
+          : { type: 'local', kind: 'Local en tu terreno', name: 'Local en tu terreno', icon: '🏪', value: Math.round(a.value * 2.5), cond: 100 });
+        MV.log(g, `Terminó la obra: ya tienes ${casa ? 'tu casa nueva' : 'tu local nuevo'}. Vale ${U.money(a.value)}.`, '🏗️', 'good');
+      });
     }
   };
 

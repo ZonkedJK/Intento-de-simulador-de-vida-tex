@@ -400,7 +400,7 @@ test('el riesgo de deudas del gato no cambia', () => {
   const s = calm(80);
   s.p.loans = [{ start: 20, left: 5000, pay: 8000 }, { start: 99, left: 100, pay: 100 }];
   assert.strictEqual(s.MV.sys.money.dues(s.g), 5000);
-  s.p.pension = 200; assert.strictEqual(s.MV.sys.money.income(s.g), 30200);
+  s.p.pension = 200; assert.strictEqual(s.MV.sys.money.income(s.g), 30000, 'con empleo, la pensión está suspendida');
   s.p.job = null; assert.strictEqual(s.MV.sys.money.income(s.g), 200);
 });
 

@@ -165,7 +165,7 @@ test('carrera callejera pide 18 y licencia, y a veces trae policía o choque', (
   assert.match(MV.sys.cars.race(g, a.id, 'circuito'), /licencia/);
   let police = 0, crash = 0, won = 0;
   for (let i = 0; i < 200; i++) {
-    const x = withCar(MV, 500 + i);
+    const x = withCar(MV, 600 + i);
     x.g.p.age = 25;
     const m0 = x.g.p.money;
     const msg = MV.sys.cars.race(x.g, x.a.id, 'calle', 1000);

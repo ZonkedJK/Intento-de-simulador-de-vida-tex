@@ -6,6 +6,8 @@
 
   const DRIFT = 0.06, COMMISSION = 0.01, MAX_HIST = 60, MIN_PRICE = 0.5, SHARES = 1e6, MIN_IPO = 5e6;
   const OWN_SECTOR = { estudio: 'tech', apps: 'tech', social: 'tech', esports: 'entretenimiento', representacion: 'entretenimiento' };
+  /** Chance de quiebra de una empresa cuya acción cierra el año en el precio mínimo. */
+  const BUST_CHANCE = 0.25;
   const round2 = (v) => Math.round(v * 100) / 100;
   const stockOf = (id) => MV.STOCKS.find((s) => s.id === id) || null;
 
@@ -64,6 +66,8 @@
         const r = DRIFT + market.newsShift(g, I.sector) + (I.sector === bubbleSector ? bubbleShift : 0) + (tip && tip.id === id ? tip.boost : 0) + U.gauss(0, I.vol != null ? I.vol : 0.3);
         m.prices[id] = Math.max(I.minPrice != null ? I.minPrice : MIN_PRICE, round2(m.prices[id] * (1 + r)));
       });
+      // Una acción en el piso puede quebrar
+      Object.keys(m.prices).forEach((id) => { market.bust(g, id); });
       // Junta de accionistas de tus empresas cotizantes
       (p.companies || []).forEach((c) => {
         if (!c.public) return;
@@ -86,6 +90,20 @@
       let div = 0;
       Object.keys(p.portfolio || {}).forEach((id) => { const I = market.info(g, id), h = p.portfolio[id]; if (I && I.div && h.shares > 0) div += Math.round(h.shares * m.prices[id] * I.div); });
       if (div) { MV.fx.money(g, div); MV.log(g, `Dividendos de tus acciones: ${U.money(div)}.`, '💵', 'good'); }
+    },
+
+    /**
+     * Si la acción está en el precio mínimo, puede quebrar: tus acciones valen 0 y el precio arranca de nuevo (las de
+     * una empresa que no está en la lista fija se dan de baja). Las de tus empresas siguen a su valor.
+     */
+    bust(g, id) {
+      const m = g.market, I = market.info(g, id);
+      if (!I || I.own || m.prices[id] > (I.minPrice != null ? I.minPrice : MIN_PRICE) || !U.chance(BUST_CHANCE)) return false;
+      const h = (g.p.portfolio || {})[id];
+      if (h && h.shares > 0) MV.log(g, `${I.name} (${id}) quebró. Tus ${U.num(h.shares)} acciones no valen nada.`, '🪦', 'bad');
+      if (h) delete g.p.portfolio[id];
+      if (stockOf(id)) { m.prices[id] = m.last[id] = I.price; m.hist[id] = []; } else market.delist(g, id);
+      return true;
     },
 
     buy(g, id, qty) {

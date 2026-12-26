@@ -301,13 +301,13 @@
   A({ id: 'blackjack', cat: 'azar', icon: '🃏', label: 'Blackjack', sub: 'x2 · un poco de cabeza', limit: 4, opts: bets,
     run: (g, o) => { const amt = betAmt(g, o); gamble(g, amt); if (U.chance(0.42 + g.p.stats.smarts / 1000)) { fx.money(g, amt); fx.stat(g, 'happy', 5); return `21. Ganaste ${U.money(amt)}. El crupier te mira con respeto.`; } fx.money(g, -amt); fx.stat(g, 'happy', -4); return `Te pasaste de 21. Perdiste ${U.money(amt)}.`; } });
   A({ id: 'poker', cat: 'azar', icon: '♠️', label: 'Póker', sub: 'x2,5 · faroles', limit: 3, opts: bets,
-    run: (g, o) => { const amt = betAmt(g, o); gamble(g, amt); if (U.chance(0.3 + g.p.stats.smarts / 400 + g.p.skills.carisma / 500 + g.p.skills.crimen / 600)) { fx.money(g, Math.round(amt * 1.5)); fx.stat(g, 'happy', 7); return `Tu farol fue perfecto. Ganaste ${U.money(amt * 1.5)}.`; } fx.money(g, -amt); fx.stat(g, 'happy', -5); return `Tenías un par de dos. El otro tenía escalera real. Perdiste ${U.money(amt)}.`; } });
+    run: (g, o) => { const amt = betAmt(g, o); gamble(g, amt); if (U.chance(Math.min(0.42, 0.2 + g.p.stats.smarts / 800 + g.p.skills.carisma / 1000 + g.p.skills.crimen / 2000))) { fx.money(g, Math.round(amt * 1.5)); fx.stat(g, 'happy', 7); return `Tu farol fue perfecto. Ganaste ${U.money(amt * 1.5)}.`; } fx.money(g, -amt); fx.stat(g, 'happy', -5); return `Tenías un par de dos. El otro tenía escalera real. Perdiste ${U.money(amt)}.`; } });
   A({ id: 'caballos', cat: 'azar', icon: '🏇', label: 'Carreras de caballos', sub: 'Elige caballo', limit: 3,
     opts: (g) => (g.p.money >= 200 ? [{ id: 'fav', icon: '🐎', label: '"Relámpago" (favorito) · x2', sub: '$200' }, { id: 'med', icon: '🐴', label: '"Tormenta Lenta" · x5', sub: '$200' }, { id: 'bat', icon: '🦄', label: '"Pata de Palo" (sin chances) · x25', sub: '$200' }] : []),
     run: (g, o) => { gamble(g, 200); fx.money(g, -200); const [p, m] = { fav: [0.42, 2], med: [0.17, 5], bat: [0.035, 25] }[o]; if (U.chance(p)) { fx.money(g, 200 * m); fx.stat(g, 'happy', 8); return `¡Ganó tu caballo! Cobraste ${U.money(200 * m)}.`; } return U.pick(['Tu caballo se detuvo a comer pasto en plena carrera.', 'Tu caballo llegó último. Saludó al público.', 'Tu caballo perdió por una nariz. Una nariz muy larga.']); } });
   A({ id: 'loteria', cat: 'azar', icon: '🎟️', label: 'Comprar lotería', sub: 'Soñar no cuesta... bueno, sí', limit: 5,
     opts: (g) => [{ id: 1, icon: '🎫', label: '1 boleto ($10)' }, { id: 10, icon: '🎫', label: '10 boletos ($100)' }, { id: 100, icon: '🎫', label: '100 boletos ($1.000)' }].filter((o) => g.p.money >= o.id * 10),
-    run: (g, n) => { n = +n || 1; fx.money(g, -10 * n); gamble(g, n * 10); if (U.chance(n / 8000)) { const prize = U.int(1, 40) * 1000000; fx.money(g, prize); fx.stat(g, 'happy', 30); MV.ach.unlock(g, 'loteria'); MV.rels(g).forEach((x) => { if (x.r.type !== 'mascota') x.r.rel = U.clamp(x.r.rel + 10, 0, 100); }); return `¡¡GANASTE LA LOTERÍA!! ${U.money(prize)}. De repente tienes 40 primos nuevos.`; } if (U.chance(n / 40)) { const pr = U.int(20, 2000); fx.money(g, pr); return `Ganaste un premio menor de ${U.money(pr)}.`; } return n > 10 ? `Compraste ${n} boletos. Ninguno ganó. Ni el reintegro.` : 'No ganaste. Como siempre.'; } });
+    run: (g, n) => { n = +n || 1; fx.money(g, -10 * n); gamble(g, n * 10); if (U.chance(n / 1e6)) { const prize = U.int(1, 8) * 1000000; fx.money(g, prize); fx.stat(g, 'happy', 30); MV.ach.unlock(g, 'loteria'); MV.rels(g).forEach((x) => { if (x.r.type !== 'mascota') x.r.rel = U.clamp(x.r.rel + 10, 0, 100); }); return `¡¡GANASTE LA LOTERÍA!! ${U.money(prize)}. De repente tienes 40 primos nuevos.`; } if (U.chance(n / 400)) { const pr = U.int(20, 380); fx.money(g, pr); return `Ganaste un premio menor de ${U.money(pr)}.`; } return n > 10 ? `Compraste ${n} boletos. Ninguno ganó. Ni el reintegro.` : 'No ganaste. Como siempre.'; } });
 
   // ——— Crimen ———
   Object.keys(MV.CRIMES).forEach((id) => {
@@ -341,15 +341,15 @@
   A({ id: 'demandar', cat: 'tramites', icon: '⚖️', label: 'Demandar a alguien', sub: 'Abogado: $3.000', minAge: 18, limit: 1, when: (g) => g.p.money >= 3000,
     opts: () => [{ id: 'cafe', icon: '☕', label: 'A una cadena de café (estaba muy caliente)' }, { id: 'vecino', icon: '🔊', label: 'Al vecino ruidoso' }, { id: 'aerolinea', icon: '🧳', label: 'A la aerolínea que perdió tu valija' }, { id: 'horoscopo', icon: '🔮', label: 'Al horóscopo del diario (no acertó)' }],
     run: (g, o) => {
-      fx.money(g, -3000); const ch = { cafe: 0.35, vecino: 0.5, aerolinea: 0.55, horoscopo: 0.03 }[o] + g.p.stats.smarts / 500;
-      if (U.chance(ch)) { const amt = { cafe: U.int(20000, 400000), vecino: U.int(1000, 15000), aerolinea: U.int(2000, 20000), horoscopo: U.int(1, 10) * 100000 }[o]; fx.money(g, amt); fx.stat(g, 'happy', 10); return `¡Ganaste la demanda! Te pagaron ${U.money(amt)}.`; }
+      fx.money(g, -3000); const ch = { cafe: 0.03, vecino: 0.2, aerolinea: 0.25, horoscopo: 0.03 }[o] + g.p.stats.smarts / 500;
+      if (U.chance(ch)) { const amt = { cafe: U.int(2000, 30000), vecino: U.int(1000, 15000), aerolinea: U.int(2000, 12000), horoscopo: U.int(1, 10) * 2800 }[o]; fx.money(g, amt); fx.stat(g, 'happy', 10); return `¡Ganaste la demanda! Te pagaron ${U.money(amt)}.`; }
       fx.stat(g, 'happy', -6); return U.pick(['Perdiste la demanda. El juez te miró como a un payaso.', 'El caso fue desestimado. Tu abogado ya cobró.']);
     } });
   A({ id: 'nombre', cat: 'tramites', icon: '🪪', label: 'Cambiarte el nombre', sub: '$500', minAge: 18, limit: 1,
     opts: (g) => U.shuffle(MV.countryOf(g.p.country).names[g.p.gender]).slice(0, 4).map((n) => ({ id: n, icon: '🏷️', label: n })).concat([{ id: '__raro', icon: '🤡', label: 'Algo ridículo' }]),
     run: (g, n) => { fx.money(g, -500); const old = g.p.first; g.p.first = n === '__raro' ? U.pick(['Batman', 'Tostadora', 'Rey Supremo', 'Lady Croqueta', 'Sr. Misterio', 'Wifi']) : n; fx.stat(g, 'happy', 3); return `Te cambiaste el nombre de ${old} a ${g.p.first}.${n === '__raro' ? ' Tu familia finge que no te conoce.' : ''}`; } });
-  A({ id: 'prestamo', cat: 'tramites', icon: '🏦', label: 'Pedir un préstamo', sub: 'A 5 años con interés', minAge: 18, limit: 1,
-    opts: (g) => [5000, 20000, 100000].map((v) => ({ id: v, icon: '💳', label: U.money(v), sub: `${U.money(Math.round(v * 1.25 / 5))}/año` })),
+  A({ id: 'prestamo', cat: 'tramites', icon: '🏦', label: 'Pedir un préstamo', sub: 'A 5 años: devuelves 1,25 veces lo que recibes', minAge: 18, limit: 1,
+    opts: (g) => [5000, 20000, 100000].map((v) => ({ id: v, icon: '💳', label: U.money(v), sub: `Recibes ${U.money(v)}, devuelves ${U.money(v * MV.sys.money.LOAN_FACTOR)} en 5 años` })),
     run: (g, v) => { v = +v; const p = g.p; if (!p.job && !p.business && !p.assets.length) return 'El banco no presta a gente sin ingresos ni bienes. Te ofrecieron un caramelo.'; if (p.loans.length >= 3) return 'Ya tienes demasiados préstamos. El banco dice basta.'; MV.sys.money.addLoan(g, 'Préstamo personal', v, 5, p.age + 1); fx.money(g, v); return `El banco te prestó ${U.money(v)}. Que la fuerza te acompañe al pagarlo.`; } });
 
   MV.ACTS = ACTS;

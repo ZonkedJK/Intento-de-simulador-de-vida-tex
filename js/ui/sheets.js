@@ -97,6 +97,7 @@
         kv(J.type === 'sport' ? 'Temporadas' : 'Años en la empresa', String(p.job.years)),
         h('div', { class: 'kv' }, h('span', null, 'Rendimiento'), h('span', { style: { width: '120px' } }, UI.bar(p.job.perf)))),
       workStaff(g),
+      p.pension ? note(`Tu pensión de ${U.money(p.pension)} al año está suspendida mientras trabajes. Vuelve cuando dejes el empleo.`) : null,
       UI.actionList(MV.sys.career.actions(g)));
     } else if (p.retired) {
       body.append(title('Jubilación'), h('div', { class: 'box' }, kv('Pensión', U.money(p.pension) + ' al año'), h('p', { class: 'note' }, 'Tu trabajo ahora es opinar sobre las obras de construcción.')));
@@ -106,7 +107,8 @@
       const b = p.business, B = MV.BUSINESSES.find((x) => x.id === b.type);
       body.append(title('Tu negocio'), h('div', { class: 'box' }, kv('Negocio', `${B.icon} ${b.name}`), kv('Valor estimado', U.money(b.value)), kv('Resultado del último año', (b.last >= 0 ? '+' : '') + U.money(b.last)), kv('Gerente', b.manager ? 'Sí' : 'Lo manejas tú')));
       const list = h('div', { class: 'list' });
-      list.append(UI.row('💸', 'Invertir $10.000 más', 'Aumenta el valor del negocio', null, () => UI.runSystem('💸', () => { if (p.money < 10000) return 'No tienes $10.000.'; MV.fx.money(g, -10000); b.value += 9000; return `Invertiste $10.000 en ${b.name}.`; })));
+      const put = !!p.yearActs.invertir_negocio;
+      list.append(UI.row('💸', 'Invertir $10.000 más', put ? 'Ya invertiste este año' : 'Aumenta el valor del negocio · una vez por año', null, () => UI.runSystem('💸', () => MV.sys.money.investBusiness(g)), put));
       list.append(UI.row('🧑‍💼', b.manager ? 'Despedir al gerente' : 'Contratar un gerente', b.manager ? 'Más ganancia, más estrés' : 'Menos estrés, un poco menos de ganancia', null, () => UI.runSystem('🧑‍💼', () => { b.manager = !b.manager; return b.manager ? 'Contrataste un gerente. Por fin duermes.' : 'Despediste al gerente. Vuelves a contestar correos a las 3 a.m.'; })));
       list.append(UI.row('🏷️', 'Vender el negocio', `Valor aproximado: ${U.money(b.value)}`, null, () => UI.confirm(`¿Vender ${b.name}?`, () => UI.runSystem('🏷️', () => MV.sys.money.sellBusiness(g)), 'Vender')));
       body.append(list);
@@ -268,6 +270,7 @@
     const g = UI.g, p = g.p;
     const debt = U.sum(p.loans, (l) => l.left);
     body.append(title('Dinero'), h('div', { class: 'box' }, kv('Efectivo', U.money(p.money)), kv('Patrimonio neto', U.money(MV.netWorth(g))), debt ? kv('Deudas', U.money(debt)) : null,
+      p.age >= 18 && p.money < 0 ? h('p', { class: 'note', id: 'debt-line', style: { color: 'var(--bad)' } }, `Estás en deuda: ${U.money(-p.money)}. Interés: ${U.money(MV.sys.money.debtInterest(g))} al año.`) : null,
       p.loans.length ? h('div', null, p.loans.map((l) => h('p', { class: 'note' }, `${l.name}: debes ${U.money(l.left)} (${l.start > p.age ? 'empiezas a pagar a los ' + l.start : U.money(l.pay) + ' al año'})`))) : null));
     const news = MV.sys.world.current(g);
     body.append(h('div', { class: 'box news', id: 'world-news' }, h('b', null, `${news ? news.icon : '🌤️'} Clima económico: ${news ? news.title : 'año tranquilo'}`), h('p', { class: 'note', style: { margin: '4px 0 0' } }, MV.sys.world.describe(news))));
@@ -303,7 +306,7 @@
     if (!p.assets.length) body.append(note('No tienes bienes. Lo bueno: nadie te los puede robar.'));
     else {
       const l = h('div', { class: 'list' });
-      p.assets.forEach((a) => l.append(UI.row(a.icon, a.name, [`Valor ${U.money(a.value)}${a.rent ? `, alquiler ${a.rent.level}` : ''}${p.home === a.id ? ', tu hogar' : ''}${MV.sys.insurance.covered(g, 'hogar', a.id) ? ', asegurada' : ''}`, UI.condBar(a.cond)], '›', () => showAsset(a.id))));
+      p.assets.forEach((a) => l.append(UI.row(a.icon, a.name, [`Valor ${U.money(a.value)}${a.rent ? `, alquiler ${a.rent.level}` : ''}${p.home === a.id ? ', tu hogar' : ''}${a.building ? ', en obra' : ''}${MV.sys.insurance.covered(g, 'hogar', a.id) ? ', asegurada' : ''}`, UI.condBar(a.cond)], '›', () => showAsset(a.id))));
       body.append(l);
     }
     // Comprar
@@ -321,14 +324,17 @@
     const INS = MV.sys.insurance, ins = p.insurance || { vida: 0, salud: false, hogar: {} };
     body.append(title('Seguros'));
     const il = h('div', { class: 'list', id: 'insurance' });
+    const noLife = INS.lifeBlock(g);
     il.append(UI.row('💀', ins.vida ? `Seguro de vida: ${U.money(ins.vida)}` : 'Seguro de vida',
-      ins.vida ? `${U.money(INS.premium(g, 'vida'))} al año · lo cobran tus herederos` : 'Una suma para tus herederos cuando mueras', '›', () => UI.sheet({
+      ins.vida ? `${U.money(INS.premium(g, 'vida'))} al año · lo cobran tus herederos` : noLife || 'Una suma para tus herederos cuando mueras', '›', () => UI.sheet({
         title: 'Seguro de vida', icon: '💀',
         render: (b2) => {
-          b2.append(note('La suma se reparte entre tus herederos, además de la herencia. La prima sube con la edad y se duplica con mala salud.'));
+          b2.append(note('La suma se reparte entre tus herederos, además de la herencia. La prima sigue tu riesgo: sube mucho con la edad y con mala salud.'));
           const l2 = h('div', { class: 'list' });
-          INS.SUMS.forEach((s) => l2.append(UI.row('💀', `Asegurar ${U.money(s)}`, `${U.money(INS.premium(g, 'vida', s))} al año`, ins.vida === s ? '✓' : null,
-            () => { UI.popSheet(); UI.runSystem('💀', () => INS.buy(g, 'vida', s)); }, ins.vida === s)));
+          const why = INS.lifeBlock(g);
+          if (why) b2.append(note(why));
+          INS.SUMS.forEach((s) => { const off = ins.vida === s || (!!why && s > ins.vida); l2.append(UI.row('💀', `Asegurar ${U.money(s)}`, `${U.money(INS.premium(g, 'vida', s))} al año`, ins.vida === s ? '✓' : null,
+            () => { UI.popSheet(); UI.runSystem('💀', () => INS.buy(g, 'vida', s)); }, off)); });
           if (ins.vida) l2.append(UI.row('✖️', 'Cancelar el seguro de vida', 'Dejas de pagar la prima', null, () => { UI.popSheet(); UI.runSystem('💀', () => INS.cancel(g, 'vida')); }));
           b2.append(l2);
         }
@@ -429,16 +435,18 @@
           body.append(title('Carreras'));
           const rl = h('div', { class: 'list' });
           const noLic = MV.sys.license.has(g, 'auto') ? '' : ' · necesitas licencia';
-          rl.append(UI.row('🏁', 'Correr en circuito', `Inscripción $500. Premios hasta $8.000, sin riesgo legal${noLic}`, null, () => UI.runSystem('🏁', () => C.race(g, a.id, 'circuito')), p.money < 500));
-          rl.append(UI.row('🌃', 'Picada callejera', `18+. Apuestas plata; puede venir la policía o terminar en choque${noLic}`, '›', () => UI.sheet({
+          const left = C.racesLeft(p);
+          const races = left ? `Te quedan ${left} este año` : 'No te quedan carreras este año';
+          rl.append(UI.row('🏁', 'Correr en circuito', `${races}. Inscripción $500. Premios hasta $8.000, sin riesgo legal${noLic}`, null, () => UI.runSystem('🏁', () => C.race(g, a.id, 'circuito')), !left || p.money < 500));
+          rl.append(UI.row('🌃', 'Picada callejera', `${races}. 18+. Apuestas plata; puede venir la policía o terminar en choque${noLic}`, '›', () => UI.sheet({
             title: 'Picada callejera', icon: '🌃',
             render: (b2) => {
               b2.append(note(`Tu ${a.name} tiene rendimiento ${C.perf(a)}. ¿Cuánto apuestas?`));
               const bl = h('div', { class: 'list' });
-              [0, 500, 2000, 10000, 50000].forEach((bet) => bl.append(UI.row('💵', bet ? `Apostar ${U.money(bet)}` : 'Correr por el honor', bet ? 'Si ganas, lo duplicas' : 'Sin apuesta', null, () => { UI.popSheet(); UI.runSystem('🌃', () => C.race(g, a.id, 'calle', bet)); }, p.money < bet)));
+              [0, 500, 2000, 10000, C.MAX_BET].forEach((bet) => bl.append(UI.row('💵', bet ? `Apostar ${U.money(bet)}` : 'Correr por el honor', bet ? 'Si ganas, lo duplicas' : 'Sin apuesta', null, () => { UI.popSheet(); UI.runSystem('🌃', () => C.race(g, a.id, 'calle', bet)); }, p.money < bet)));
               b2.append(bl);
             }
-          })));
+          }), !left));
           body.append(rl);
           body.append(title('Seguro'));
           const sl = h('div', { class: 'list' });
@@ -488,12 +496,14 @@
       }
       body.append(rl);
     }
-    if (a.type === 'terreno') {
+    if (a.type === 'terreno' && a.building) {
+      body.append(h('h3', { class: 'section-title' }, 'En obra'), note(`Estás construyendo ${a.building.what === 'casa' ? 'una casa' : 'un local'}: estará listo el año que viene. Si vendes antes, recuperas el terreno y la mitad de lo gastado (${U.money(Math.round(a.building.cost / 2))}).`));
+    } else if (a.type === 'terreno') {
       body.append(h('h3', { class: 'section-title' }, 'Construir'));
       const bl = h('div', { class: 'list' });
       const casa = a.value, local = Math.round(a.value * 1.2);
-      bl.append(UI.row('🏡', 'Construir una casa', `${U.money(casa)} · pasa a valer ${U.money(Math.round(a.value * 2.2))}`, null, () => UI.runSystem('🏡', () => R.build(g, a.id, 'casa')), p.money < casa));
-      bl.append(UI.row('🏪', 'Construir un local', `${U.money(local)} · pasa a valer ${U.money(Math.round(a.value * 2.5))}`, null, () => UI.runSystem('🏪', () => R.build(g, a.id, 'local')), p.money < local));
+      bl.append(UI.row('🏡', 'Construir una casa', `${U.money(casa)} · al año que viene vale ${U.money(Math.round(a.value * 2.2))}`, null, () => UI.runSystem('🏡', () => R.build(g, a.id, 'casa')), p.money < casa));
+      bl.append(UI.row('🏪', 'Construir un local', `${U.money(local)} · al año que viene vale ${U.money(Math.round(a.value * 2.5))}`, null, () => UI.runSystem('🏪', () => R.build(g, a.id, 'local')), p.money < local));
       body.append(bl);
     }
     if (a.type === 'vacaciones') {
@@ -546,7 +556,7 @@
             b2.append(h('div', { class: 'box' }, h('p', null, h('b', null, it.name)), kv('Precio', U.money(it.value)), kv('Estado', UI.condBar(it.cond))));
             const ll = h('div', { class: 'list' });
             ll.append(UI.row('💵', 'Pagar al contado', U.money(it.value), null, () => { UI.popSheet(); UI.popSheet(); UI.runSystem(it.icon, () => MV.sys.money.buy(g, it, false)); }, p.money < it.value));
-            if (realty) ll.append(UI.row('🏦', 'Hipoteca a 25 años', `Entrada ${U.money(Math.round(it.value * 0.2))}`, null, () => { UI.popSheet(); UI.popSheet(); UI.runSystem(it.icon, () => MV.sys.money.buy(g, it, true)); }, p.money < it.value * 0.2));
+            if (realty) ll.append(UI.row('🏦', 'Hipoteca a 25 años', `Entrada ${U.money(Math.round(it.value * 0.2))} · recibes ${U.money(it.value - Math.round(it.value * 0.2))}, devuelves ${U.money((it.value - Math.round(it.value * 0.2)) * MV.sys.money.LOAN_FACTOR)} en 25 años`, null, () => { UI.popSheet(); UI.popSheet(); UI.runSystem(it.icon, () => MV.sys.money.buy(g, it, true)); }, p.money < it.value * 0.2));
             b2.append(ll);
           }
         }))));
