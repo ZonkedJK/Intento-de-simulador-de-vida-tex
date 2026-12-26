@@ -87,6 +87,23 @@
     },
 
     /**
+     * Los compañeros son siempre menores: quien cumplió 18 sale con las reglas del fin de curso, y desde los 18 del
+     * jugador ya nadie del curso le gusta. También sale quien ya no es compañero (murió, pareja, enemigo...), que
+     * conserva su relación. Corre cada año, incluso en el encierro, donde el resto del curso queda quieto.
+     */
+    _onlyMinors(g) {
+      const p = g.p, c = p.edu.class;
+      if (!c) return;
+      c.mates = (c.mates || []).filter((m) => {
+        const x = live(g, m.id);
+        if (!x || x.r.type !== 'curso') return false;
+        if (x.n.age >= 18) { school._leave(g, m.id); return false; }
+        return true;
+      });
+      if (p.age >= 18) c.mates.forEach((m) => { if (m.role === 'crush') m.role = 'comun'; });
+    },
+
+    /**
      * Completa el curso: tutor, papeles que faltan y, de los 14 a los 17, quien te gusta. No cambia nada si ya está
      * completo. Los compañeros son siempre menores: quien cumple 18 deja el curso y su papel se llena con alguien
      * de 17 o menos. El tutor que llega a los 65 deja el curso con las reglas del fin de curso y llega otro.
@@ -111,16 +128,7 @@
         c.teacher = { id: n.id, kind: U.pick(Object.keys(MV.TEACHER_KINDS)) };
       }
 
-      // Quien ya no es compañero de curso (murió, pareja, enemigo...) sale del curso y conserva su relación.
-      // Quien cumplió 18 sale con las reglas del fin de curso.
-      c.mates = c.mates.filter((m) => {
-        const x = live(g, m.id);
-        if (!x || x.r.type !== 'curso') return false;
-        if (x.n.age >= 18) { school._leave(g, m.id); return false; }
-        return true;
-      });
-      // Desde los 18 ya nadie del curso te gusta: es menor.
-      if (p.age >= 18) c.mates.forEach((m) => { if (m.role === 'crush') m.role = 'comun'; });
+      school._onlyMinors(g);
       // Perder el papel de mejor amigo.
       c.mates.forEach((m) => { if (m.role === 'amigo' && MV.relOf(g, m.id).rel < 30) m.role = 'comun'; });
 
@@ -156,12 +164,16 @@
       e.susp = (e.susp || 0) + 1;
     },
 
-    /** Te expulsan: curso nuevo con -10 de barra, sin perder el año. Las suspensiones vuelven a 0; `bullied` se queda. */
+    /**
+     * Te expulsan: curso nuevo con -10 de barra, sin perder el año. Las suspensiones vuelven a 0. `bullied` sigue
+     * contando la etapa, pero el curso nuevo no te conoce: `bullied0` guarda desde dónde cuenta la marca de abusón.
+     */
     _expel(g) {
       const e = g.p.edu;
       school.pop(g, 0);
       school.restaff(g, 'expel');
       e.susp = 0;
+      e.bullied0 = e.bullied || 0;
     },
 
     /**
@@ -239,11 +251,11 @@
     },
 
     /**
-     * Lo que resta en el año la marca de abusón: si molestaste 3 veces o más en la etapa y volviste a hacerlo en el
+     * Lo que resta en el año la marca de abusón: si molestaste 3 veces o más en este curso y volviste a hacerlo en el
      * último año, el curso te evita, 1 por cada vez desde la tercera, hasta MV.SCHOOL.SHUN. Si no, 0.
      */
     shun(g) {
-      const p = g.p, e = p.edu, n = e.bullied || 0;
+      const p = g.p, e = p.edu, n = (e.bullied || 0) - (e.bullied0 || 0);
       if (n < 3 || e.lastBully == null || e.lastBully < p.age - 1) return 0;
       return Math.min(MV.SCHOOL.SHUN, n - 2);
     },

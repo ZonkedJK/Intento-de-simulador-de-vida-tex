@@ -407,7 +407,7 @@ test('ser popular ayuda con quien te gusta', () => {
 test('en el centro de menores el curso se congela', () => {
   const g = student(MV, 47, 14);
   g.p.edu.pop = 55;
-  const pop = g.p.edu.pop, year = g.p.edu.year, ids = JSON.stringify(g.p.edu.class), stage = g.p.edu.stage;
+  const pop = g.p.edu.pop, year = g.p.edu.year, was = JSON.parse(JSON.stringify(g.p.edu.class)), stage = g.p.edu.stage;
   for (let i = 0; i < 50 && !g.over; i++) {
     g.p.prison = { years: 2 };
     g.queue = [];
@@ -418,9 +418,14 @@ test('en el centro de menores el curso se congela', () => {
     assert.strictEqual(g.p.edu.pop, pop);
     assert.strictEqual(g.p.edu.year, year);
     assert.strictEqual(g.p.edu.stage, stage);
+    // El curso queda quieto: mismo tutor y mismos compañeros, salvo quien cumple 18, que sale sin reemplazo.
+    const c = g.p.edu.class;
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(c.teacher)), was.teacher);
+    const stay = was.mates.filter((m) => { const r = MV.relOf(g, m.id), n = MV.person(g, m.id); return r && r.type === 'curso' && n && n.alive && n.age < 18; });
+    assert.strictEqual(c.mates.map((m) => m.id).join(), stay.map((m) => m.id).join());
+    if (g.p.age < 17) assert.strictEqual(c.mates.length, was.mates.length, 'con 14 a 16 no se va nadie');
   }
   g.p.prison = null;
-  assert.strictEqual(JSON.stringify(g.p.edu.class), ids);
 });
 
 test('faltar dos veces en el año baja la barra (por MV.ageUp)', () => {
@@ -1486,9 +1491,8 @@ test('la fama de abusón se paga: el curso te evita cada año que sigues molesta
 });
 
 // ---- Arreglos de la revisión final ----
-/** Al cierre de cada año, fuera del encierro: todo `curso` tiene 17 o menos y nadie te gusta si tienes 18 o más. */
+/** Al cierre de cada año, también en el encierro: todo `curso` tiene 17 o menos y nadie te gusta si tienes 18 o más. */
 function checkMinors(g, where) {
-  if (g.p.prison) return;
   g.p.rels.filter((r) => r.type === 'curso').forEach((r) => {
     const n = g.people[r.id];
     assert.ok(n && n.age <= 17, `${where}: compañero de ${n && n.age} años con el jugador de ${g.p.age}`);
@@ -1522,6 +1526,45 @@ test('los compañeros son siempre menores: una vida que repite y pasa por el cen
   }
   assert.ok(repeats >= 3, 'repitieron ' + repeats);
   assert.ok(released >= 6, 'salieron del centro ' + released);
+});
+
+test('en el encierro los compañeros que cumplen 18 también dejan el curso, y nadie nuevo entra', () => {
+  let left = 0;
+  for (let s = 1; s <= 15; s++) {
+    MV.rng.seed(s);
+    const g = student(MV, s, 16, 'secundaria');
+    S().staff(g);
+    const ids = new Set(g.p.rels.map((r) => r.id)), before = S().mates(g).length;
+    MV.sys.crime.jail(g, 6, 'Robo');
+    for (let i = 0; i < 4 && !g.over && g.p.prison; i++) {
+      g.queue = [];
+      MV.ageUp(g);
+      checkMinors(g, `seed ${s}, preso con ${g.p.age}`);
+      if (!g.p.prison) break;
+      assert.ok(g.p.rels.filter((r) => r.type === 'curso' || r.type === 'profe').every((r) => ids.has(r.id)), 'nadie nuevo en el encierro');
+    }
+    if (g.p.prison && S().mates(g).length < before) left++;
+  }
+  assert.ok(left >= 5, 'cursos con bajas ' + left);
+});
+
+test('la expulsión deja atrás la marca de abusón; en el curso nuevo se gana de nuevo', () => {
+  MV.rng.seed(77);
+  const g = student(MV, 77, 14, 'secundaria');
+  const e = g.p.edu;
+  e.pop = 60; g.p.clubs = []; e.bullied = 9; e.lastBully = 14; e.susp = 3; g.p.flags.abusador = true;
+  assert.ok(S().shun(g) > 0);
+  S()._expel(g);
+  assert.strictEqual(e.bullied, 9, 'la cuenta de la etapa sigue');
+  assert.strictEqual(S().shun(g), 0, 'nadie te conoce en la escuela nueva');
+  e.bullied = 11;
+  assert.strictEqual(S().shun(g), 0, 'con 2 veces en el curso nuevo todavía no');
+  e.bullied = 13;
+  assert.strictEqual(S().shun(g), 2, 'con 4 veces, otra vez');
+  // otra etapa empieza de cero
+  MV.sys.edu.start(g, 'secundaria');
+  g.p.edu.bullied = 3; g.p.edu.lastBully = g.p.age;
+  assert.strictEqual(S().shun(g), 1);
 });
 
 test('canRomance: nunca con un compañero de curso de 18 o más', () => {

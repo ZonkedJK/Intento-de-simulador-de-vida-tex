@@ -32,7 +32,7 @@
       e.stage = stage; e.year = 0; e.major = o.major || null; e.type = o.type || null;
       e.payer = o.payer || 'publica'; e.adult = !!o.adult;
       e.perf = U.clamp(Math.round(g.p.stats.smarts * 0.6 + 20), 10, 90);
-      e.susp = 0; e.bullied = 0;
+      e.susp = 0; e.bullied = 0; e.bullied0 = 0;
       e.cost = o.cost || 0;
       if ((stage === 'primaria' || stage === 'secundaria') && !e.adult) MV.sys.school.restaff(g);
     },
