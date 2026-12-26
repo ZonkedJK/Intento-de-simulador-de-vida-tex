@@ -642,7 +642,8 @@ const SHOTS = process.argv[2] || null;
     await page.evaluate(() => { MV.UI.closeAll(); const g = MV.UI.g; g.p.edu.stage = null; g.p.edu.gpa = 72; g.p.edu.done = ['primaria', 'secundaria']; g.queue = []; MV.UI.save(); MV.UI.refreshGame(); MV.UI.showWork(); });
     await page.waitForSelector('#layer .layer-item:last-child .sheet-body');
     const gTxt = await sheetText();
-    if (!/Promedio de egreso/.test(gTxt) || !/7,5/.test(gTxt)) errors.push('Ocupación no muestra el promedio de egreso: ' + gTxt.slice(0, 200));
+    // gpa 72: 1 + 72 × 0,09 = 7,48, y la nota se trunca (no se redondea): 7,4
+    if (!/Promedio de egreso/.test(gTxt) || !/7,4 \/ 10/.test(gTxt)) errors.push('Ocupación no muestra el promedio de egreso: ' + gTxt.slice(0, 200));
     if (/Tu curso|Popularidad/.test(gTxt) || bad.test(gTxt)) errors.push('Ocupación muestra el curso sin estudios o texto roto');
     await page.evaluate(() => MV.UI.closeAll());
   }
