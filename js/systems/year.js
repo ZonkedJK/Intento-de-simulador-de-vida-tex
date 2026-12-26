@@ -9,12 +9,14 @@
     const p = g.p;
     g.year++;
     p.age++;
+    p.lastActs = p.yearActs || {}; // lo hecho en el año que termina, para los cierres anuales
     p.yearActs = {};
     g.log.push({ age: p.age, year: g.year, items: [] });
     MV.sys.world.yearly(g);
     MV.sys.people.yearly(g);
     MV.sys.health.yearly(g);
     if (!p.prison) MV.sys.edu.yearly(g);
+    else MV.sys.school._onlyMinors(g); // en el encierro el curso queda quieto, salvo quien cumple 18
     MV.sys.career.yearly(g);
     MV.sys.sports.yearly(g);
     MV.sys.realty.yearly(g);
