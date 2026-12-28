@@ -456,6 +456,20 @@ test('los textos concuerdan con la persona y con la mascota', () => {
   g.p.money = 2e7;
   assert.match(MV.sys.legacy.epitaph(g), /^Murió rica\./);
   const pet = MV.newPet(g, 'perro', { age: 3 }); pet.gender = 'f';
+test('la venta por la mascota no habla de deudas', () => {
+  const run = (debt) => {
+    const x = heirOf(28, 30);
+    x.g.p.money = 1000; x.g.p.loans = debt ? [{ id: 'l', name: 'Préstamo', left: 5000, pay: 100, start: 30, assetId: null }] : [];
+    x.g.p.assets = [houseAsset('h1', 500000)]; x.g.p.home = 'h1';
+    x.MV.addRel(x.g, x.MV.newPet(x.g, 'gato', { age: 2 }), 'mascota', 80);
+    x.g.p.flags.herenciaMascota = true;
+    return dieAndContinue(x).log.flatMap((y) => y.items.map((i) => i.t)).find((t) => /se vendi/.test(t));
+  };
+  assert.match(run(false), /mascota/);
+  assert.ok(!/deudas/.test(run(false)), run(false));
+  assert.match(run(true), /deudas/);
+});
+
   MV.addRel(g, pet, 'mascota', 80);
   g.queue = [];
   MV.sys.people.die(g, pet, 'vejez');

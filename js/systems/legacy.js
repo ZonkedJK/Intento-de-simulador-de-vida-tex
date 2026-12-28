@@ -378,9 +378,18 @@
       ng.log.push({ age: c.age, year: ng.year, items: [] });
       MV.log(ng, `Ahora eres ${MV.fullName(p)}, ${grand ? U.gw(p.gender, 'nieto', 'nieta') : U.gw(p.gender, 'hijo', 'hija')} de ${MV.fullName(old)}. Generación ${ng.generation} de la dinastía ${ng.dynasty.name}.`, '🌳');
       MV.log(ng, cash > 0 || houseTxt ? `Heredaste ${U.money(cash)}${houseTxt}.` : 'No heredaste nada. Ni el reloj del abuelo.', '📜');
-      if (est.sold.length) MV.log(ng, `Para saldar las deudas de la herencia se vendieron estos bienes: ${est.sold.map((a) => a.name).join(', ')}.`, '🏦');
+      if (est.sold.length) {
+        const debts = old.money < 0 || old.loans.some((l) => l.left > 0);
+        const why = est.pet && !debts ? 'El testamento dejaba casi todo a la mascota: para cumplirlo' : 'Para saldar las deudas de la herencia';
+        MV.log(ng, `${why} se vendieron estos bienes: ${est.sold.map((a) => a.name).join(', ')}.`, '🏦');
+      }
       if (est.pet) MV.log(ng, `El testamento le dejaba casi todo a la mascota: te tocó apenas el ${Math.round(PET_SHARE * 100)} %.`, '🐾');
-      if (guardian) MV.log(ng, `${MV.fullName(guardian)} es ahora tu ${U.gw(guardian.gender, 'tutor', 'tutora')}: te cuida y administra la herencia hasta que cumplas 18. El dinero está; las decisiones grandes pasan por ${U.gw(guardian.gender, 'él', 'ella')}.`, '🫂');
+      if (guardian) {
+        const care = cash > 0 || copies.length
+          ? `te cuida y administra la herencia hasta que cumplas 18. ${cash > 0 ? 'El dinero está; las' : 'Las'} decisiones grandes pasan por ${U.gw(guardian.gender, 'él', 'ella')}.`
+          : 'te cuida hasta que cumplas 18.';
+        MV.log(ng, `${MV.fullName(guardian)} es ahora tu ${U.gw(guardian.gender, 'tutor', 'tutora')}: ${care}`, '🫂');
+      }
       if (p.job) MV.log(ng, `Trabajas como ${MV.sys.career.title(p)}.`, '💼');
       if (talker) MV.log(ng, `${talker.first}, ${U.gw(talker.gender, 'el gato', 'la gata')} de tu ${grand ? U.gw(old.gender, 'abuelo', 'abuela') : U.gw(old.gender, 'padre', 'madre')}, se fue el día del funeral. Los vecinos juran que ${U.gw(talker.gender, 'lo', 'la')} oyeron despedirse.`, '🐈');
       MV.ach.unlock(ng, 'heredero');
