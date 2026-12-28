@@ -414,3 +414,22 @@ test('logros: no hay dos con el mismo nombre', () => {
   const names = MV.ACHIEVEMENTS.map((a) => a.name);
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
 });
+
+test('sin plata siempre queda el hospital público: gratis, con menos chance, y solo para adultos', () => {
+  const MV = load({ seed: 5 });
+  const g = MV.newGame({ seed: 5 });
+  const act = MV.ACTS.find((a) => a.id === 'medico');
+  g.p.age = 40; g.p.money = 0; g.queue = [];
+  g.p.conds = [{ id: 'cancer', since: 40 }];
+  const row = act.opts(g).find((o) => o.id === 'cancer|publico');
+  assert.ok(row && row.cost === 0 && /[Gg]ratis/.test(row.sub), JSON.stringify(row));
+  assert.equal(act.check(g, 'cancer|publico'), null);
+  g.p.money = -5000;
+  assert.equal(act.check(g, 'cancer|publico'), null, 'tampoco lo frena una deuda');
+  assert.ok(act.check(g, 'cancer|medico'), 'el médico privado sigue pidiendo plata');
+  const cures = (tier) => { let n = 0; for (let s = 0; s < 600; s++) { MV.rng.seed(s); g.p.conds = [{ id: 'gripe', since: 40 }]; g.p.money = 1e6; act.run(g, 'gripe|' + tier); if (!g.p.conds.length) n++; } return n; };
+  const pub = cures('publico'), med = cures('medico');
+  assert.ok(pub > 60 && pub < med, `público ${pub}, médico ${med}`);
+  g.p.age = 12; g.p.conds = [{ id: 'gripe', since: 12 }];
+  assert.ok(!act.opts(g).some((o) => /publico/.test(o.id)), 'a un menor le pagan el médico');
+});

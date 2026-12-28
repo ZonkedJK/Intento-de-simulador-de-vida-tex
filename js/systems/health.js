@@ -19,7 +19,7 @@
 
     remove(g, id) { g.p.conds = g.p.conds.filter((c) => c.id !== id); },
 
-    /** Intento de tratamiento. tier: medico | hospital | curandero | experimental */
+    /** Intento de tratamiento. tier: publico | medico | hospital | curandero | experimental */
     treat(g, id, tier) {
       const C = MV.CONDITIONS[id];
       if (!C || !health.has(g, id)) return 'No tienes esa condición.';
@@ -41,10 +41,13 @@
         MV.fx.stat(g, 'health', -U.int(10, 25));
         return `El tratamiento experimental tuvo "efectos secundarios no documentados". Pagaste ${U.money(cost)}.`;
       }
+      if (tier === 'publico') return U.pick(['Esperaste cinco horas y te dieron turno para dentro de ocho meses.', 'El hospital público te atendió con cariño y con lo que había. Esta vez no alcanzó.']);
       return `El tratamiento no funcionó esta vez${cost ? ` (${U.money(cost)})` : ''}.`;
     },
 
+    /** `publico` es gratis para que nadie se quede sin opciones; a los menores ya les pagan el médico. */
     TIERS: {
+      publico: { name: 'Hospital público', icon: '🏨', cost: 0, bonus: -0.25, okText: 'Esperaste cinco horas en una silla de plástico, pero te atendieron bien.' },
       curandero: { name: 'Curandero del barrio', icon: '🪬', cost: 0.1, bonus: -0.55, okText: 'Contra todo pronóstico, el curandero acertó.' },
       medico: { name: 'Médico de cabecera', icon: '🩺', cost: 1, bonus: 0, okText: 'El médico dio en el clavo.' },
       hospital: { name: 'Hospital privado', icon: '🏥', cost: 3, bonus: 0.15, okText: 'El hospital privado hizo magia (y una factura enorme).' },

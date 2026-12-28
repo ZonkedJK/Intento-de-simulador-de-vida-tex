@@ -26,7 +26,7 @@
   const canTravel = (p, r, n) => r.type !== 'amigo' || (n.age >= 16 && !(p.age >= 18 && n.age < 18));
 
   /** Sin plata, un adulto no puede pagarlo. A un menor se lo pagan en casa. */
-  const broke = (cost) => (g) => (g.p.age >= 18 && g.p.money < cost ? `No te alcanza: necesitas ${U.money(cost)}.` : null);
+  const broke = (cost) => (g) => (g.p.age >= 18 && cost > 0 && g.p.money < cost ? `No te alcanza: necesitas ${U.money(cost)}.` : null);
   const paid = (g) => (g.p.age < 18 ? MV.kin.say(g, ' Pagaron tus padres.', ' Pagó {q}.', ' No te cobraron nada.') : '');
   /** La travesura del pelo: a un hermano o hermana si tienes; si no, a tu gato o al del vecino. */
   const haircut = (g) => {
@@ -108,11 +108,11 @@
       const out = [];
       g.p.conds.forEach((c) => {
         const C = MV.CONDITIONS[c.id];
-        Object.keys(MV.sys.health.TIERS).forEach((t) => {
+        Object.keys(MV.sys.health.TIERS).filter((t) => t !== 'publico' || g.p.age >= 18).forEach((t) => {
           const T = MV.sys.health.TIERS[t];
           const ins = MV.sys.insurance.healthFactor(g) < 1;
           const cost = g.p.age < 18 ? 0 : Math.round(C.cost * T.cost * MV.sys.insurance.healthFactor(g));
-          out.push({ id: c.id + '|' + t, cost, icon: C.icon, label: `${C.name}: ${T.name}`, sub: g.p.age < 18 ? MV.kin.say(g, 'Pagan tus padres', 'Paga {q}', 'Sin costo para ti') : `${U.money(cost)}${ins ? ' (con seguro)' : ''}` });
+          out.push({ id: c.id + '|' + t, cost, icon: C.icon, label: `${C.name}: ${T.name}`, sub: g.p.age < 18 ? MV.kin.say(g, 'Pagan tus padres', 'Paga {q}', 'Sin costo para ti') : t === 'publico' ? 'Gratis, con lista de espera' : `${U.money(cost)}${ins ? ' (con seguro)' : ''}` });
         });
       });
       return out;
