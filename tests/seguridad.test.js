@@ -91,7 +91,7 @@ test('cumplir 18 con pareja o amante de 16 termina en amistad, sin drama', () =>
     assert.equal(x.r.type, 'amigo', where);
     assert.ok(x.r.rel >= 70, where + ': la relación numérica se conserva');
     assert.ok(!g.p.flags.convive && !g.p.flags.buscandoBebe, where);
-    assert.match(logText(g), new RegExp(`Tú y ${x.n.first} decidieron ser amigos`), where);
+    assert.match(logText(g), new RegExp(`Tú y ${x.n.first} decidieron ser amig[oa]s`), where);
     assert.equal(MV.sys.memory.stalker(g), null, where);
     assert.ok(!(x.r.mem || []).some((m) => m.v < 0), where);
     g.queue = [];
@@ -126,7 +126,7 @@ test('al cargar una partida vieja, la pareja que no cierra queda en amistad', ()
   MV.saveSlot(0, g);
   const h = MV.loadSlot(0);
   assert.equal(MV.relOf(h, x.n.id).type, 'amigo');
-  assert.match(logText(h), /decidieron ser amigos/);
+  assert.match(logText(h), /decidieron ser amig[oa]s/);
   assert.deepEqual(MV.relOf(h, k.n.id).mem, [], 'el recuerdo de un golpe a un menor se borra');
   MV.saveGame(g);
   assert.equal(MV.relOf(MV.loadGame(), x.n.id).type, 'amigo');
@@ -543,7 +543,7 @@ test('el dopaje es cosa de adultos', () => {
   MV.sys.career.hire(g, MV.jobById('sport_futbol'));
   assert.equal(MV.EV.eligible(g, MV.EV.byId.dopaje), null);
   assert.equal(pushView(MV, g, 'dopaje'), null);
-  g.p.age = 18;
+  g.p.age = 18; g.evDone = {};
   assert.ok(MV.EV.eligible(g, MV.EV.byId.dopaje));
 });
 
@@ -594,4 +594,60 @@ test('lavar en el casino, desde los 18', () => {
   assert.equal(g.p.dirty, 50000);
   g.p.age = 18;
   assert.ok(MV.sys.dirty.actions(g).some((a) => a.id === 'lavar_casino'));
+});
+
+/* ——— Golpes, peleas y venganzas ——— */
+test('las venganzas no hablan de golpes', () => {
+  const { MV, g } = game(30, 35);
+  const x = person(MV, g, 30, 'amigo');
+  MV.sys.memory.remember(g, x.n.id, 'broma');
+  const v = pushView(MV, g, 'mem_venganza', { target: x.n.id, k: 'broma', a: 30, v: 'chismes' });
+  assert.ok(v.choices.some((c) => c.label === 'Pagarle con la misma moneda'), v.choices.map((c) => c.label).join());
+  const said = MV.MEMORY_KINDS.revancha.did(x.n);
+  assert.equal(said, 'le pagaste con la misma moneda');
+});
+
+test('el intento de pelea de un menor no queda como un golpe, y concuerda', () => {
+  for (const [gender, other, word] of [['f', 'f', 'las separaron'], ['f', 'm', 'los separaron'], ['m', 'm', 'los separaron']]) {
+    const { MV, g } = game(31, 15, gender);
+    const x = person(MV, g, 30, 'amigo', 70, { gender: other });
+    const msg = acts(MV, g, x).find((a) => a.id === 'atacar').run(g);
+    assert.ok(msg.includes(word), msg);
+    assert.ok(!(x.r.mem || []).some((m) => m.k === 'golpe'));
+  }
+});
+
+test('dos chicas deciden ser amigas', () => {
+  const { MV, g } = game(32, 19, 'f');
+  person(MV, g, 17, 'pareja', 70, { gender: 'f' });
+  MV.sys.rels.closeMismatched(g);
+  assert.match(logText(g), /decidieron ser amigas\./);
+});
+
+test('perder contra el abusón o en el patio no quita salud', () => {
+  let lost = 0;
+  for (let s = 0; s < 60; s++) {
+    for (const what of ['accion', 'abuson', 'pelea_patio']) {
+      const { MV, g } = game(s, 10);
+      g.p.edu.stage = 'primaria'; g.p.edu.year = 4;
+      MV.sys.school.restaff(g);
+      g.p.stats.health = 60; g.p.skills.deporte = 0; g.p.stats.happy = 50; g.p.stress = 20;
+      MV.rng.seed(s);
+      let msg;
+      if (what === 'accion') {
+        g.p.flags.abuson = true;
+        const a = MV.sys.edu.actions(g).find((x) => x.id === 'abuson');
+        assert.notEqual(a.icon, '👊');
+        msg = a.run(g);
+      } else {
+        const d = MV.EV.byId[what];
+        g.p.edu.class.mates.forEach((m) => { if (m.role === 'abuson') m.role = 'comun'; });
+        pushView(MV, g, what);
+        msg = MV.EV.choose(g, d.choices.length === 4 ? 2 : d.choices.length - 1).msg;
+      }
+      assert.ok(g.p.stats.health >= 60, `${what}: ${msg}`);
+      if (/perdiste|se rió/i.test(msg)) lost++;
+    }
+  }
+  assert.ok(lost > 10, String(lost));
 });

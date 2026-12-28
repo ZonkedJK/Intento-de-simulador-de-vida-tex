@@ -31,6 +31,6 @@
     ruptura: { good: false, w: 2, did: (n) => `${lo(n)} dejaste` },
     divorcio: { good: false, w: 3, did: () => 'le pediste el divorcio' },
     humillacion: { good: false, w: 2, did: (n) => `${lo(n)} dejaste en ridículo delante de todos` },
-    revancha: { good: false, w: 2, did: () => 'le devolviste el golpe' }
+    revancha: { good: false, w: 2, did: () => 'le pagaste con la misma moneda' }
   };
 })(window.MV = window.MV || {});

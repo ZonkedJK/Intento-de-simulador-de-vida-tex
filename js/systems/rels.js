@@ -5,6 +5,8 @@
   MV.sys = MV.sys || {};
 
   const ROMANTIC = ['pareja', 'conyuge', 'amante'];
+  /** Para el plural: ¿las dos personas son mujeres? */
+  const bothWomen = (p, n) => p.gender === 'f' && n.gender === 'f';
 
   const rels = {
     /** ¿La orientación del jugador encaja con el género de la otra persona? */
@@ -36,7 +38,7 @@
         if (p.flags.convive === r.id) delete p.flags.convive;
         delete r.prof;
         r.type = 'amigo';
-        MV.log(g, `Tú y ${n.first} decidieron ser amigos. Las edades ya no cerraban.`, '🤝');
+        MV.log(g, `Tú y ${n.first} decidieron ser ${bothWomen(p, n) ? 'amigas' : 'amigos'}. Las edades ya no cerraban.`, '🤝');
       }
     },
 
@@ -527,12 +529,12 @@
       if (p.age >= 8 && !school && !kid) A({ id: 'atacar', icon: '👊', label: 'Atacar', sub: 'Violencia: mala idea', limit: 1, confirm: `¿Atacar a ${n.first}?`,
         run: (g) => {
           r.rel = U.clamp(r.rel - U.int(25, 45), 0, 100); MV.fx.stat(g, 'karma', -8);
-          MV.sys.memory.remember(g, n.id, 'golpe');
+          if (adult) MV.sys.memory.remember(g, n.id, 'golpe'); // el intento de un menor no llega a golpe
           const win = U.chance(0.45 + p.skills.deporte / 200 + (p.stats.health - n.health) / 300);
           if (!adult) {
             MV.fx.stat(g, 'stress', 8); MV.fx.stat(g, 'happy', -5);
             if (r.rel < 15 && !MV.FAMILY.includes(t) && !ROMANTIC.includes(t)) r.type = 'enemigo';
-            return `Te le fuiste encima a ${n.first}, pero los separaron antes de que pasara nada. En casa hubo una charla larguísima.`;
+            return `Te le fuiste encima a ${n.first}, pero ${bothWomen(p, n) ? 'las' : 'los'} separaron antes de que pasara nada. En casa hubo una charla larguísima.`;
           }
           if (win) n.health = U.clamp(n.health - U.int(10, 30), 0, 100); else MV.fx.stat(g, 'health', -U.int(8, 20));
           if (adult && U.chance(0.3)) { MV.sys.crime.arrest(g, 'Agresión', 2); return `Atacaste a ${n.first} y alguien llamó a la policía.`; }

@@ -1171,9 +1171,11 @@ test('las olimpíadas se leen bien y pelea_patio no describe heridas', () => {
   const vw = withOld(win, 'pelea_patio'), k0 = win.p.karma;
   quiet(true, () => MV.EV.choose(win, vw.choices[2].i));
   assert.strictEqual(win.p.karma, k0 - 2);
-  const h0 = lose.p.stats.health, vl = withOld(lose, 'pelea_patio');
+  // perder ya no quita salud: sube el estrés
+  const h0 = lose.p.stats.health, s0 = lose.p.stress, vl = withOld(lose, 'pelea_patio');
   quiet(false, () => MV.EV.choose(lose, vl.choices[2].i));
-  assert.strictEqual(lose.p.stats.health, h0 - 5);
+  assert.strictEqual(lose.p.stats.health, h0);
+  assert.ok(lose.p.stress > s0);
 });
 
 // — Tarea 9: romance con un docente universitario —
@@ -1679,7 +1681,7 @@ test('el evento viejo del abusón no describe golpes y conserva sus efectos', ()
   for (const gender of ['m', 'f']) {
     everything(() => noBullyScene(87, 50, gender), 'abuson', withOld).forEach((t) => assert.ok(!FORBID.test(t), t));
   }
-  // la tercera opción: ganar da +8 de felicidad y -1 de karma; perder, -5 de salud, -6 de felicidad y la bandera
+  // la tercera opción: ganar da +8 de felicidad y -1 de karma; perder, estrés, -6 de felicidad y la bandera (sin salud)
   const win = noBullyScene(88, 50), lose = noBullyScene(88, 50);
   const vw = withOld(win, 'abuson'), h0 = win.p.stats.happy, k0 = win.p.karma;
   quiet(true, () => MV.EV.choose(win, vw.choices[2].i));
@@ -1688,7 +1690,7 @@ test('el evento viejo del abusón no describe golpes y conserva sus efectos', ()
   assert.ok(!win.p.flags.abuson);
   const vl = withOld(lose, 'abuson'), hl = lose.p.stats.health, hh = lose.p.stats.happy;
   quiet(false, () => MV.EV.choose(lose, vl.choices[2].i));
-  assert.strictEqual(lose.p.stats.health, hl - 5);
+  assert.strictEqual(lose.p.stats.health, hl);
   assert.strictEqual(lose.p.stats.happy, Math.max(0, hh - 6));
   assert.strictEqual(lose.p.flags.abuson, true);
 });

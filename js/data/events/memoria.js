@@ -281,7 +281,7 @@
           }
           return `${n.first} escuchó tu disculpa y no la creyó. ${revengeOf(ctx).hit(g, r, n)}`;
         } },
-      { t: 'Devolver el golpe',
+      { t: 'Pagarle con la misma moneda',
         eff: (g, ctx) => {
           const n = nobody(g, ctx), r = MV.relOf(g, ctx.target);
           const out = revengeOf(ctx).hit(g, r, n);

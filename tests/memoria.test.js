@@ -613,20 +613,20 @@ test('las tres respuestas', () => {
 
 test('devolver el golpe', () => {
   let s = vengeful(720); s.p.stats.happy = 50; s.r.rel = 60;
-  let res = pick(s.MV, s.g, venganza(s.MV, s.g, s.n, 'insulto', 'es un inútil', 'chismes'), /Devolver/)();
+  let res = pick(s.MV, s.g, venganza(s.MV, s.g, s.n, 'insulto', 'es un inútil', 'chismes'), /Pagarle/)();
   assert.strictEqual(s.r.type, 'enemigo'); assert.strictEqual(s.r.rel, 35);
   assert.strictEqual(s.p.stats.happy, 48); has(s.r, 'revancha', Math.sign(memOf(s.r, 'revancha').v));
   assert.ok(res.msg && !BAD_TEXT.test(res.msg), res.msg);
   for (const type of ['hermano', 'conyuge']) {
     s = vengeful(721); s.r.type = type; s.r.rel = 60;
-    pick(s.MV, s.g, venganza(s.MV, s.g, s.n, 'golpe', undefined, 'fiesta'), /Devolver/)();
+    pick(s.MV, s.g, venganza(s.MV, s.g, s.n, 'golpe', undefined, 'fiesta'), /Pagarle/)();
     assert.strictEqual(s.r.type, type); assert.strictEqual(s.r.rel, 35);
     assert.ok(memOf(s.r, 'revancha'), 'revancha ' + type);
   }
 });
 
 test('una venganza nunca quita dinero ni mata', () => {
-  for (const money of [-500, 0, 100000]) for (const id of REVENGES) for (const re of [/Disculparte/, /Devolver/, /Ignorarlo/]) {
+  for (const money of [-500, 0, 100000]) for (const id of REVENGES) for (const re of [/Disculparte/, /Pagarle/, /Ignorarlo/]) {
     for (let seed = 800; seed < 806; seed++) {
       const s = vengeful(seed); s.p.money = money; s.p.loans = [];
       const v = venganza(s.MV, s.g, s.n, 'golpe', undefined, id);

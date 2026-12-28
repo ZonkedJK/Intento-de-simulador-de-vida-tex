@@ -326,12 +326,12 @@
             return `Te hiciste amig${f.gender === 'f' ? 'a' : 'o'} de ${f.first}. ${U.pick(['Tienen el mismo humor raro.', 'Comparten la merienda.', 'Se conocieron odiando al mismo profesor.'])}`;
           } }
       ];
-      if (p.flags.abuson) list.push({ id: 'abuson', icon: '👊', label: 'Enfrentar al abusón', sub: 'Ya basta', limit: 1,
+      if (p.flags.abuson) list.push({ id: 'abuson', icon: '✋', label: 'Enfrentar al abusón', sub: 'Ya basta', limit: 1,
         run: (g) => {
           const ab = sc.active(p) ? sc.mate(g, 'abuson') : null;
           const name = ab ? ab.n.first : null;
           if (U.chance(0.35 + p.skills.deporte / 150 + p.stats.health / 400)) { delete p.flags.abuson; pop(10); MV.fx.stat(g, 'happy', 12); MV.fx.stat(g, 'karma', 2); return name ? `Le plantaste cara a ${name} y no supo qué contestar. Desde entonces te deja en paz.` : 'Le plantaste cara al abusón y no supo qué contestar. Desde entonces te deja en paz.'; }
-          MV.fx.stat(g, 'health', -U.int(4, 10)); MV.fx.stat(g, 'happy', -8); pop(-5);
+          MV.fx.stat(g, 'stress', U.int(4, 10)); MV.fx.stat(g, 'happy', -8); pop(-5);
           if (ab) { ab.r.rel = U.clamp(ab.r.rel - 5, 0, 100); return `Enfrentaste a ${name}... y perdiste. Te robó la merienda y la dignidad.`; }
           return 'Enfrentaste al abusón... y perdiste. Te robó la merienda y la dignidad.';
         } });
