@@ -21,17 +21,30 @@
   const insurance = {
     SUMS,
 
-    premium(g, kind, arg) {
+    /** Prima a una edad dada (la de hoy si no se dice). */
+    premium(g, kind, arg, age) {
       const p = g.p;
+      if (age == null) age = p.age;
       if (kind === 'vida') {
         const sum = arg || ins(g).vida;
         // La suma por el riesgo de morir este año, con margen; la mala salud pesa igual que en la muerte.
         const h = p.stats.health;
-        return Math.round(sum * MV.deathRate(p.age) * LIFE_MARGIN * (h < 50 ? 1 + (50 - h) / 25 : 1));
+        return Math.round(sum * MV.deathRate(age) * LIFE_MARGIN * (h < 50 ? 1 + (50 - h) / 25 : 1));
       }
-      if (kind === 'salud') return Math.round(1500 + p.age * 40);
+      if (kind === 'salud') return Math.round(1500 + age * 40);
       if (kind === 'hogar') { const a = assetOf(g, arg); return a ? Math.round(a.value * 0.003) : 0; }
       return 0;
+    },
+
+    /** La prima que se cobra al cierre de este año (con los años que vas a cumplir): es la que se muestra. */
+    quote(g, kind, arg) { return insurance.premium(g, kind, arg, g.p.age + 1); },
+
+    /** Lo que costará cada póliza en este cierre; se anota antes de cumplir años. */
+    due(g) {
+      const I = ins(g);
+      const hogar = {};
+      Object.keys(I.hogar).forEach((id) => { hogar[id] = insurance.quote(g, 'hogar', id); });
+      return { vida: I.vida ? insurance.quote(g, 'vida') : 0, salud: insurance.quote(g, 'salud'), hogar };
     },
 
     /** Por qué no te venden (o no te suben) un seguro de vida; null si puedes. */
@@ -60,19 +73,19 @@
         const why = arg > I.vida ? insurance.lifeBlock(g) : null;
         if (why) return why;
         I.vida = arg;
-        return `Contrataste un seguro de vida por ${U.money(arg)} para tus herederos. Prima: ${U.money(insurance.premium(g, 'vida'))} al año.`;
+        return `Contrataste un seguro de vida por ${U.money(arg)} para tus herederos. Prima: ${U.money(insurance.quote(g, 'vida'))} al año.`;
       }
       if (kind === 'salud') {
         if (I.salud) return 'Ya tienes seguro de salud.';
         I.salud = true;
-        return `Contrataste un seguro de salud: pagarás solo el 20 % de los tratamientos. Prima: ${U.money(insurance.premium(g, 'salud'))} al año.`;
+        return `Contrataste un seguro de salud: pagarás solo el 20 % de los tratamientos. Prima: ${U.money(insurance.quote(g, 'salud'))} al año.`;
       }
       if (kind === 'hogar') {
         const a = assetOf(g, arg);
         if (!a) return 'Esa propiedad no es tuya.';
         if (I.hogar[a.id]) return `${a.name} ya está asegurada.`;
         I.hogar[a.id] = true;
-        return `Contrataste un seguro de hogar para ${a.name}. Prima: ${U.money(insurance.premium(g, 'hogar', a.id))} al año.`;
+        return `Contrataste un seguro de hogar para ${a.name}. Prima: ${U.money(insurance.quote(g, 'hogar', a.id))} al año.`;
       }
       return 'Ese seguro no existe.';
     },
@@ -91,12 +104,13 @@
     forget(g, assetId) { delete ins(g).hogar[assetId]; },
 
     /** Cobra cada póliza; la que no se puede pagar se cancela. */
-    yearly(g) {
+    yearly(g, due) {
       const p = g.p, I = ins(g);
       Object.keys(I.hogar).forEach((id) => { if (!assetOf(g, id)) delete I.hogar[id]; });
       let paid = 0;
       const charge = (kind, arg, label) => {
-        const cost = insurance.premium(g, kind, arg);
+        const set = due && (kind === 'hogar' ? due.hogar[arg] : due[kind]);
+        const cost = set || insurance.premium(g, kind, arg);
         if (p.money < cost) {
           insurance.cancel(g, kind, arg);
           MV.log(g, `Se canceló tu seguro de ${label} por falta de pago.`, '📄', 'bad');

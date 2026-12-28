@@ -326,20 +326,20 @@
     const il = h('div', { class: 'list', id: 'insurance' });
     const noLife = INS.lifeBlock(g);
     il.append(UI.row('💀', ins.vida ? `Seguro de vida: ${U.money(ins.vida)}` : 'Seguro de vida',
-      ins.vida ? `${U.money(INS.premium(g, 'vida'))} al año · lo cobran tus herederos` : noLife || 'Una suma para tus herederos cuando mueras', '›', () => UI.sheet({
+      ins.vida ? `${U.money(INS.quote(g, 'vida'))} al año · lo cobran tus herederos` : noLife || 'Una suma para tus herederos cuando mueras', '›', () => UI.sheet({
         title: 'Seguro de vida', icon: '💀',
         render: (b2) => {
           b2.append(note('La suma se reparte entre tus herederos, además de la herencia. La prima sigue tu riesgo: sube mucho con la edad y con mala salud.'));
           const l2 = h('div', { class: 'list' });
           const why = INS.lifeBlock(g);
           if (why) b2.append(note(why));
-          INS.SUMS.forEach((s) => { const off = ins.vida === s || (!!why && s > ins.vida); l2.append(UI.row('💀', `Asegurar ${U.money(s)}`, `${U.money(INS.premium(g, 'vida', s))} al año`, ins.vida === s ? '✓' : null,
+          INS.SUMS.forEach((s) => { const off = ins.vida === s || (!!why && s > ins.vida); l2.append(UI.row('💀', `Asegurar ${U.money(s)}`, `${U.money(INS.quote(g, 'vida', s))} al año`, ins.vida === s ? '✓' : null,
             () => { UI.popSheet(); UI.runSystem('💀', () => INS.buy(g, 'vida', s)); }, off)); });
           if (ins.vida) l2.append(UI.row('✖️', 'Cancelar el seguro de vida', 'Dejas de pagar la prima', null, () => { UI.popSheet(); UI.runSystem('💀', () => INS.cancel(g, 'vida')); }));
           b2.append(l2);
         }
       })));
-    il.append(UI.row('🏥', ins.salud ? 'Seguro de salud (activo)' : 'Seguro de salud', `${U.money(INS.premium(g, 'salud'))} al año · pagas el 20 % de los tratamientos`, ins.salud ? 'Cancelar' : 'Contratar',
+    il.append(UI.row('🏥', ins.salud ? 'Seguro de salud (activo)' : 'Seguro de salud', `${U.money(INS.quote(g, 'salud'))} al año · pagas el 20 % de los tratamientos`, ins.salud ? 'Cancelar' : 'Contratar',
       () => UI.runSystem('🏥', () => (ins.salud ? INS.cancel(g, 'salud') : INS.buy(g, 'salud')))));
     body.append(il, note('El seguro de hogar se contrata desde la ficha de cada propiedad.'));
     // Dinero sucio
@@ -512,7 +512,7 @@
     if (a.type !== 'terreno') {
       body.append(h('h3', { class: 'section-title' }, 'Seguro de hogar'));
       const sl = h('div', { class: 'list' });
-      const on = INS.covered(g, 'hogar', a.id), prem = INS.premium(g, 'hogar', a.id);
+      const on = INS.covered(g, 'hogar', a.id), prem = INS.quote(g, 'hogar', a.id);
       sl.append(on ? UI.row('🛡️', 'Asegurada', `${U.money(prem)} al año · cubre robos, desastres y destrozos de inquilinos`, 'Cancelar', () => UI.runSystem('🛡️', () => INS.cancel(g, 'hogar', a.id)))
         : UI.row('🛡️', 'Asegurar', `${U.money(prem)} al año (0,3 % del valor) · cubre robos, desastres y destrozos de inquilinos`, null, () => UI.runSystem('🛡️', () => INS.buy(g, 'hogar', a.id))));
       body.append(sl);

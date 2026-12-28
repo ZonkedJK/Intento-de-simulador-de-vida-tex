@@ -7,6 +7,7 @@
   MV.ageUp = function (g) {
     if (!g || g.over || g.queue.length) return false;
     const p = g.p;
+    const premiums = MV.sys.insurance.due(g); // lo que se veía antes de cumplir años es lo que se cobra
     g.year++;
     p.age++;
     p.lastActs = p.yearActs || {}; // lo hecho en el año que termina, para los cierres anuales
@@ -22,7 +23,7 @@
     MV.sys.sports.yearly(g);
     MV.sys.realty.yearly(g);
     MV.sys.money.yearly(g);
-    MV.sys.insurance.yearly(g);
+    MV.sys.insurance.yearly(g, premiums);
     MV.sys.retirement.yearly(g);
     MV.sys.cars.yearly(g);
     MV.sys.company.yearly(g);

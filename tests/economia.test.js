@@ -569,3 +569,20 @@ test('el banco vende también lo que vale menos que su hipoteca: lo que falta qu
   const log = logText(h);
   assert.ok(log.indexOf('La otra') >= 0 && log.indexOf('La otra') < log.indexOf('Tu casa'), log);
 });
+
+// ——— Ronda 1: el seguro que se muestra es el que se cobra ———
+test('la prima que ves antes de cerrar el año es la que se cobra, aunque cumplas años de otra franja', () => {
+  const Ins = MV.sys.insurance;
+  [30, 39, 54, 64, 69, 74, 79, 89].forEach((age, i) => {
+    const g = adult(340 + i, 1e8, age);
+    g.p.stats.health = 90; g.p.job = null; g.p.housing = 'alquiler';
+    const house = own(g, 'casa', 300000);
+    g.p.insurance = { vida: 2e6, salud: true, hogar: { [house.id]: true } };
+    const shown = Ins.quote(g, 'vida') + Ins.quote(g, 'salud') + Ins.quote(g, 'hogar', house.id);
+    MV.ageUp(g);
+    assert.match(logText(g), new RegExp(`Pagaste ${U.money(shown).replace(/[$.]/g, '\\$&')} en seguros`), `a los ${age}`);
+  });
+  const g = adult(349, 1e8, 64);
+  assert.equal(Ins.quote(g, 'vida', 1e6), Math.round(1e6 * MV.deathRate(65) * 1.25));
+  assert.match(Ins.buy(g, 'vida', 500000), new RegExp(`Prima: \\${U.money(Ins.quote(g, 'vida', 500000))}`));
+});
