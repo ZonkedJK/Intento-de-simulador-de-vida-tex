@@ -1,0 +1,423 @@
+/* Economía: límites, topes y valor esperado de los caminos para ganar dinero. */
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { load } = require('./load');
+
+const MV = load({ seed: 1 });
+const U = MV.U;
+const Money = MV.sys.money;
+
+function adult(seed, money, age) {
+  MV.rng.seed(seed);
+  const g = MV.newGame({ seed }); g.p.age = age == null ? 30 : age; g.p.money = money == null ? 1e6 : money;
+  g.queue = []; g.p.housing = 'alquiler'; g.p.rent = MV.RENTALS[1]; g.p.yearActs = {};
+  return g;
+}
+function own(g, type, value, extra) {
+  const a = Object.assign({ id: U.uid('a'), type, kind: type, icon: '🏠', name: 'Prueba ' + type, value, cond: 100, bought: g.p.age, price: value }, extra || {});
+  g.p.assets.push(a);
+  return a;
+}
+const act = (id) => MV.ACTS.find((a) => a.id === id);
+const skill = (g, o) => { Object.assign(g.p.skills, o.skills || {}); if (o.smarts != null) g.p.stats.smarts = o.smarts; };
+const sorted = (v) => v.slice().sort((a, b) => a - b);
+const quantile = (v, f) => v[Math.min(v.length - 1, Math.floor(f * v.length))];
+const logText = (g) => g.log.map((y) => y.items.map((i) => i.t).join('\n')).join('\n');
+
+// ——— 1. Carreras ———
+function racer(seed, model) {
+  const g = adult(seed, 1e8);
+  g.p.licenses = { auto: true }; g.p.license = true;
+  Money.buyCar(g, model || MV.CAR_CATALOG[0].id, 'rojo');
+  g.p.money = 1e6;
+  return { g, a: g.p.assets[g.p.assets.length - 1] };
+}
+
+test('tres carreras por año entre circuito y picadas, y cada una desgasta el auto', () => {
+  const { g, a } = racer(2);
+  assert.equal(MV.sys.cars.racesLeft(g.p), 3);
+  ['circuito', 'calle', 'circuito'].forEach((kind, i) => {
+    const cond = a.cond;
+    MV.sys.cars.race(g, a.id, kind, 0);
+    assert.ok(a.cond < cond, 'desgaste');
+    assert.equal(MV.sys.cars.racesLeft(g.p), 2 - i);
+  });
+  const money = g.p.money, cond = a.cond;
+  assert.match(MV.sys.cars.race(g, a.id, 'circuito'), /3 carreras este año/);
+  assert.equal(g.p.money, money); assert.equal(a.cond, cond);
+  g.p.prison = null; g.queue = [];
+  MV.ageUp(g);
+  assert.equal(MV.sys.cars.racesLeft(g.p), 3, 'el año siguiente vuelven');
+});
+
+test('el mejor auto rinde bien, pero no más de $60.000 al año de media', () => {
+  const best = MV.CAR_CATALOG.reduce((m, x) => (x.speed > m.speed ? x : m));
+  let total = 0;
+  const N = 600;
+  for (let i = 0; i < N; i++) {
+    const { g, a } = racer(100 + i, best.id);
+    a.tune = {}; Object.keys(MV.CAR_TUNES).forEach((k) => { a.tune[k] = true; });
+    g.p.money = 1e6;
+    for (let r = 0; r < 3; r++) { a.cond = 100; g.p.prison = null; MV.sys.cars.race(g, a.id, 'calle', 1e9); }
+    total += g.p.money - 1e6;
+  }
+  assert.ok(total / N > 15000 && total / N < 60000, `media ${Math.round(total / N)}`);
+  assert.equal(MV.sys.cars.MAX_BET, 25000);
+});
+
+// ——— 2. Lotería ———
+test('la lotería devuelve cerca de la mitad y el premio mayor va de 1 a 8 millones', () => {
+  const g = adult(3, 1e9);
+  const N = 60000;
+  let big = 0, small = 0;
+  for (let i = 0; i < N; i++) {
+    const before = g.p.money;
+    act('loteria').run(g, 100);
+    const got = g.p.money - before + 1000;
+    if (got >= 1e6) { big++; assert.ok(got >= 1e6 && got <= 8e6, `premio ${got}`); } else small += got;
+  }
+  // n / 1e6 = 1 en 10.000 jugadas de 100 boletos.
+  assert.ok(big >= 1 && big <= 20, `premios mayores ${big}`);
+  assert.ok(small / N > 35 && small / N < 65, `premios menores por jugada ${small / N}`);
+  const expected = 100 / 1e6 * 4.5e6 + small / N;
+  assert.ok(expected > 420 && expected < 580, `vuelve ${expected} de 1.000`);
+  assert.ok(MV.global().ach.loteria, 'el logro sigue siendo posible');
+});
+
+// ——— 3. Cripto ———
+test('cripto: a 40 años la mediana queda cerca de lo invertido', () => {
+  const [lo, hi] = MV.INVEST.cripto.ret;
+  assert.deepEqual([lo, hi], [-0.75, 1.0]);
+  MV.rng.seed(4);
+  const res = [];
+  for (let i = 0; i < 3000; i++) { let v = 1; for (let y = 0; y < 40; y++) v *= 1 + U.float(lo, hi); res.push(v); }
+  const med = quantile(sorted(res), 0.5);
+  assert.ok(med > 0.25 && med < 2.5, `mediana ${med}`);
+});
+
+// ——— 4 y 5. Empresas ———
+/** 20 años de gestión: se repone la caja, se contrata lo mejor y se hace lo propio de cada tipo. */
+function firm20(type, seed, money) {
+  const g = adult(seed, money, 25);
+  const p = g.p; p.housing = 'propia';
+  Object.keys(p.skills).forEach((k) => { p.skills[k] = U.int(20, 70); });
+  const C = MV.sys.company;
+  C.found(g, type, 'X');
+  const id = p.companies[0].id;
+  let users = 0;
+  for (let y = 0; y < 20; y++) {
+    g.queue = [];
+    const c = C.get(g, id);
+    if (!c) break;
+    const top = (t) => { if (c.cash < t && p.money > 0) C.inject(g, id, Math.min(p.money, t - c.cash)); };
+    const team = () => MV.COMPANY_TYPES[type].roles.forEach((r) => {
+      if (c.staff.some((e) => e.role === r)) return;
+      const L = C.candidates(g, id, r);
+      C.hire(g, id, r, L.indexOf(L.reduce((m, x) => (x.level > m.level ? x : m))));
+    });
+    if (type === 'representacion') {
+      top(40000);
+      MV.sys.agency.talents(g, id);
+      for (let i = 0; i < 3; i++) MV.sys.agency.signClient(g, id, 0, 0.15);
+    } else {
+      top(800000); team(); C.setMarketing(g, id, 'alto');
+      if (type === 'estudio' && !c.project) MV.sys.studio.startGame(g, id, 'J', 'plataformas', c.cash >= 3000000 ? 'aaa' : c.cash >= 300000 ? 'mediano' : 'chico');
+    }
+    if (c.cash > 5000000) C.withdraw(g, id, c.cash - 5000000);
+    p.age++; g.year++; g.log.push({ age: p.age, year: g.year, items: [] });
+    MV.sys.world.yearly(g); C.yearly(g);
+    if (c.users > users) users = c.users;
+  }
+  const c = C.get(g, id);
+  return { profit: p.money - money + (c ? c.value : 0), alive: !!c, users };
+}
+function runs(type, money, n) {
+  const all = [];
+  for (let s = 1; s <= n; s++) all.push(firm20(type, s, money));
+  const v = sorted(all.map((r) => r.profit));
+  return { all, med: quantile(v, 0.5), lose: v.filter((x) => x < 0).length / n };
+}
+
+test('red social: techo de 50 millones, gana en grande pero puede perder', () => {
+  const r = runs('social', 6e6, 300);
+  assert.ok(r.med > 20e6 && r.med < 300e6, `mediana ${r.med}`);
+  assert.ok(r.lose >= 0.1 && r.lose < 0.5, `pierde ${r.lose}`);
+  assert.ok(r.all.every((x) => x.users <= 5e7));
+  const small = runs('social', 1e6, 200);
+  assert.ok(small.all.filter((x) => x.alive).length > 20, 'con $1M no quiebra siempre');
+  const logro = MV.ACHIEVEMENTS.find((a) => a.id === 'red_social');
+  assert.match(logro.desc, /20 millones/);
+});
+
+test('agencia de representación: firmar y atender cuesta, y a 20 años deja de 1 a 4 millones', () => {
+  const g = adult(5, 1e7);
+  MV.sys.company.found(g, 'representacion', 'R');
+  const c = g.p.companies[0];
+  c.cash = 0;
+  let list = MV.sys.agency.talents(g, c.id);
+  assert.match(MV.sys.agency.signClient(g, c.id, 0, 0.1), /La caja no alcanza/);
+  assert.equal(c.clients.length, 0); assert.equal(list.length, 3);
+  c.cash = 1e7; c.rep = 100;
+  const level = list[0].level;
+  const msg = MV.sys.agency.signClient(g, c.id, 0, 0.1);
+  assert.match(msg, /Firmar costó/);
+  assert.equal(c.cash, 1e7 - MV.sys.agency.signFee(level));
+  assert.equal(MV.sys.company.hooks.representacion.costs(g, c), MV.sys.agency.clientCost(level));
+  const r = runs('representacion', 1e6, 600);
+  assert.ok(r.med > 0.7e6 && r.med < 4.5e6, `mediana ${r.med}`);
+  assert.ok(r.lose >= 0.1 && r.lose < 0.4, `pierde ${r.lose}`);
+});
+
+test('estudio de videojuegos: a 20 años deja de 5 a 25 millones y puede perder', () => {
+  assert.equal(MV.STUDIO_SIZES.aaa.base, 3300000);
+  const r = runs('estudio', 1e6, 500);
+  assert.ok(r.med > 5e6 && r.med < 32e6, `mediana ${r.med}`);
+  assert.ok(r.lose >= 0.08 && r.lose < 0.3, `pierde ${r.lose}`);
+});
+
+// ——— 6. Seguro de vida ———
+test('seguro de vida: la prima sigue el riesgo y nunca conviene', () => {
+  const Ins = MV.sys.insurance;
+  const g = adult(6, 1e8);
+  g.p.stats.health = 90;
+  [30, 50, 70, 80].forEach((age) => {
+    g.p.age = age;
+    assert.equal(Ins.premium(g, 'vida', 2e6), Math.round(2e6 * MV.deathRate(age) * 1.25));
+  });
+  g.p.age = 71;
+  assert.match(Ins.buy(g, 'vida', 500000), /después de los 70/);
+  g.p.age = 40; g.p.stats.health = 39;
+  assert.match(Ins.buy(g, 'vida', 500000), /salud por debajo de 40/);
+  assert.equal(Ins.covered(g, 'vida'), false);
+  // Una póliza que ya existe sigue, se puede bajar y no se puede subir.
+  g.p.stats.health = 90; Ins.buy(g, 'vida', 500000);
+  g.p.age = 80;
+  assert.match(Ins.buy(g, 'vida', 2000000), /70/);
+  assert.equal(g.p.insurance.vida, 500000);
+  assert.match(Ins.buy(g, 'vida', 100000), /Contrataste/);
+  const m = g.p.money;
+  Ins.yearly(g);
+  assert.equal(g.p.money, m - Ins.premium(g, 'vida'));
+});
+
+// ——— 7. Préstamos ———
+test('préstamos e hipotecas: se devuelve 1,25 en el plazo que dice el botón', () => {
+  const g = adult(7, 1000);
+  g.p.job = { id: 'cajero', level: 0, salary: 30000, perf: 50, years: 1, start: 20, type: 'full' };
+  const a = act('prestamo');
+  assert.equal(a.opts(g)[2].sub, 'Recibes $100.000, devuelves $125.000 en 5 años');
+  a.run(g, 100000);
+  const l = g.p.loans[0];
+  assert.deepEqual([l.left, l.pay, g.p.money], [125000, 25000, 101000]);
+  g.p.money = 1e6;
+  for (let y = 0; y < 5; y++) { g.p.age++; Money.yearly(g); if (y < 4) assert.ok(g.p.loans.length, `quedan cuotas el año ${y + 1}`); }
+  assert.equal(g.p.loans.length, 0);
+  const odd = Money.addLoan(g, 'x', 999, 7);
+  assert.ok(odd.pay * 7 >= odd.left && odd.left === 1249, 'sin años de más por el redondeo');
+});
+
+test('una hipoteca no deja ganar plata al venderla enseguida ni deja el efectivo en negativo', () => {
+  const g = adult(8, 20000);
+  g.p.job = { id: 'cajero', level: 0, salary: 30000, perf: 50, years: 1, start: 20, type: 'full' };
+  Money.buy(g, { type: 'casa', kind: 'Casa', icon: '🏠', name: 'Casa chica', value: 100000, cond: 100 }, true);
+  const a = g.p.assets[0];
+  assert.equal(g.p.loans[0].left, 100000);
+  const msg = Money.sellFor(g, a.id, 90000);
+  assert.match(msg, /hipoteca pendiente/);
+  assert.equal(g.p.assets.length, 1); assert.equal(g.p.money, 0);
+});
+
+// ——— 8. Deuda ———
+test('con deuda grande el banco vende de a uno: inversiones, acciones, el bien más barato que alcance y la casa al final', () => {
+  const g = adult(9, -100000);
+  g.p.inv.plazo = 10000;
+  MV.sys.market.ensure(g);
+  g.p.portfolio = { BSUR: { shares: 100, cost: 4000 } };
+  own(g, 'lujo', 500000, { name: 'Yate caro', kind: 'Yate' });
+  own(g, 'lujo', 20000, { name: 'Reloj' });
+  own(g, 'lujo', 120000, { name: 'Cuadro' });
+  const casa = own(g, 'casa', 200000, { name: 'Tu casa' });
+  g.p.housing = 'propia'; g.p.home = casa.id;
+  Money.collect(g);
+  const log = logText(g);
+  assert.equal(g.p.inv.plazo, 0); assert.ok(!g.p.portfolio.BSUR);
+  assert.ok(g.p.money >= -20000);
+  // Faltaban unos $66.000: alcanza con el cuadro (85 % de 120.000).
+  assert.deepEqual(g.p.assets.map((a) => a.name).sort(), ['Reloj', 'Tu casa', 'Yate caro']);
+  assert.match(log, /inversión en plazo fijo/); assert.match(log, /acciones de BSUR/); assert.match(log, /vendió Cuadro por \$102\.000/);
+});
+
+test('la casa donde vives se vende al final, al 85 % y cancelando la hipoteca', () => {
+  const g = adult(10, -300000);
+  const casa = own(g, 'casa', 1000000, { name: 'Tu casa' });
+  own(g, 'lujo', 50000, { name: 'Reloj' });
+  g.p.housing = 'propia'; g.p.home = casa.id;
+  g.p.loans.push({ id: 'l', name: 'Hipoteca', left: 200000, pay: 10000, start: 31, assetId: casa.id });
+  Money.collect(g);
+  assert.equal(g.p.assets.length, 0); assert.equal(g.p.loans.length, 0);
+  assert.equal(g.p.money, -300000 + 42500 + 850000 - 200000);
+  assert.equal(g.p.housing, 'alquiler');
+  assert.ok(logText(g).indexOf('Reloj') < logText(g).indexOf('Tu casa'));
+});
+
+test('el banco no toca a menores ni deudas chicas, y sin nada que vender no pasa nada', () => {
+  const kid = adult(11, -90000, 17); own(kid, 'lujo', 500000);
+  Money.collect(kid); assert.equal(kid.p.assets.length, 1);
+  const small = adult(11, -19000); own(small, 'lujo', 500000);
+  Money.collect(small); assert.equal(small.p.assets.length, 1);
+  const broke = adult(11, -90000);
+  Money.collect(broke); assert.equal(broke.p.money, -90000);
+  assert.equal(Money.debtInterest(adult(11, -1000000)), 80000, 'el 8 % corre sobre toda la deuda');
+  const y = adult(12, -100000);
+  own(y, 'lujo', 500000);
+  MV.ageUp(y);
+  assert.ok(y.p.money > -20000, 'al cerrar el año el banco cobra');
+});
+
+// ——— 9. Póker y demandas ———
+/** Ganancia media por jugada, en proporción a lo apostado o en pesos. */
+function ev(id, opt, smarts, carisma, n) {
+  const g = adult(13, 1e9);
+  skill(g, { smarts, skills: { carisma, crimen: 0 } });
+  const before = g.p.money;
+  for (let i = 0; i < n; i++) act(id).run(g, opt);
+  return (g.p.money - before) / n;
+}
+
+test('póker: pierde en promedio salvo con inteligencia y carisma muy altos, y ahí rinde poco', () => {
+  [[50, 40], [80, 40], [70, 70]].forEach(([s, c]) => assert.ok(ev('poker', 100, s, c, 20000) < -3, `${s}/${c}`));
+  const top = ev('poker', 100, 100, 100, 40000) / 100;
+  assert.ok(top > 0 && top < 0.09, `máximo ${top}`);
+});
+
+test('demandar: pierde en promedio con habilidades normales; con inteligencia 90+, apenas gana', () => {
+  ['cafe', 'vecino', 'aerolinea', 'horoscopo'].forEach((why) => {
+    assert.ok(ev('demandar', why, 50, 40, 20000) < -200, `${why} a 50`);
+    assert.ok(ev('demandar', why, 70, 40, 20000) < 0, `${why} a 70`);
+    const smart = ev('demandar', why, 95, 40, 40000);
+    assert.ok(smart > -100 && smart < 1500, `${why} a 95: ${smart}`);
+  });
+});
+
+// ——— 10. Pensión ———
+test('con empleo la pensión se suspende y al dejarlo vuelve; jubilarse otra vez nunca la baja', () => {
+  const g = adult(14, 1000, 66);
+  g.p.retired = true; g.p.pension = 87000;
+  MV.sys.career.hire(g, MV.jobById('cajero'), 0, 20000);
+  assert.match(logText(g), /pensión de \$87\.000 al año queda suspendida/);
+  assert.equal(Money.income(g), 20000);
+  Money.yearly(g);
+  assert.ok(!/pensión \$/.test(logText(g).split('Balance')[1] || ''), 'el balance no la suma');
+  MV.sys.career.leave(g, 'renuncia');
+  assert.equal(g.p.retired, true); assert.equal(Money.income(g), 87000);
+  assert.match(logText(g), /Vuelve tu pensión/);
+  MV.sys.career.hire(g, MV.jobById('cajero'), 0, 20000);
+  g.p.pensionFund = 0;
+  MV.sys.career.retire(g);
+  assert.equal(g.p.pension, 87000);
+});
+
+// ——— 11. Acciones en el piso ———
+test('una acción en el precio mínimo puede quebrar: las acciones valen 0 y el precio arranca de nuevo', () => {
+  const g = adult(15);
+  const M = MV.sys.market;
+  M.ensure(g);
+  let bust = 0;
+  for (let i = 0; i < 400; i++) {
+    g.market.prices.BNNA = 0.5; g.p.portfolio.BNNA = { shares: 10, cost: 5 };
+    if (M.bust(g, 'BNNA')) { bust++; assert.ok(!g.p.portfolio.BNNA); assert.equal(g.market.prices.BNNA, 3); } else assert.equal(g.p.portfolio.BNNA.shares, 10);
+  }
+  assert.ok(bust > 60 && bust < 140, `quiebras ${bust} de 400`);
+  assert.match(logText(g), /Bananín Coin \(BNNA\) quebró/);
+  g.market.prices.BNNA = 0.51;
+  assert.equal(M.bust(g, 'BNNA'), false);
+});
+
+// ——— 12. Negocio ———
+test('invertir más en el negocio: una vez por año', () => {
+  const g = adult(16, 50000);
+  g.p.business = { type: MV.BUSINESSES[0].id, name: 'Lo de Prueba', value: 30000, last: 0, since: 30, manager: false };
+  Money.investBusiness(g);
+  assert.match(Money.investBusiness(g), /este año/);
+  assert.equal(g.p.money, 40000); assert.equal(g.p.business.value, 39000);
+  g.p.yearActs = {};
+  Money.investBusiness(g);
+  assert.equal(g.p.money, 30000);
+});
+
+// ——— 13. Obra ———
+test('lo construido vale recién al cerrar el año; vender antes devuelve el terreno y la mitad de lo gastado', () => {
+  const R = MV.sys.realty;
+  const g = adult(17, 500000);
+  const t = own(g, 'terreno', 100000);
+  R.build(g, t.id, 'local');
+  assert.equal(t.type, 'terreno'); assert.equal(t.value, 100000);
+  assert.equal(Money.netWorth(g), 600000, 'lo gastado sigue en la obra');
+  assert.match(R.build(g, t.id, 'casa'), /en obra/);
+  assert.equal(Money.estimate(t), 100000 + 60000);
+  R.yearly(g);
+  assert.equal(t.type, 'local'); assert.equal(t.value, 250000); assert.ok(!t.building);
+  const u = own(g, 'terreno', 100000);
+  R.build(g, u.id, 'casa');
+  const before = g.p.money;
+  Money.sell(g, u.id);
+  assert.equal(g.p.money - before, 150000);
+});
+
+// ——— 14. Divorcio ———
+test('el divorcio reparte efectivo, inversiones y acciones, y nunca deja el efectivo en negativo', () => {
+  for (let s = 0; s < 30; s++) {
+    const g = adult(200 + s, 1000);
+    g.p.inv.indice = 60000;
+    MV.sys.market.ensure(g);
+    g.p.portfolio = { BSUR: { shares: 1000, cost: 40000 } };
+    const total = 1000 + 60000 + MV.sys.market.portfolioValue(g);
+    const n = MV.newNPC(g, { age: 30 });
+    MV.addRel(g, n, 'conyuge', 50);
+    const money = n.money;
+    const msg = MV.sys.rels.divorce(g, n);
+    const lost = n.money - money;
+    assert.ok(lost >= total * 0.19 && lost <= total * 0.51, `${lost} de ${total}`);
+    assert.ok(g.p.money >= 0);
+    const left = g.p.money + g.p.inv.indice + MV.sys.market.portfolioValue(g);
+    assert.ok(Math.abs(total - lost - left) < total * 0.02, 'solo se pierde el acuerdo (y la comisión)');
+    assert.match(msg, /inversiones/);
+  }
+});
+
+// ——— 15. Contrato deportivo ———
+test('negociar el contrato tiene un tope de dos veces la escala', () => {
+  const g = adult(18, 1000, 24);
+  const J = MV.jobById('sport_futbol');
+  MV.sys.career.hire(g, J, 1);
+  const cap = 2 * J.pay[1];
+  g.p.skills.carisma = 100; g.p.job.perf = 100; g.p.job.salary = cap - 100;
+  const renew = () => MV.sys.career.actions(g).find((a) => a.id === 'renovar');
+  let msg = '';
+  for (let i = 0; i < 50 && g.p.job.salary < cap; i++) { g.p.job.perf = 100; msg = renew().run(g); }
+  assert.equal(g.p.job.salary, cap);
+  assert.match(msg, /tope de tu categoría/);
+  assert.match(renew().sub, /tope de tu categoría/);
+  assert.match(renew().check(g), /tope/);
+  assert.ok(MV.doAction(g, renew()).blocked);
+});
+
+// ——— 16. Obras ———
+test('un solo éxito por año entre todas las obras, y los éxitos siguen pagando bien', () => {
+  const res = [];
+  for (let s = 1; s <= 200; s++) {
+    const g = adult(s, 0, 25);
+    Object.keys(g.p.skills).forEach((k) => { g.p.skills[k] = 90; });
+    g.p.stats.smarts = 90;
+    for (let y = 0; y < 10; y++) {
+      g.p.yearActs = {};
+      ['libro', 'cancion', 'cuadro', 'juego', 'app'].forEach((k) => MV.sys.works.create(g, k, '', ''));
+      assert.ok(g.p.works.filter((w) => w.hit && w.age === g.p.age).length <= 1);
+      g.p.age++; MV.sys.works.yearly(g);
+    }
+    res.push(g.p.money);
+  }
+  const med = quantile(sorted(res), 0.5);
+  assert.ok(med > 3e6 && med < 8e6, `mediana ${med}`);
+});
