@@ -157,15 +157,28 @@ test('si muere el tutor, el menor recibe otro y el diario lo cuenta', () => {
   x.MV.sys.legacy.yearly(ng);
   assert.equal(elders(x.MV, ng).length, 1, 'sin familia, se crea otro');
   assert.ok(elders(x.MV, ng)[0].n.age >= 18);
-  // Quien nunca tuvo tutor, o ya es adulto, no recibe uno.
-  const plain = game(25, 9);
-  alone(plain.g);
-  plain.MV.sys.legacy.yearly(plain.g);
-  assert.equal(elders(plain.MV, plain.g).length, 0);
+  // Ya de adulto no hace falta.
   ng.p.age = 18;
   x.MV.sys.people.die(ng, elders(x.MV, ng)[0].n, 'vejez');
   x.MV.sys.legacy.yearly(ng);
   assert.equal(elders(x.MV, ng).length, 0);
+});
+
+test('un jugador menor que pierde a su madre y a su padre también recibe un tutor, una sola vez', () => {
+  const { MV, g } = game(25, 9);
+  const abuela = person(MV, g, 68, 'abuelo', { gender: 'f' });
+  const folks = MV.rels(g, 'padre').map((x) => x.n);
+  assert.ok(folks.length >= 1);
+  folks.slice(1).forEach((n) => MV.sys.people.die(g, n, 'vejez'));
+  MV.sys.legacy.yearly(g);
+  assert.ok(!elders(MV, g)[0].n.tutor, 'con uno vivo no hace falta');
+  MV.sys.people.die(g, folks[0], 'vejez');
+  MV.sys.legacy.yearly(g); MV.sys.legacy.yearly(g);
+  const now = elders(MV, g);
+  assert.equal(now.length, 1);
+  assert.ok(now[0].n.tutor && now[0].n.age >= 18);
+  assert.ok(MV.rels(g, 'abuelo').every((x) => x.n.id !== now[0].n.id) || now[0].n.id !== abuela.n.id, 'no queda dos veces en la lista');
+  assert.equal((logText(g).match(/es ahora tu tutora?/g) || []).length, 1);
 });
 
 test('el cónyuge viudo es el primer candidato a tutor', () => {

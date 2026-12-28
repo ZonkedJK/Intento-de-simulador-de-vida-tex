@@ -237,10 +237,10 @@
       return n;
     },
 
-    /** Cada año: si murió quien te tenía a cargo y sigues siendo menor, otra persona toma el relevo. */
+    /** Cada año: un menor sin madre, padre ni tutor vivos queda a cargo de otra persona adulta. */
     guardianYearly(g) {
       const p = g.p;
-      if (p.age >= 18 || MV.rels(g, 'padre').length || !MV.rels(g, 'padre', true).some((x) => x.n.tutor)) return;
+      if (p.age >= 18 || MV.rels(g, 'padre').length) return;
       const n = legacy.appointGuardian(g, MV.rels(g, ['abuelo', 'hermano']).map((x) => x.n));
       MV.log(g, `${MV.fullName(n)} es ahora tu ${U.gw(n.gender, 'tutor', 'tutora')}: desde hoy te cuida hasta que cumplas 18.`, '🫂');
     },
