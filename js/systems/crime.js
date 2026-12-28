@@ -190,7 +190,7 @@
       MV.fx.skill(g, 'crimen', 6);
       if (method === 'sicario') { if (p.money < 30000) return 'Un sicario cobra $30.000. Te faltan fondos para la maldad.'; MV.fx.money(g, -30000); }
       if (U.chance(M + p.skills.crimen / 300)) {
-        MV.ach.unlock(g, 'asesino');
+        if (p.age >= 18) MV.ach.unlock(g, 'asesino');
         p.counters.asesinatos = (p.counters.asesinatos || 0) + 1;
         MV.sys.people.die(g, n, 'circunstancias "misteriosas"');
         MV.fx.stat(g, 'stress', 15);

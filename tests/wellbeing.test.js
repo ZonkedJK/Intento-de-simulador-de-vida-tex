@@ -113,3 +113,16 @@ test('el año aplica la rutina y las rachas de hobbies', () => {
   assert.equal(calls.hobby, years);
   assert.equal(g.p.hobbies.lectura.streak, 0, 'tres años sin practicar');
 });
+
+test('si no alcanza para la rutina, el diario lo dice una vez', () => {
+  const MV = load({ seed: 90 });
+  const g = adult(MV, 90);
+  MV.sys.wellbeing.setRoutine(g, 'exercise', 'intenso');
+  MV.sys.wellbeing.setRoutine(g, 'diet', 'estricta');
+  const lines = () => g.log.flatMap((y) => y.items.map((i) => i.t)).filter((t) => t === 'No pudiste pagar tu rutina este año.').length;
+  MV.sys.wellbeing.yearly(g);
+  assert.equal(lines(), 0);
+  g.p.money = 0;
+  MV.sys.wellbeing.yearly(g);
+  assert.equal(lines(), 1);
+});

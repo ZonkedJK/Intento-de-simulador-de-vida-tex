@@ -69,15 +69,17 @@
 
     routineYearly(g) {
       const p = g.p, r = p.routine || {};
+      let unpaid = false;
       ['exercise', 'diet'].forEach((part) => {
         const R = MV.ROUTINES[part][r[part]];
         if (!R) return;
         if (R.cost && p.age >= 18) {
-          if (p.money < R.cost) return;
+          if (p.money < R.cost) { unpaid = true; return; }
           MV.fx.money(g, -R.cost);
         }
         Object.keys(R.fx).forEach((k) => MV.fx.stat(g, k, R.fx[k]));
       });
+      if (unpaid) MV.log(g, 'No pudiste pagar tu rutina este año.', '🏋️', 'bad');
     },
 
     yearly(g) {

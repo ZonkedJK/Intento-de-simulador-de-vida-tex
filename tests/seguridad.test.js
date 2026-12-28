@@ -812,3 +812,18 @@ test('un jugador menor que comete un crimen grave nunca queda tan tranquilo', ()
     assert.ok(!/Nadie sospecha nada\.\.\. todavía\.$/.test(msg), msg);
   }
 });
+
+test('el logro "asesino" no se le da a un menor', () => {
+  for (const [age, got] of [[16, false], [17, false], [30, true]]) {
+    const { MV, g } = game(95, age);
+    let done = false;
+    for (let i = 0; i < 40 && !done; i++) {
+      const x = person(MV, g, 30, 'amigo');
+      g.p.prison = null;
+      MV.sys.crime.murder(g, x.n.id, 'veneno');
+      done = !x.n.alive;
+    }
+    assert.ok(done, 'no salió ningún intento');
+    assert.equal((g.achLife || []).includes('asesino'), got, 'a los ' + age);
+  }
+});

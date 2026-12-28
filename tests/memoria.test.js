@@ -1394,3 +1394,18 @@ test('F11: la orden de restricción siempre termina', () => {
   const a = t.MV.sys.rels.actions(t.g, t.r, t.n).find((x) => x.id === 'acoso_orden');
   assert.ok(/Termina siempre/.test(a.sub) && !/Casi/.test(a.sub), a.sub);
 });
+
+test('un adulto no puede pagarle con la misma moneda a un niño', () => {
+  const MV = load({ seed: 91 });
+  for (const [mine, theirs, can] of [[30, 9, false], [30, 17, false], [30, 30, true], [12, 12, true]]) {
+    const g = game(MV, 91, mine);
+    const n = MV.newNPC(g, { age: theirs, country: g.p.country });
+    MV.addRel(g, n, 'amigo', 20);
+    MV.sys.memory.remember(g, n.id, 'insulto', 'algo feo');
+    g.queue = [];
+    MV.EV.push(g, 'mem_venganza', { target: n.id, k: 'insulto', a: mine - 3, v: 'chismes' }, true);
+    const labels = MV.EV.view(g).choices.map((c) => c.label);
+    assert.equal(labels.some((l) => /misma moneda/.test(l)), can, `${mine} contra ${theirs}: ${labels}`);
+    assert.ok(labels.length >= 2);
+  }
+});

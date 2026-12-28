@@ -282,6 +282,7 @@
           return `${n.first} escuchó tu disculpa y no la creyó. ${revengeOf(ctx).hit(g, r, n)}`;
         } },
       { t: 'Pagarle con la misma moneda',
+        when: (g, ctx) => !(g.p.age >= 18 && (nobody(g, ctx) || {}).age < 18), // nada de revanchas de un adulto contra un niño
         eff: (g, ctx) => {
           const n = nobody(g, ctx), r = MV.relOf(g, ctx.target);
           const out = revengeOf(ctx).hit(g, r, n);
