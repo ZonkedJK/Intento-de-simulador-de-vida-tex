@@ -803,3 +803,12 @@ test('la nota de la cárcel en la interfaz cambia para un menor', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js/ui/sheets.js'), 'utf8');
   assert.match(src, /centro de menores/);
 });
+
+test('un jugador menor que comete un crimen grave nunca queda tan tranquilo', () => {
+  for (let s = 0; s < 60; s++) {
+    const { MV, g } = game(s, 16);
+    const x = person(MV, g, 30, 'enemigo', 5);
+    const msg = MV.sys.crime.murder(g, x.n.id, 'veneno');
+    assert.ok(!/Nadie sospecha nada\.\.\. todavía\.$/.test(msg), msg);
+  }
+});

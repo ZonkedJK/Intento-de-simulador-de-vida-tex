@@ -195,7 +195,7 @@
         MV.sys.people.die(g, n, 'circunstancias "misteriosas"');
         MV.fx.stat(g, 'stress', 15);
         if (U.chance(0.45 - p.skills.crimen / 400)) { crime.arrest(g, 'Homicidio', 5); return `Tu ${label} ${n.first} ya no está. Pero la policía encontró pruebas.`; }
-        return `Tu ${label} ${n.first} sufrió un "lamentable accidente". Nadie sospecha nada... todavía.`;
+        return `Tu ${label} ${n.first} sufrió un "lamentable accidente". Nadie sospecha nada... todavía.${p.age < 18 ? ' Pero no puedes dormir: ves su cara cada vez que cierras los ojos.' : ''}`;
       }
       if (U.chance(0.5)) { crime.arrest(g, 'Intento de homicidio', 4); return `El plan contra ${n.first} falló y te denunciaron.`; }
       const r = MV.relOf(g, n.id); if (r) { r.rel = 0; r.type = 'enemigo'; }
