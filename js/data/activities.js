@@ -334,7 +334,7 @@
     const C = MV.CRIMES[id];
     A({ id: 'crimen_' + id, cat: 'crimen', icon: C.icon, label: C.name, sub: `Gravedad ${'★'.repeat(C.sev)}`, minAge: C.age, limit: 2, confirm: C.sev >= 3 ? `¿Seguro? (${C.name})` : null, run: (g) => MV.sys.crime.commit(g, id) });
   });
-  A({ id: 'mafia', cat: 'crimen', icon: '🕴️', label: 'Buscar a la mafia', sub: 'Requiere Crimen 15+', minAge: 16, limit: 1, when: (g) => !g.p.job || g.p.job.id !== 'mafia',
+  A({ id: 'mafia', cat: 'crimen', icon: '🕴️', label: 'Buscar a la mafia', sub: (g) => (g.p.job ? MV.sys.career.leaving(g) : 'Requiere Crimen 15+'), minAge: 16, limit: 1, when: (g) => !g.p.job || g.p.job.id !== 'mafia',
     run: (g) => MV.sys.career.audition(g, 'mafia') });
 
   // ——— Trámites y vida ———
@@ -378,7 +378,8 @@
   /** Actividades visibles ahora para una categoría. */
   MV.actsFor = function (g, cat) {
     const p = g.p;
-    return ACTS.filter((a) => a.cat === cat && (a.minAge == null || p.age >= a.minAge) && (a.maxAge == null || p.age <= a.maxAge) && (!a.when || a.when(g)));
+    return ACTS.filter((a) => a.cat === cat && (a.minAge == null || p.age >= a.minAge) && (a.maxAge == null || p.age <= a.maxAge) && (!a.when || a.when(g)))
+      .map((a) => (typeof a.sub === 'function' ? Object.assign({}, a, { sub: a.sub(g) }) : a)); // subtítulos que dependen de la partida
   };
   MV.catsFor = function (g) {
     const p = g.p;
