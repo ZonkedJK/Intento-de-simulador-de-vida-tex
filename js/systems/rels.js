@@ -22,17 +22,20 @@
       return p.age >= 14 && n.age >= 14 && p.age < 18 && n.age < 18 && Math.abs(p.age - n.age) <= 2;
     },
 
+    /** Recuerdos de partidas viejas que ya no pueden existir: un golpe a un menor, o una infidelidad del jugador siendo menor. */
+    unfitMemory(p, n, k, a) { return (k === 'golpe' && n.age - (p.age - a) < 18) || (k === 'infidelidad' && a < 18); },
+
     /**
      * Cierra los romances que ya no respetan la regla de edad (uno cumplió 18 y el otro no, o un menor con amante):
      * quedan en amistad, sin ruptura. Corre cada año antes de los eventos y al cargar una partida. También borra
-     * los recuerdos de golpes a alguien que entonces era menor, de partidas viejas.
+     * los recuerdos que ya no pueden existir (`unfitMemory`), de partidas viejas.
      */
     closeMismatched(g) {
       const p = g.p;
       for (const r of p.rels || []) {
         const n = g.people[r.id];
         if (!n || !n.alive || n.species !== 'humano') continue;
-        if (Array.isArray(r.mem)) r.mem = r.mem.filter((m) => !(m.k === 'golpe' && n.age - (p.age - m.a) < 18));
+        if (Array.isArray(r.mem)) r.mem = r.mem.filter((m) => !rels.unfitMemory(p, n, m.k, m.a));
         if (!ROMANTIC.includes(r.type) || (rels.romanceOk(p, n) && !(p.age < 18 && r.type === 'amante'))) continue;
         if (r.type !== 'amante') delete p.flags.buscandoBebe;
         if (p.flags.convive === r.id) delete p.flags.convive;
@@ -308,13 +311,13 @@
     giftOptions(g, relId) { const n = g.people[relId]; return MV.GIFTS.filter((x) => x.price <= g.p.money && relId && rels.giftAllowed(g.p, n, x, MV.relOf(g, relId))); },
 
     /**
-     * El alcohol y los anillos solo se regalan entre adultos. Los regalos con aire romántico (`intimate`) no los hace
-     * un adulto a un menor que no es de la familia.
+     * El alcohol y los anillos solo se regalan entre adultos. Los regalos con aire romántico (`intimate`) no van entre
+     * un adulto y un menor que no son familia.
      */
     giftAllowed(p, n, gift, r) {
       if (!n) return false;
       if (gift.adults && (p.age < 18 || n.age < 18)) return false;
-      return !(gift.intimate && p.age >= 18 && n.age < 18 && !(r && MV.FAMILY.includes(r.type)));
+      return !(gift.intimate && (p.age >= 18) !== (n.age >= 18) && !(r && MV.FAMILY.includes(r.type)));
     },
 
     /** Hace un regalo y devuelve el texto del resultado. */

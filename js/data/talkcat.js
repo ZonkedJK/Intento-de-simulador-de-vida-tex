@@ -83,7 +83,7 @@
         (c) => `Sin novedades. Si quieres drama, mira mi plato: se le ve el fondo.`
       ],
       facts: {
-        carcel: (c) => (c.p.age < 18 ? `¡Al centro de menores! ¡Qué disgusto! Lloraré en tu almohada hasta que vuelvas. Vuelve pronto, que solo no sé actuar.`
+        carcel: (c) => (c.p.age < 18 ? `¡Al centro de menores! ¡Qué disgusto! Lloraré en tu almohada hasta que vuelvas. Vuelve pronto, que ${gn(c, 'solo', 'sola')} no sé actuar.`
           : `¡${gp(c, 'Preso', 'Presa')}! ¡En mi propia familia! ¿Tienes idea de lo que van a decir en el barrio? Voy a tener que cambiar de vereda.`),
         muerte: (c) => `${c.d.name} ya no está... No puedo hablar. Bueno, sí puedo, pero hoy no va a ser sobre mí. Ven aquí.`,
         boda: (c) => `¡Una boda!${c.d.name ? ` Y con ${c.d.name}.` : ''} Nadie me consultó, nadie me puso moño, pero lloré igual. De emoción, que conste.`,

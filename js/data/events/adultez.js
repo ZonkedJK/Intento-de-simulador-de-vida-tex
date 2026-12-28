@@ -137,7 +137,7 @@
     ] });
   ev({ id: 'hijo_dibujo', age: [20, 70], when: H.has('hijo', (n) => n.age >= 3 && n.age <= 9), target: H.rel('hijo', (n) => n.age >= 3 && n.age <= 9), icon: '🖍️', text: '{t} te dibujó como un monstruo con colmillos y cuchillos. Dice que es "un retrato de la familia".', auto: { happy: 2, rel: 3 } });
   ev({ id: 'hijo_escuela_problema', age: [22, 70], when: H.has('hijo', (n) => n.age >= 6 && n.age <= 17), target: H.rel('hijo', (n) => n.age >= 6 && n.age <= 17), icon: '🏫', scene: 'escuela', title: 'Llamado de la escuela',
-    text: (g) => `Te llaman de la escuela: {t} ${U.pick(['mordió a un compañero', 'vendía tareas en el recreo', 'le cortó el pelo a una compañera', 'organizó una huelga contra la sopa', 'hackeó el proyector'])}.`,
+    text: (g) => `Te llaman de la escuela: {t} ${U.pick(['escondió 14 mochilas en el techo', 'vendía tareas en el recreo', 'le cortó el pelo a una compañera', 'organizó una huelga contra la sopa', 'hackeó el proyector'])}.`,
     choices: [
       { t: 'Castigarl{to}', eff: { rel: -8, msg: 'Castigaste a {t} un mes sin consola. Te odia, pero aprenderá.' } },
       { t: 'Defenderl{to} ante la directora', eff: { rel: 10, karma: -1, msg: 'Defendiste a {t} con uñas y dientes. La directora te teme. {t} te adora.' } },

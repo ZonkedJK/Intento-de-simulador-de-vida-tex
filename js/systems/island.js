@@ -85,11 +85,11 @@
   const ev = (d) => MV.ev(Object.assign({ manual: true, prison: 'any', scene: 'playa' }, d));
 
   ev({ id: 'isla_mascota', icon: '🦝', title: 'Escándalo en el parque',
-    text: (g, ctx) => { const a = proj(g, ctx); return `En ${name(g, ctx)}, ${a ? a.project.mascot : 'la mascota'} mordió a un niño durante una foto. El video ya tiene dos millones de vistas.`; },
+    text: (g, ctx) => { const a = proj(g, ctx); return `En ${name(g, ctx)}, ${a ? a.project.mascot : 'la mascota'} le robó el helado a un niño durante una foto. El video ya tiene dos millones de vistas.`; },
     choices: [
       { t: '💸 Pagar una indemnización ($200.000)', when: (g) => g.p.money >= 200000, eff: (g, ctx) => { const a = proj(g, ctx); if (!a) return gone; MV.fx.money(g, -200000); rep(a, -3); MV.fx.stat(g, 'karma', 1); return 'Pagaste, pediste perdón y le regalaste al niño un pase de por vida. Su familia ahora viene todos los fines de semana.'; } },
-      { t: '🙄 Decir que el niño mordió primero', eff: (g, ctx) => { const a = proj(g, ctx); if (!a) return gone; rep(a, -12); MV.fx.stat(g, 'karma', -4); MV.fx.stat(g, 'fame', 2); return 'Diste una conferencia diciendo que el niño mordió primero. Internet no te creyó, pero se volvió un meme.'; } },
-      { t: '🧑‍🎤 Despedir al que estaba disfrazado', eff: (g, ctx) => { const a = proj(g, ctx); if (!a) return gone; rep(a, -5); MV.fx.stat(g, 'karma', -2); return 'Despediste al empleado del disfraz. Dijo que el traje tenía los dientes de verdad. Nadie quiso saber más.'; } }
+      { t: '🙄 Decir que el niño lo ofreció primero', eff: (g, ctx) => { const a = proj(g, ctx); if (!a) return gone; rep(a, -12); MV.fx.stat(g, 'karma', -4); MV.fx.stat(g, 'fame', 2); return 'Diste una conferencia diciendo que el niño le ofreció el helado. Internet no te creyó, pero se volvió un meme.'; } },
+      { t: '🧑‍🎤 Despedir al que estaba disfrazado', eff: (g, ctx) => { const a = proj(g, ctx); if (!a) return gone; rep(a, -5); MV.fx.stat(g, 'karma', -2); return 'Despediste al empleado del disfraz. Dijo que dentro del traje hacían 50 grados. Nadie quiso saber más.'; } }
     ] });
   ev({ id: 'isla_montana', icon: '🎢', title: 'La montaña rusa se trabó',
     text: (g, ctx) => `La montaña rusa de ${name(g, ctx)} se trabó con 30 personas cabeza abajo durante dos horas.`,

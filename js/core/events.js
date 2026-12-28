@@ -198,7 +198,7 @@
 
     /**
      * Al cargar una partida: los textos guardados se vuelven a escribir y salen de la cola los eventos que ya no
-     * corresponden a la edad, y los de golpes a alguien que entonces era menor.
+     * corresponden a la edad, y los de recuerdos que ya no pueden existir (`rels.unfitMemory`).
      */
     cleanQueue(g) {
       g.queue = g.queue.filter((it) => {
@@ -208,7 +208,7 @@
         if (!d) return false;
         if (!d.manual && (g.p.age < d.age[0] || g.p.age > d.age[1])) return false;
         const t = ctx.target ? g.people[ctx.target] : null;
-        return !(ctx.k === 'golpe' && t && t.age - (g.p.age - ctx.a) < 18);
+        return !(t && ctx.k && MV.sys.rels.unfitMemory(g.p, t, ctx.k, ctx.a));
       });
     },
 

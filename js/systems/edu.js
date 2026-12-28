@@ -335,7 +335,7 @@
           if (ab) { ab.r.rel = U.clamp(ab.r.rel - 5, 0, 100); return `Enfrentaste a ${name}... y perdiste. Te robó la merienda y la dignidad.`; }
           return 'Enfrentaste al abusón... y perdiste. Te robó la merienda y la dignidad.';
         } });
-      if (higher) list.push({ id: 'fiesta_uni', icon: '🍻', label: 'Ir a una fiesta universitaria', sub: '+felicidad, -notas', limit: 2,
+      if (higher) list.push({ id: 'fiesta_uni', icon: p.age < 18 ? '🎉' : '🍻', label: 'Ir a una fiesta universitaria', sub: '+felicidad, -notas', limit: 2,
         run: (g) => {
           // Siendo menor: sin alcohol, y a quien conoces también es menor. De adulto, solo gente adulta.
           const kid = p.age < 18;

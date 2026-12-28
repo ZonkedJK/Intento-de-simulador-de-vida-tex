@@ -827,3 +827,77 @@ test('el logro "asesino" no se le da a un menor', () => {
     assert.equal((g.achLife || []).includes('asesino'), got, 'a los ' + age);
   }
 });
+
+/* ——— Restos de la segunda revisión ——— */
+test('una infidelidad de cuando el jugador era menor se olvida al cargar; la de un adulto no', () => {
+  for (const [a, stays] of [[14, false], [17, false], [18, true], [25, true]]) {
+    const { MV, g } = game(41, 30);
+    const x = person(MV, g, 30, 'ex');
+    x.r.mem = [{ k: 'infidelidad', v: -30, a, d: 'Tuan' }];
+    g.queue = [{ id: 'mem_venganza', ctx: { target: x.n.id, k: 'infidelidad', a, v: 'chismes' } }];
+    MV.saveGame(g);
+    const h = MV.loadGame();
+    assert.equal(MV.relOf(h, x.n.id).mem.length, stays ? 1 : 0, 'recuerdo de los ' + a);
+    assert.equal(h.queue.length, stays ? 1 : 0, 'evento de los ' + a);
+  }
+});
+
+test('salir inocente no premia a un menor', () => {
+  for (const age of [16, 17, 30]) {
+    const { MV, g } = game(42, age);
+    g.p.stats.happy = 50; g.p.stress = 20;
+    let msg = '';
+    for (let s = 0; s < 200 && !/nocente/.test(msg); s++) { MV.rng.seed(s); g.p.prison = null; g.p.stats.happy = 50; g.p.stress = 20; msg = MV.sys.crime.verdict(g, { crime: 'Robo', sev: 1 }, 0.7, false); }
+    assert.match(msg, /nocente/);
+    if (age < 18) { assert.ok(g.p.stats.happy <= 50 && g.p.stress > 20, msg); assert.ok(!/como si nada/.test(msg), msg); }
+    else assert.equal(g.p.stats.happy, 65);
+  }
+});
+
+test('los delitos de un menor no dan logros', () => {
+  for (const age of [16, 30]) {
+    const { MV, g } = game(43, age);
+    MV.sys.crime.jail(g, 2, 'Robo');
+    assert.equal((g.achLife || []).includes('recluso'), age >= 18, 'recluso ' + age);
+  }
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js/systems/crime.js'), 'utf8');
+  assert.match(src, /hackeo' && !kid/);
+});
+
+test('el gato no celebra el ascenso de un menor en la mafia', () => {
+  for (const [age, id] of [[16, null], [30, 'ascenso']]) {
+    const { MV, g } = game(44, age);
+    MV.sys.career.hire(g, MV.jobById('mafia'), 1);
+    const old = Object.assign(MV.sys.talkcat.snapshot(g), { level: 0 });
+    const f = MV.sys.talkcat.fact(g, old);
+    assert.equal(f ? f.id : null, id, String(age));
+  }
+});
+
+test('los regalos con aire romántico tampoco van de un menor a un adulto que no es de la familia', () => {
+  const { MV, g } = game(45, 15);
+  g.p.money = 1e6;
+  const amigo = person(MV, g, 30, 'amigo'), madre = person(MV, g, 45, 'padre'), par = person(MV, g, 15, 'amigo');
+  const intimate = (x) => MV.sys.rels.giftOptions(g, x.n.id).filter((y) => y.intimate).length;
+  assert.equal(intimate(amigo), 0);
+  assert.ok(intimate(madre) > 0 && intimate(par) > 0);
+});
+
+test('ni la mascota del parque ni tu hijo muerden a un niño', () => {
+  const { MV, g } = game(46, 40);
+  const x = person(MV, g, 8, 'hijo');
+  const seen = [];
+  for (let s = 0; s < 60; s++) { MV.rng.seed(s); const v = pushView(MV, g, 'hijo_escuela_problema', { target: x.n.id }); if (v) seen.push(v.text); }
+  assert.ok(seen.length > 20 && seen.every((t) => !/mordió/.test(t)), seen.find((t) => /mordió/.test(t)));
+  const isla = MV.EV.byId.isla_mascota;
+  assert.ok(!/mordió/.test(isla.text(g, {})) && isla.choices.every((c) => !/mordió/.test(c.t)));
+});
+
+test('la diva del gato concuerda y la fiesta de un menor no lleva cerveza', () => {
+  const { MV, g } = game(47, 17);
+  for (const [gender, word] of [['f', 'que sola no'], ['m', 'que solo no']]) assert.ok(MV.CAT_VOICES.diva.facts.carcel({ g, p: g.p, n: { gender }, d: {} }).includes(word), word);
+  g.p.edu = Object.assign(g.p.edu, { stage: 'universidad', major: 'medicina', year: 0 });
+  assert.equal(MV.sys.edu.actions(g).find((a) => a.id === 'fiesta_uni').icon, '🎉');
+  g.p.age = 20;
+  assert.equal(MV.sys.edu.actions(g).find((a) => a.id === 'fiesta_uni').icon, '🍻');
+});

@@ -25,7 +25,7 @@
         if (loot) MV.sys.dirty.add(g, loot);
         if (!kid) MV.fx.stat(g, 'happy', U.int(1, 5));
         MV.fx.stat(g, 'stress', kid ? 10 : 4);
-        if (id === 'hackeo') MV.ach.unlock(g, 'hacker');
+        if (id === 'hackeo' && !kid) MV.ach.unlock(g, 'hacker');
         if (C.art) MV.fx.skill(g, 'arte', 2);
         return (loot ? `${C.icon} Salió bien: conseguiste ${U.money(loot)} (dinero sucio). ${U.pick(['Nadie vio nada.', 'Te temblaban las piernas, pero lo lograste.', 'Fue sospechosamente fácil.'])}` :
           `${C.icon} Lo hiciste y nadie te vio. ${U.pick(['Tu obra es la comidilla del barrio.', 'Te sientes un artista incomprendido.'])}`) + cost;
@@ -48,6 +48,10 @@
       const p = g.p, sev = ctx.sev || 1;
       const guilty = plea || U.chance(U.clamp(0.82 - mitig, 0.08, 0.95));
       if (!guilty) {
+        if (p.age < 18) {
+          MV.fx.stat(g, 'happy', -3); MV.fx.stat(g, 'stress', 8);
+          return `Inocente: no alcanzaron las pruebas de "${ctx.crime.toLowerCase()}". El viaje de vuelta a casa fue en silencio, y quedaste en penitencia hasta nuevo aviso.`;
+        }
         MV.fx.stat(g, 'happy', 15);
         return `¡Inocente! El jurado no encontró pruebas suficientes de "${ctx.crime.toLowerCase()}". Saliste caminando como si nada.`;
       }
@@ -73,7 +77,7 @@
       p.prison = { left: years, total: years, crime: crimeName, behavior: 50, gang: false, since: p.age };
       p.wanted = 0;
       MV.fx.stat(g, 'happy', -25);
-      MV.ach.unlock(g, 'recluso');
+      if (p.age >= 18) MV.ach.unlock(g, 'recluso'); // el centro de menores no es un trofeo
       const partner = MV.partner(g);
       if (partner && partner.r.rel < 60 && years >= 3 && U.chance(0.5)) {
         const t = partner.n;

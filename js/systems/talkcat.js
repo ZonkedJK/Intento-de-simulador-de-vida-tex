@@ -198,7 +198,8 @@
       const kid = now.hijos.find((id) => !(old.hijos || []).includes(id));
       if (kid) return { id: 'hijo', d: { name: g.people[kid].first } };
       if (now.despidos > (old.despidos || 0)) return { id: 'despido', d: {} };
-      if (now.job && now.job === old.job && now.level > old.level) return { id: 'ascenso', d: { title: MV.sys.career.title(g.p) } };
+      // El ascenso de un menor en la mafia no se celebra.
+      if (now.job && now.job === old.job && now.level > old.level && !(g.p.age < 18 && now.job === 'mafia')) return { id: 'ascenso', d: { title: MV.sys.career.title(g.p) } };
       if (now.casas > (old.casas || 0)) return { id: 'casa', d: {} };
       return null;
     },
