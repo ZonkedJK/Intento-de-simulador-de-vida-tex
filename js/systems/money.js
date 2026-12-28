@@ -33,6 +33,9 @@
   const money = {
     LOAN_FACTOR, DEBT_RATE, DEBT_LIMIT, BIZ_STEP,
 
+    /** Anota efectivo que pasa a tus empresas (o vuelve, si es negativo) en el año: el divorcio lo cuenta. */
+    moved(g, amount) { const y = g.p.yearActs || (g.p.yearActs = {}); y.aportes = Math.max(0, (y.aportes || 0) + amount); },
+
     /** Cuotas de préstamos de este año: lo que hay que pagar. */
     dues(g) {
       const p = g.p;
@@ -500,6 +503,7 @@
       if (p.money < BIZ_STEP) return `No tienes ${U.money(BIZ_STEP)}.`;
       p.yearActs.invertir_negocio = 1;
       MV.fx.money(g, -BIZ_STEP);
+      money.moved(g, BIZ_STEP);
       b.value += BIZ_GAIN;
       return `Invertiste ${U.money(BIZ_STEP)} en ${b.name}.`;
     },
@@ -510,6 +514,7 @@
       if (MV.sys.company && MV.sys.company.count(p) >= MV.sys.company.MAX) return `Ya tienes ${MV.sys.company.MAX} empresas. Vende o cierra una antes de abrir un negocio.`;
       if (p.money < B.cost) return `Necesitas ${U.money(B.cost)} para empezar.`;
       MV.fx.money(g, -B.cost);
+      money.moved(g, B.cost);
       const name = `${B.name} "${U.pick(['El Gran', 'Don', 'La Esquina de', 'Lo de', 'Club', 'Casa'])} ${p.first}"`;
       p.business = { type, name, value: Math.round(B.cost * 0.9), last: 0, since: p.age, manager: false };
       MV.fx.stat(g, 'stress', 10);
@@ -521,6 +526,7 @@
       if (!b) return '';
       const price = Math.round(b.value * U.float(0.8, 1.25));
       MV.fx.money(g, price);
+      money.moved(g, -price);
       p.business = null;
       if (price >= 1e6) MV.ach.unlock(g, 'emprendedor');
       return `Vendiste ${b.name} por ${U.money(price)}.`;

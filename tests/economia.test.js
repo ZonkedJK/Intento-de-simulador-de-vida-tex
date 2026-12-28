@@ -441,3 +441,55 @@ test('un solo éxito por año entre todas las obras, y los éxitos siguen pagand
   const med = quantile(sorted(res), 0.5);
   assert.ok(med > 3e6 && med < 8e6, `mediana ${med}`);
 });
+
+// ——— Ronda 1: divorcio con deuda ———
+function spouse(g) {
+  const n = MV.newNPC(g, { age: 30 });
+  MV.addRel(g, n, 'conyuge', 50);
+  return n;
+}
+
+test('divorcio: la deuda del jugador no tapa la parte del cónyuge, y el efectivo no queda peor', () => {
+  for (let s = 0; s < 20; s++) {
+    const g = adult(300 + s, -100000);
+    g.p.inv.indice = 300000;
+    const n = spouse(g), m0 = n.money;
+    const msg = MV.sys.rels.divorce(g, n);
+    const got = n.money - m0;
+    assert.ok(got >= 40000 && got <= 100000, `parte de 200.000 netos: ${got}`);
+    assert.equal(g.p.money, -100000);
+    assert.equal(g.p.inv.indice, 300000 - got);
+    assert.ok(msg.includes(U.money(got)), msg);
+  }
+});
+
+test('divorcio: sin patrimonio neto no hay reparto', () => {
+  const g = adult(320, -100000);
+  g.p.inv.indice = 90000;
+  const n = spouse(g), m0 = n.money;
+  MV.sys.rels.divorce(g, n);
+  assert.equal(n.money, m0); assert.equal(g.p.inv.indice, 90000); assert.equal(g.p.money, -100000);
+});
+
+test('divorcio: el efectivo que pasó a tus empresas este año también se reparte', () => {
+  const g = adult(321, 1e6);
+  MV.sys.company.found(g, 'estudio', 'x');
+  const id = g.p.companies[0].id;
+  MV.sys.company.inject(g, id, g.p.money);
+  const n = spouse(g), m0 = n.money;
+  MV.sys.rels.divorce(g, n);
+  const got = n.money - m0;
+  assert.ok(got >= 200000 && got <= 500000, `${got}`);
+  assert.equal(MV.sys.company.get(g, id).cash, 1e6 - got, 'sale de la caja de la empresa');
+  assert.ok(g.p.money >= 0);
+});
+
+test('divorcio al cerrar el año: cuenta lo que moviste a las empresas en el año que termina', () => {
+  const g = adult(322, 1e6);
+  MV.sys.company.found(g, 'estudio', 'x');
+  MV.sys.company.inject(g, g.p.companies[0].id, g.p.money);
+  g.p.lastActs = g.p.yearActs; g.p.yearActs = {};
+  const n = spouse(g), m0 = n.money;
+  MV.sys.rels.divorce(g, n, true, true);
+  assert.ok(n.money - m0 >= 200000, `${n.money - m0}`);
+});

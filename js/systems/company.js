@@ -29,6 +29,7 @@
       if (company.count(p) >= company.MAX) return `Ya tienes ${company.MAX} empresas (contando tu negocio). Vende o cierra una primero.`;
       if (p.money < K.cost) return `Necesitas ${U.money(K.cost)} para fundar ${K.art} ${kindName(K)}.`;
       MV.fx.money(g, -K.cost);
+      MV.sys.money.moved(g, K.cost);
       const nm = MV.sys.works.clean(name) || `${K.name} ${p.last}`;
       const c = { id: U.uid('co'), type, name: nm, cash: K.cost, since: p.age, staff: [], marketing: 'ninguno', redYears: 0,
         last: { revenue: 0, costs: 0, result: 0 }, value: K.cost, hist: [{ age: p.age, value: K.cost }], public: null, rep: 10 };
@@ -98,6 +99,7 @@
       if (!(amount > 0)) return 'Elige un monto mayor a cero.';
       if (amount > p.money) return `No tienes ${U.money(amount)}.`;
       MV.fx.money(g, -amount);
+      MV.sys.money.moved(g, amount);
       c.cash += amount;
       company.revalue(c);
       return `Pusiste ${U.money(amount)} en la caja de ${c.name}.`;
@@ -113,6 +115,7 @@
       company.revalue(c);
       const mine = Math.round(amount * company.stake(c));
       MV.fx.money(g, mine);
+      MV.sys.money.moved(g, -mine);
       return c.public ? `Repartiste ${U.money(amount)} de dividendos de ${c.name}: a ti te tocan ${U.money(mine)} (tu ${Math.round(company.stake(c) * 100)} %); el resto va a los accionistas.` : `Sacaste ${U.money(amount)} de dividendos de ${c.name}.`;
     },
 
@@ -139,6 +142,7 @@
       if (!c) return 'Esa empresa ya no es tuya.';
       const price = Math.round(c.value * U.float(0.8, 1.2) * company.stake(c));
       MV.fx.money(g, price);
+      MV.sys.money.moved(g, -price);
       company.remove(g, cid);
       if (price >= 1e6) MV.ach.unlock(g, 'emprendedor');
       return `Vendiste ${c.name} por ${U.money(price)}. ${U.pick(['El comprador ya cambió el logo.', 'Brindaste con el equipo. Algunos lloraron.', 'Ahora eres "inversor". Suena bien en las fiestas.'])}`;
@@ -149,7 +153,7 @@
       if (!c) return 'Esa empresa ya no es tuya.';
       c.staff.slice().forEach((e) => { c.cash -= Math.round(e.salary / 4); });
       const back = Math.round(Math.max(0, c.cash) * company.stake(c));
-      if (back) MV.fx.money(g, back);
+      if (back) { MV.fx.money(g, back); MV.sys.money.moved(g, -back); }
       company.remove(g, cid);
       MV.fx.stat(g, 'happy', -5);
       return `Cerraste ${c.name}. Pagaste las indemnizaciones${back ? ` y te quedaron ${U.money(back)} de la caja` : ''}. Apagaste la luz al salir.`;
