@@ -123,7 +123,7 @@
       let inherit = 0;
       if (['padre', 'abuelo', 'conyuge'].includes(r.type) && n.money > 0) {
         const heirs = r.type === 'conyuge' ? 1 : 1 + MV.rels(g, 'hermano').length;
-        const share = r.type === 'conyuge' ? 0.9 : r.type === 'padre' ? 0.8 : 0.35;
+        const share = r.type === 'conyuge' ? 0.9 : r.type === 'padre' && !n.tutor ? 0.8 : 0.35;
         inherit = Math.round((n.money * share / heirs) * (r.rel < 25 ? 0.2 : 1));
         if (inherit > 0) MV.fx.money(g, inherit);
         n.money = 0;

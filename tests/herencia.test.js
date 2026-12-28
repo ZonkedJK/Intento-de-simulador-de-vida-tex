@@ -181,6 +181,22 @@ test('un jugador menor que pierde a su madre y a su padre también recibe un tut
   assert.equal((logText(g).match(/es ahora tu tutora?/g) || []).length, 1);
 });
 
+test('la abuela que hizo de tutora vuelve a ser tu abuela a los 18 y deja la herencia de una abuela', () => {
+  const { MV, g } = game(27, 9);
+  alone(g);
+  const a = person(MV, g, 60, 'abuelo', { gender: 'f', money: 100000 });
+  g.p.money = 0; g.p.rels = g.p.rels.filter((r) => r.id === a.n.id);
+  MV.sys.legacy.yearly(g);
+  assert.equal(MV.relLabel(a.r.type, a.n), 'Tutora');
+  const h = JSON.parse(JSON.stringify(g));
+  g.p.age = 18;
+  MV.sys.legacy.yearly(g);
+  assert.equal(a.r.type, 'abuelo'); assert.ok(!a.n.tutor);
+  const n = MV.person(h, a.n.id); MV.relOf(h, n.id).rel = 80; h.p.money = 0;
+  MV.sys.people.die(h, n, 'vejez');
+  assert.equal(h.p.money, 35000);
+});
+
 test('el cónyuge viudo es el primer candidato a tutor', () => {
   const x = heirOf(26, 6);
   person(x.MV, x.g, 70, 'padre');

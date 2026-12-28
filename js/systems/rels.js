@@ -93,8 +93,7 @@
       if (n.money > 0) { const share = Math.round(n.money * 0.5); MV.fx.money(g, share); n.money -= share; }
     },
 
-    /** `closing`: el divorcio llega al cerrar el año (cuenta lo que moviste a tus empresas en el que termina). */
-    divorce(g, n, theyLeft, closing) {
+    divorce(g, n, theyLeft) {
       const r = MV.relOf(g, n.id);
       if (!r) return '';
       rels.makeEx(g, r); r.rel = U.clamp(r.rel - 30, 0, 100);
@@ -102,7 +101,7 @@
       const stalks = !theyLeft && U.chance(0.08) && MV.sys.memory.makeStalker(g, n, 'ruptura');
       g.p.counters.divorcios = (g.p.counters.divorcios || 0) + 1;
       MV.fx.stat(g, 'happy', -15);
-      const { lost, sold } = rels.settlement(g, closing);
+      const { lost, sold } = rels.settlement(g);
       n.money += lost;
       MV.ach.check(g);
       return `${theyLeft ? `${n.first} pidió el divorcio.` : `Te divorciaste de ${n.first}.`}${lost ? ` El acuerdo te costó ${U.money(lost)}${sold ? ' (hubo que vender inversiones)' : ''}.` : ''}${stalks ? ` ${n.first} no lo aceptó bien.` : ''}`;
@@ -110,12 +109,12 @@
 
     /**
      * Reparto del divorcio: entre el 20 y el 50 % del patrimonio líquido neto (efectivo, aunque sea deuda, más
-     * inversiones, acciones y lo que pasaste a tus empresas este año). Sale del efectivo, después se venden
+     * inversiones, acciones y lo que pasaste a tus empresas este año o el anterior). Sale del efectivo, después se venden
      * inversiones y por último vuelve de las empresas; el efectivo nunca queda peor de lo que estaba.
      */
-    settlement(g, closing) {
+    settlement(g) {
       const p = g.p, M = MV.sys.market;
-      const moved = ((p.yearActs || {}).aportes || 0) + (closing ? (p.lastActs || {}).aportes || 0 : 0);
+      const moved = ((p.yearActs || {}).aportes || 0) + ((p.lastActs || {}).aportes || 0);
       const firms = (p.companies || []).filter((c) => c.cash > 0);
       const inFirms = Math.min(Math.max(0, moved), U.sum(firms, (c) => c.cash) + (p.business ? p.business.value : 0));
       const total = p.money + U.sum(Object.values(p.inv)) + M.portfolioValue(g) + inFirms;
@@ -287,7 +286,7 @@
       // Parejas que se van
       const part = MV.partner(g);
       if (part && part.r.rel < 18 && U.chance(0.35)) {
-        if (part.r.type === 'conyuge') MV.EV.info(g, { title: 'Divorcio', text: rels.divorce(g, part.n, true, true), icon: '💔', scene: 'tribunal' });
+        if (part.r.type === 'conyuge') MV.EV.info(g, { title: 'Divorcio', text: rels.divorce(g, part.n, true), icon: '💔', scene: 'tribunal' });
         else { rels.makeEx(g, part.r); MV.EV.info(g, { title: 'Te dejaron', text: `${part.n.first} te dejó. Dijo que necesitaba "encontrarse". Se encontró con otra persona.`, icon: '💔', scene: 'hogar' }); MV.fx.stat(g, 'happy', -10); }
       }
       // Infidelidad descubierta

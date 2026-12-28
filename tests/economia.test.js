@@ -490,7 +490,7 @@ test('divorcio al cerrar el año: cuenta lo que moviste a las empresas en el añ
   MV.sys.company.inject(g, g.p.companies[0].id, g.p.money);
   g.p.lastActs = g.p.yearActs; g.p.yearActs = {};
   const n = spouse(g), m0 = n.money;
-  MV.sys.rels.divorce(g, n, true, true);
+  MV.sys.rels.divorce(g, n, true);
   assert.ok(n.money - m0 >= 200000, `${n.money - m0}`);
 });
 
@@ -763,7 +763,8 @@ test('quiebra: solo adultos, con más de $20.000 de deuda y nada que vender', ()
   const rich = broke(412); rich.p.money = 100000;
   assert.ok(!Money.bankruptcy(rich).show, 'con efectivo para pagar no hay quiebra');
   [(g) => own(g, 'lujo', 1000), (g) => { g.p.inv.plazo = 100; }, (g) => { MV.sys.market.ensure(g); g.p.portfolio.BSUR = { shares: 1, cost: 40 }; },
-    (g) => { g.p.business = { type: MV.BUSINESSES[0].id, value: 1000 }; }, (g) => { g.p.companies = [{ type: 'apps', value: 0, cash: 0 }]; }].forEach((give) => {
+    (g) => { g.p.business = { type: MV.BUSINESSES[0].id, value: 1000 }; }, (g) => { g.p.companies = [{ type: 'apps', value: 0, cash: 0 }]; },
+    (g) => { g.p.pensionFund = 5000; }].forEach((give) => {
     const g = broke(413); give(g);
     assert.ok(!Money.bankruptcy(g).show);
     Money.bankrupt(g);
@@ -795,6 +796,22 @@ test('quiebra: borra la deuda y los préstamos, y cuesta 7 años sin crédito y 
   assert.equal(g.p.loans.length, 1);
   g.p.age = 40;
   assert.ok(Money.bankruptcy(g).ok);
+});
+
+test('quiebra: el dinero sucio también se lo llevan', () => {
+  const g = broke(416);
+  g.p.dirty = 500000;
+  assert.match(Money.bankrupt(g), /sin explicación/);
+  assert.equal(g.p.dirty, 0);
+});
+
+test('divorcio por infidelidad: cuenta lo que pasaste a tus empresas el año anterior', () => {
+  const g = adult(417, 0, 40);
+  const n = MV.newNPC(g, { age: 40, money: 0 }); MV.addRel(g, n, 'conyuge', 60);
+  g.p.companies = [{ id: 'c1', type: 'apps', name: 'A', value: 1e6, cash: 1e6, staff: [], apps: [] }];
+  g.p.lastActs = { aportes: 1e6 }; g.p.yearActs = {};
+  MV.sys.rels.divorce(g, n);
+  assert.ok(n.money >= 200000, `el cónyuge recibe ${n.money}`);
 });
 
 test('quiebra: el heredero no la arrastra', () => {

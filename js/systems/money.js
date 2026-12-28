@@ -283,7 +283,7 @@
     bankruptcy(g) {
       const p = g.p, at = p.flags.quiebra;
       const debt = Math.max(0, -p.money) + U.sum(p.loans, (l) => l.left) - Math.max(0, p.money);
-      const goods = p.assets.length || p.business || (p.companies || []).length || U.sum(Object.values(p.inv)) > 0 ||
+      const goods = p.assets.length || p.business || p.pensionFund > 0 || (p.companies || []).length || U.sum(Object.values(p.inv)) > 0 ||
         Object.values(p.portfolio || {}).some((h) => h.shares > 0);
       const show = p.age >= 18 && debt > BANKRUPT_DEBT && !goods;
       const why = show && at != null && p.age < at + BANKRUPT_WAIT ? `Ya quebraste a los ${at}. Podrás volver a hacerlo a los ${at + BANKRUPT_WAIT}.` : null;
@@ -293,12 +293,13 @@
     bankrupt(g) {
       const p = g.p, B = money.bankruptcy(g);
       if (!B.ok) return B.why || 'El juez revisó tus cuentas: todavía no te corresponde la quiebra.';
-      const cash = Math.max(0, p.money);
+      const cash = Math.max(0, p.money), dirty = p.dirty > 0;
       MV.fx.money(g, -p.money);
+      if (dirty) p.dirty = 0;
       p.loans = [];
       p.flags.quiebra = p.age;
       MV.fx.stat(g, 'happy', -15);
-      return `Declaraste la quiebra. El juez firmó, los bancos lloraron y tus deudas desaparecieron.${cash ? ` Los ${U.money(cash)} que tenías se fueron con los acreedores.` : ''} Te queda la ropa puesta y la dignidad en cuotas. Por ${NO_CREDIT} años ningún banco te presta ni para un café.`;
+      return `Declaraste la quiebra. El juez firmó, los bancos lloraron y tus deudas desaparecieron.${cash ? ` Los ${U.money(cash)} que tenías se fueron con los acreedores.` : ''}${dirty ? ' También encontraron unos billetes sin explicación y se los llevaron.' : ''} Te queda la ropa puesta y la dignidad en cuotas. Por ${NO_CREDIT} años ningún banco te presta ni para un café.`;
     },
 
     // — Mercado de bienes —

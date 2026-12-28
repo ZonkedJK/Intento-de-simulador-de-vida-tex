@@ -232,15 +232,19 @@
         : MV.newNPC(g, { age: Math.max(25, p.age + U.int(18, 35)), last: p.last, country: p.country });
       n.tutor = true;
       const r = MV.relOf(g, n.id);
-      if (r) r.type = 'padre';
+      if (r) { r.was = r.type; r.type = 'padre'; }
       else p.rels.push({ id: n.id, type: 'padre', rel: U.int(50, 80), since: p.age });
       return n;
     },
 
-    /** Cada año: un menor sin madre, padre ni tutor vivos queda a cargo de otra persona adulta. */
+    /**
+     * Cada año: un menor sin madre, padre ni tutor vivos queda a cargo de otra persona adulta. A los 18, el familiar
+     * que hizo de tutor vuelve a ser lo que era (`r.was`).
+     */
     guardianYearly(g) {
       const p = g.p;
-      if (p.age >= 18 || MV.rels(g, 'padre').length) return;
+      if (p.age >= 18) { MV.rels(g, 'padre').forEach(({ r, n }) => { if (n.tutor && r.was) { r.type = r.was; delete r.was; delete n.tutor; } }); return; }
+      if (MV.rels(g, 'padre').length) return;
       const n = legacy.appointGuardian(g, MV.rels(g, ['abuelo', 'hermano']).map((x) => x.n));
       MV.log(g, `${MV.fullName(n)} es ahora tu ${U.gw(n.gender, 'tutor', 'tutora')}: desde hoy te cuida hasta que cumplas 18.`, '🫂');
     },
