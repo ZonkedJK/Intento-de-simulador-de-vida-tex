@@ -33,9 +33,9 @@
       { t: 'Seguir a escondidas', eff: { karma: -2, p: 0.6, ok: { msg: 'Sigues entrenando y dices que vas a la biblioteca. Vuelves con olor a césped.' }, ko: { happy: -6, then: (g) => { MV.rels(g, 'padre').forEach((x) => { x.r.rel = U.clamp(x.r.rel - 10, 0, 100); }); SP().leaveClub(g); return 'Te descubrieron. Castigo, sermón y club cancelado.'; } } } }
     ] });
   ev({ id: 'lesion_juvenil', age: [10, 22], when: inClub, icon: '🦶', title: 'Dolor',
-    text: 'Sientes un dolor fuerte en la rodilla, pero mañana hay partido importante.',
+    text: (g) => `Sientes un dolor fuerte en ${sport(g).team ? 'la rodilla, pero mañana hay partido' : 'un músculo, pero mañana hay competencia'} importante.`,
     choices: [
-      { t: 'Jugar igual', eff: (g) => { if (U.chance(0.4)) { MV.sys.health.add(g, 'lesion'); exp(g, -1); return 'Jugaste y la rodilla dijo basta. Meses de recuperación.'; } exp(g, 1); fx.stat(g, 'happy', 4); return 'Jugaste con dolor y fuiste figura. No lo vuelvas a hacer.'; } },
+      { t: 'Ir igual', eff: (g) => { if (U.chance(0.4)) { MV.sys.health.add(g, 'lesion'); exp(g, -1); return 'Fuiste igual y el cuerpo dijo basta. Meses de recuperación.'; } exp(g, 1); fx.stat(g, 'happy', 4); return 'Fuiste con dolor y fuiste figura. No lo vuelvas a hacer.'; } },
       { t: 'Descansar', eff: { health: 3, msg: 'Descansaste una semana. El cuerpo te lo agradece.' } }
     ] });
   ev({ id: 'beca_deportiva_oferta', age: [16, 17], once: true, when: (g) => inClub(g) && SP().rating(g, g.p.club) >= 55, icon: '🏅', title: 'Universidades interesadas',

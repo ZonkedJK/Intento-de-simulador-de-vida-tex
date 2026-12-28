@@ -45,7 +45,7 @@ test('un juvenil con nivel alto recibe ofertas al terminar la secundaria', () =>
     const g = MV.newGame({ seed: 400 + i });
     const p = g.p;
     p.age = 17; p.edu.done = ['primaria']; p.edu.stage = 'secundaria'; p.edu.year = 5;
-    p.club = 'futbol'; p.sportsExp = { futbol: 9 }; p.skills.deporte = 70; p.stats.health = 90;
+    p.club = 'futbol'; p.sportsExp = { futbol: 9 }; p.skills.deporte = 100; p.stats.health = 100; p.talent.futbol = 12;
     MV.sys.edu.graduate(g);
     const item = g.queue.find((q) => q.id === 'fin_secundaria');
     assert.ok(item, 'falta el evento de fin de secundaria');
@@ -59,7 +59,7 @@ test('un juvenil con nivel alto recibe ofertas al terminar la secundaria', () =>
       assert.ok(g.p.job.salary >= MV.SPORTS.futbol.pay[0]);
     }
   }
-  assert.ok(offers >= 25, 'se esperaban ofertas frecuentes con nivel alto: ' + offers);
+  assert.ok(offers >= 8 && offers <= 40, 'con un nivel altísimo las ofertas aparecen, sin ser seguras: ' + offers);
 });
 
 test('sin club ni nivel no hay cazatalentos', () => {
@@ -168,11 +168,12 @@ test('buscar equipo con nivel alto ofrece la categoría superior; con nivel bajo
     const g = athlete(MV, 'futbol', 'alto', 700 + i);
     const offers = MV.sys.sports.teamOffers(g);
     assert.ok(offers.length >= 3 && offers.length <= 4);
+    assert.ok(offers.filter((o) => o.level > g.p.job.level).length <= 1, 'como mucho una oferta de categoría superior');
     if (offers.some((o) => o.level === g.p.job.level + 1)) up++;
     const low = athlete(MV, 'futbol', 'bajo', 800 + i);
     assert.ok(MV.sys.sports.teamOffers(low).every((o) => o.level === low.p.job.level), 'nivel bajo no debería subir');
   }
-  assert.ok(up >= 15, 'ofertas de categoría superior: ' + up);
+  assert.ok(up >= 3 && up <= 14, 'ofertas de categoría superior: ' + up);
 });
 
 test('aceptar una oferta cambia de equipo, categoría y sueldo', () => {
@@ -186,16 +187,22 @@ test('aceptar una oferta cambia de equipo, categoría y sueldo', () => {
   assert.match(msg, new RegExp(best.club));
 });
 
-test('un piloto puede llegar a campeón de la Fórmula Mundial buscando escuderías', () => {
+test('buscando escuderías se llega a la Fórmula Mundial; el campeonato se gana en la pista', () => {
   const MV = load({ seed: 42 });
   const g = athlete(MV, 'automovilismo', 'alto', 9);
   const top = MV.SPORTS.automovilismo.titles.length - 1;
-  for (let season = 0; season < 12 && g.p.job.level < top; season++) {
+  for (let season = 0; season < 25; season++) {
     const best = MV.sys.sports.teamOffers(g).sort((a, b) => b.level - a.level)[0];
-    MV.sys.sports.joinTeam(g, best);
+    if (best) MV.sys.sports.joinTeam(g, best);
     g.p.age++;
   }
-  assert.equal(g.p.job.level, top);
+  assert.equal(g.p.job.level, top - 1, 'ninguna escudería regala el título');
+  const J = MV.jobById(g.p.job.id);
+  g.p.age = 25;
+  for (let season = 0; season < 60 && g.p.job && g.p.job.level < top; season++) {
+    g.p.age = 25; g.p.job.lvlYears = 1; g.p.conds = []; g.p.stats.health = 100;
+    MV.sys.sports.careerYearly(g, J);
+  }
   assert.match(MV.sys.career.title(g.p), /Campe(ón|ona) de la Fórmula Mundial/);
 });
 
@@ -237,4 +244,96 @@ function seasonPerf(MV, times, seed) {
 test('entrenar a fondo durante el año sube el rendimiento de la temporada (por MV.ageUp)', () => {
   const MV = load({ seed: 45 });
   assert.strictEqual(seasonPerf(MV, 3, 451) - seasonPerf(MV, 0, 451), 9); // 3 × 3
+});
+
+/** Vida corta de un aspirante: club desde los 8, practica y se prueba cada año hasta que la edad no da más. */
+function aspirant(MV, seed, practices) {
+  const g = MV.newGame({ seed });
+  const p = g.p, pr = MV.ACTS.find((a) => a.id === 'practicar');
+  let top = -1;
+  const note = () => { if (p.job && p.job.type === 'sport') top = Math.max(top, p.job.level); };
+  while (!g.over && p.age <= MV.SPORTS.futbol.retire[1]) {
+    let guard = 0;
+    while (g.queue.length && !g.over && guard++ < 40) {
+      const q = g.queue[0], v = MV.EV.view(g);
+      if (!v) break;
+      let c = v.choices[v.choices.length - 1];
+      if (q.id === 'fin_secundaria') c = v.choices.find((x) => /Firmar con/.test(x.label)) || v.choices.find((x) => /trabajar/.test(x.label)) || c;
+      else if (q.id === 'reclutamiento') c = v.choices[0];
+      else if (q.id === 'prueba_deportiva') c = v.choices[1];
+      MV.EV.choose(g, c.i);
+      note();
+    }
+    g.queue.length = 0;
+    if (p.age >= 8 && !p.prison) {
+      if (!MV.sys.sports.isPro(p)) {
+        if (p.age <= MV.SPORTS.futbol.start[1]) {
+          if (!MV.sys.edu.clubsOf(p).includes('sport:futbol')) MV.sys.sports.joinClub(g, 'futbol');
+          for (let i = 0; i < practices; i++) MV.doAction(g, pr, 'deporte');
+          if (p.age >= MV.SPORTS.futbol.start[0]) {
+            MV.sys.sports.tryout(g, 'futbol');
+            if (g.queue.length && g.queue[0].id === 'prueba_deportiva') MV.EV.choose(g, MV.EV.view(g).choices[1].i);
+            g.queue.length = 0;
+            note();
+          }
+        } else if (top < 0) break;
+      } else {
+        const acts = MV.sys.career.actions(g);
+        const train = acts.find((a) => a.id === 'entrenar');
+        for (let i = 0; i < practices; i++) MV.doAction(g, train);
+        const offers = MV.sys.sports.teamOffers(g);
+        const best = offers.slice().sort((a, b) => b.level - a.level || b.salary - a.salary)[0];
+        if (best && (best.level > p.job.level || best.salary > p.job.salary)) MV.doAction(g, acts.find((a) => a.id === 'buscar_equipo'), offers.indexOf(best));
+      }
+    }
+    note();
+    MV.ageUp(g);
+    note();
+  }
+  return top;
+}
+
+test('ser leyenda del deporte es posible, pero hay que ganárselo', () => {
+  const MV = load({ seed: 77 });
+  const last = MV.SPORTS.futbol.titles.length - 1;
+  const run = (practices) => {
+    const tops = [];
+    for (let s = 1; s <= 200; s++) tops.push(aspirant(MV, s, practices));
+    return { pro: tops.filter((t) => t >= 0).length / 200, legend: tops.filter((t) => t === last).length / 200 };
+  };
+  const max = run(3), normal = run(1);
+  assert.ok(max.pro >= 0.15 && max.pro <= 0.38, `con contrato (práctica al máximo): ${max.pro}`);
+  assert.ok(max.legend >= 0.03 && max.legend <= 0.09, `leyendas (práctica al máximo): ${max.legend}`);
+  assert.ok(normal.pro < max.pro * 0.65 && normal.legend < max.legend / 2, `práctica normal: ${normal.pro} y ${normal.legend}`);
+});
+
+test('el karting paga y sigue pagando después de una temporada', () => {
+  const MV = load({ seed: 43 });
+  const g = athlete(MV, 'automovilismo', 'bajo', 3);
+  assert.ok(g.p.job.salary >= 6000, 'sueldo de entrada: ' + g.p.job.salary);
+  g.p.stats.health = 100;
+  MV.sys.sports.careerYearly(g, MV.jobById(g.p.job.id));
+  if (g.p.job) assert.ok(g.p.job.salary > 0, 'premios del año: ' + g.p.job.salary);
+});
+
+test('retirarse y lesionarse se leen según el deporte y el género', () => {
+  const MV = load({ seed: 44 });
+  Object.keys(MV.SPORTS).forEach((k) => {
+    const S = MV.SPORTS[k];
+    assert.ok(S.quit && S.hurt, k);
+    const g = athlete(MV, k, 'alto', 3);
+    const sub = MV.sys.sports.actions(g).find((a) => a.id === 'retirarse').sub;
+    assert.equal(sub, S.quit);
+    if (k !== 'futbol') assert.doesNotMatch(sub, /botas/);
+    if (!S.team) assert.doesNotMatch(S.hurt, /partido/);
+  });
+  const said = new Set();
+  for (let i = 0; i < 60; i++) {
+    const g = MV.newGame({ seed: 900 + i, gender: 'f' });
+    g.p.gender = 'f'; g.p.age = 18; g.p.stats.health = 90; g.p.skills.deporte = 5;
+    said.add(MV.sys.sports._tryout(g, { sport: 'futbol' }, 0));
+  }
+  const all = [...said].join(' ');
+  assert.match(all, /piba/);
+  assert.doesNotMatch(all, /pibe/);
 });

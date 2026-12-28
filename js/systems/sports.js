@@ -7,6 +7,14 @@
   const val = (p, k) => (k in p.stats ? p.stats[k] : k in p.skills ? p.skills[k] : p[k] || 0);
 
   const SAME_LEVEL_CAP = 2;
+  /** Rendimientos decrecientes: por encima de 50, cada punto de habilidad cuenta la mitad. */
+  const soft = (v) => (v > 50 ? 50 + (v - 50) * 0.5 : v);
+  /** Nivel que hace falta para que te suban de categoría: cada escalón es más competitivo. */
+  const needFor = (level) => 62 + level * 9;
+  /** En las escaleras cortas la cima pide lo mismo que en las largas. */
+  const needTop = (level, last) => needFor(level) + (level === last - 1 && last < 4 ? 8 : 0);
+  /** Con este nivel se entra directo en la segunda categoría. */
+  const PRODIGY = 94;
   const sports = {
     isPro: (p) => !!p.job && p.job.type === 'sport',
     exp: (p, id) => (p.sportsExp && p.sportsExp[id]) || 0,
@@ -16,7 +24,7 @@
       const S = MV.SPORTS[id], p = g.p;
       if (!S) return 0;
       let r = 0;
-      Object.keys(S.key).forEach((k) => { r += val(p, k) * S.key[k]; });
+      Object.keys(S.key).forEach((k) => { r += (k in p.skills ? soft(val(p, k)) : val(p, k)) * S.key[k]; });
       const e = sports.exp(p, id);
       r += Math.min(e, 10) * 1.5 - Math.max(0, 3 - e) * 6; // sin práctica en este deporte, se nota
       r += (p.talent && p.talent[id]) || 0;
@@ -66,10 +74,10 @@
       const S = MV.SPORTS[p.club];
       if (p.age < S.start[0] - 1 || p.age > S.start[1]) return null;
       const r = sports.rating(g, p.club);
-      if (r < 48) return null;
-      const ch = U.clamp((r - 42) / 50 + ((MV.COUNTRIES[p.country] || {}).sport === p.club ? 0.1 : 0), 0.05, 0.9);
+      if (r < 85) return null;
+      const ch = U.clamp((r - 85) / 40 + ((MV.COUNTRIES[p.country] || {}).sport === p.club ? 0.05 : 0), 0.02, 0.5);
       if (!U.chance(ch)) return null;
-      return sports.makeOffer(g, p.club, r >= 88 ? 1 : 0);
+      return sports.makeOffer(g, p.club, r >= PRODIGY ? 1 : 0);
     },
 
     /** Firma un contrato profesional. */
@@ -122,14 +130,17 @@
       const J = MV.jobById(job.id), S = MV.SPORTS[J.sport];
       const r = sports.rating(g, J.sport);
       const last = J.titles.length - 1;
-      const needNext = 40 + job.level * 15;
+      const needNext = needFor(job.level);
       const hurt = p.conds.some((c) => c.id === 'lesion');
-      const canNext = job.level < last && !hurt && r >= needNext - 5;
+      // La cima no se ficha: se gana en la cancha, temporada a temporada.
+      const canNext = job.level < last - 1 && !hurt && r >= needNext;
       const clubs = U.shuffle(S.clubs.filter((c) => c !== job.club));
       const n = Math.min(U.int(3, 4), Math.max(1, clubs.length));
       const offers = [];
+      // Como mucho una oferta de categoría superior por año.
+      const upAt = canNext && U.chance(U.clamp(0.1 + (r - needNext) / 100, 0.05, 0.4)) ? U.int(0, n - 1) : -1;
       for (let i = 0; i < n; i++) {
-        const up = canNext && U.chance(U.clamp(0.3 + (r - needNext) / 60, 0.15, 0.85));
+        const up = i === upAt;
         const level = up ? job.level + 1 : job.level;
         // En la misma categoría se mejora el sueldo, pero hasta el doble de lo que paga esa categoría.
         const salary = up ? Math.round(J.pay[level] * U.float(0.85, 1.15)) : Math.round(Math.min(Math.max(job.salary, J.pay[level]) * U.float(1.05, 1.35), J.pay[level] * SAME_LEVEL_CAP));
@@ -187,7 +198,7 @@
       // Reclutadores en la universidad
       if (MV.sys.edu.inHigher(p) && p.age >= S.start[0] && p.age <= S.start[1]) {
         const r = sports.rating(g, p.club);
-        if (r >= 55 && U.chance(0.15 + (r - 55) / 110)) MV.EV.push(g, 'reclutamiento', Object.assign(sports.makeOffer(g, p.club, r >= 85 ? 1 : 0), { uni: true }));
+        if (r >= 85 && U.chance(U.clamp((r - 85) / 50, 0.02, 0.3))) MV.EV.push(g, 'reclutamiento', Object.assign(sports.makeOffer(g, p.club, r >= PRODIGY ? 1 : 0), { uni: true }));
       }
     },
 
@@ -215,7 +226,7 @@
         if (U.chance(0.15)) {
           MV.fx.stat(g, 'health', -U.int(8, 18));
           if (p.age >= S.retire[0] - 4) { sports.retire(g, 'Una lesión grave terminó tu carrera antes de tiempo.'); return; }
-          MV.EV.info(g, { title: 'Lesión grave', text: 'Te rompiste los ligamentos en pleno partido. Meses de recuperación por delante.', icon: '🩼', scene: 'hospital' });
+          MV.EV.info(g, { title: 'Lesión grave', text: `${S.hurt} Meses de recuperación por delante.`, icon: '🩼', scene: 'hospital' });
         }
       }
       // Título de la temporada
@@ -229,9 +240,9 @@
       }
       // Ascenso o traspaso
       // Cada escalón es más competitivo: llegar a la cima es para pocos.
-      const need = 40 + job.level * 15;
       const last = J.titles.length - 1;
-      const ch = U.clamp(0.2 + (r - need) / 150, 0.05, 0.6) * (job.level >= last - 2 ? 0.45 : 1) * (job.level === last - 1 ? 0.7 : 1);
+      const need = needTop(job.level, last);
+      const ch = U.clamp(0.1 + (r - need) / 150, 0.04, 0.35) * (job.level === last - 1 ? 0.3 : 1);
       if (job.lvlYears >= 1 && job.level < J.titles.length - 1 && r >= need && U.chance(ch)) sports.promote(g, J);
       // Retiro
       if (p.age >= S.retire[1] || (p.age >= S.retire[0] && U.chance(0.18 + (p.age - S.retire[0]) * 0.08)) || (r < 15 && U.chance(0.3))) {
@@ -326,7 +337,7 @@
         run: (g) => { MV.fx.stat(g, 'happy', 6); MV.fx.addic(g, 'alcohol', 4); job.perf = U.clamp(job.perf - 6, 0, 100);
           if (U.chance(0.25)) { MV.fx.stat(g, 'fame', 3); return 'Te fotografiaron saliendo de una discoteca a las 6 a.m. antes de un partido. Portada de todos los diarios.'; }
           return 'Saliste con tus compañeros. Nadie se enteró. Milagro.'; } });
-      list.push({ id: 'retirarse', icon: '🏁', label: 'Retirarte', sub: 'Colgar las botas', limit: 1, confirm: '¿Seguro que quieres retirarte?',
+      list.push({ id: 'retirarse', icon: '🏁', label: 'Retirarte', sub: S.quit, limit: 1, confirm: '¿Seguro que quieres retirarte?',
         run: (g) => { sports.retire(g, 'Decidiste retirarte por tu cuenta.'); return ''; } });
       return list;
     }
@@ -369,12 +380,14 @@
   sports._tryout = function (g, ctx, bonus, hurt) {
     if (hurt) { MV.sys.health.add(g, 'lesion'); return 'Te lesionaste en plena prueba. Saliste en camilla, aplaudido por todos.'; }
     const r = sports.rating(g, ctx.sport);
-    if (U.chance(U.clamp((r - 35) / 60 + bonus, 0.03, 0.92))) {
-      const msg = sports.sign(g, sports.makeOffer(g, ctx.sport, ctx.comeback || r >= 90 ? 1 : 0));
+    // Solo quien sobresale tiene chances reales; lo que hagas en la prueba las mejora, no las inventa.
+    const base = U.clamp((r - (ctx.comeback ? 65 : 89)) / 45, r >= 70 ? 0.01 : 0.003, 0.5);
+    if (U.chance(U.clamp(base * (1 + bonus * 3), 0.003, 0.7))) {
+      const msg = sports.sign(g, sports.makeOffer(g, ctx.sport, ctx.comeback || r >= PRODIGY ? 1 : 0));
       return ctx.comeback ? '¡Volviste del retiro! ' + msg.replace('tu primer contrato profesional', 'un nuevo contrato') : msg;
     }
     MV.fx.stat(g, 'happy', -6);
     MV.fx.skill(g, MV.SPORTS[ctx.sport].skill || 'deporte', 1);
-    return U.pick(['No quedaste. El entrenador dijo "seguí entrenando, pibe" sin mirarte.', 'Quedaste tercero. Solo había dos lugares.', 'Te dijeron que "te falta un poquito". Un poquito bastante grande.']);
+    return U.pick([`No quedaste. El entrenador dijo "seguí entrenando, ${U.gw(g.p.gender, 'pibe', 'piba')}" sin mirarte.`, 'Quedaste tercero. Solo había dos lugares.', 'Te dijeron que "te falta un poquito". Un poquito bastante grande.']);
   };
 })(window.MV = window.MV || {});
