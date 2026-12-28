@@ -6,6 +6,8 @@
 
   const MAX_TITLE = 40;
   const MAX_WORKS = 30;
+  /** Cada éxito que ya tuviste achica el premio (y las regalías) del siguiente, hasta un piso. */
+  const HIT_DECAY = 0.8, HIT_FLOOR = 0.2;
   const stars = (n) => '⭐'.repeat(n) + '☆'.repeat(5 - n);
 
   const works = {
@@ -26,6 +28,9 @@
       return `${U.pick(K.a)} ${U.pick(K.b)}`;
     },
 
+    /** Éxitos que ya tuviste (en partidas de antes, los de las obras guardadas). */
+    hits(p) { return p.hits != null ? p.hits : (p.works || []).filter((w) => w.hit).length; },
+
     /** Crea una obra y devuelve el texto del resultado. */
     create(g, kind, title, genre) {
       const p = g.p, K = MV.WORK_KINDS[kind] || MV.WORK_KINDS.libro;
@@ -41,11 +46,13 @@
       MV.fx.skill(g, K.skill, 2);
       let earned, extra;
       if (hit) {
-        earned = U.int(K.hit[0], K.hit[1]);
+        const before = works.hits(p), factor = Math.max(HIT_FLOOR, Math.pow(HIT_DECAY, before));
+        p.hits = before + 1;
+        earned = Math.round(U.int(K.hit[0], K.hit[1]) * factor);
         MV.fx.stat(g, 'fame', U.int(K.fame[0], K.fame[1]));
         MV.fx.stat(g, 'happy', 12);
         MV.ach.unlock(g, K.ach);
-        extra = `${K.hitText} Ganaste ${U.money(earned)}.`;
+        extra = `${K.hitText} Ganaste ${U.money(earned)}.${before >= 2 ? ' El público ya te conoce y paga menos por la novedad.' : ''}`;
       } else {
         earned = Math.round(Math.pow(st, 3) * U.int(8, 40) * (1 + p.fame / 40));
         MV.fx.stat(g, 'happy', st >= 3 ? 3 : -2);

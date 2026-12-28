@@ -13,7 +13,7 @@
     },
     cancion: {
       name: 'Canción', icon: '🎵', skill: 'musica', minAge: 12, stress: 3, verb: 'Grabaste', noun: 'la canción', pron: 'La', action: '🎙️ Grabar',
-      hit: [50000, 600000], fame: [12, 25], royalty: 0.3, ach: 'hit', hitText: '¡Llegó al número 1! Suena en todas las radios y en todos los taxis.',
+      hit: [40000, 400000], fame: [12, 25], royalty: 0.3, ach: 'hit', hitText: '¡Llegó al número 1! Suena en todas las radios y en todos los taxis.',
       genres: [G('pop', 'Pop', (p) => (p.stats.looks - 50) / 6), G('rock', 'Rock'), G('reggaeton', 'Reguetón', (p) => p.fame / 10), G('balada', 'Balada romántica', (p) => (p.skills.carisma - 40) / 6),
         G('tango', 'Tango', (p) => (p.age - 40) / 5), G('trap', 'Trap', (p) => (30 - p.age) / 4)],
       a: ['Bailando con', 'Lágrimas de', 'Perreo en', 'Te extraño,', 'Corazón de', 'Fuego en', 'Noches de', 'Adiós a', 'Llorando en'],

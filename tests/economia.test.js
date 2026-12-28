@@ -676,3 +676,74 @@ test('la ficha de la red social dice cuánto público queda por ganar', () => {
   c.users = c.ceil;
   assert.match(MV.sys.studio.audience(g, c), /Ya llegaste a todo tu público/);
 });
+
+// ——— Ronda 1: el público ya te conoce ———
+/** Obliga a que la próxima obra sea un éxito y devuelve la obra. */
+function forceHit(g, kind) {
+  g.p.yearActs = {}; g.p.fame = 0; g.p.stats.smarts = 90;
+  Object.keys(g.p.skills).forEach((k) => { g.p.skills[k] = 90; });
+  for (let i = 0; i < 200; i++) {
+    MV.sys.works.create(g, kind, '', '');
+    const w = g.p.works[g.p.works.length - 1];
+    if (w.hit) return w;
+    g.p.fame = 0;
+  }
+  return assert.fail('sin éxito');
+}
+
+test('cada éxito que ya tuviste baja el premio y las regalías del siguiente, hasta el 20 %', () => {
+  const g = adult(400, 0, 25);
+  const [lo, hi] = MV.WORK_KINDS.cancion.hit;
+  for (let n = 0; n < 40; n++) {
+    const w = forceHit(g, 'cancion');
+    const f = Math.max(0.2, Math.pow(0.8, n));
+    assert.ok(w.earned >= Math.round(lo * f) && w.earned <= Math.round(hi * f), `éxito ${n + 1}: ${w.earned}`);
+    assert.equal(w.royalty, Math.round(w.earned * MV.WORK_KINDS.cancion.royalty));
+  }
+  assert.equal(g.p.hits, 40, 'la cuenta no se pierde aunque se guarden solo 30 obras');
+  // En una partida de antes, cuentan los éxitos de las obras guardadas.
+  assert.equal(MV.sys.works.hits({ works: [{ hit: true }, { hit: false }, { hit: true }] }), 2);
+});
+
+test('40 años de obras: un programador que canta llega a $3M-$6M; cinco obras al año en 90, a $8M-$15M', () => {
+  const A = require('./agent');
+  const songs = [];
+  for (let s = 1; s <= 120; s++) {
+    MV.rng.seed(s);
+    const g = MV.newGame({ seed: s }); const p = g.p;
+    let guard = 0;
+    while (!g.over && guard++ < 130) {
+      A.resolveQueue(MV, g);
+      if (g.over) break;
+      if (p.age >= 18 && !p.prison) {
+        if (p.age >= 23 && !p.job && !p.retired && p.age < 65) MV.sys.career.hire(g, MV.jobById('programador'), 0);
+        if (p.age >= 23 && p.housing === 'padres') Money.rent(g, 'depto');
+        if (p.job && p.age >= 65) MV.sys.career.retire(g);
+        p.skills.musica = Math.min(90, p.skills.musica + 4);
+        MV.sys.works.create(g, 'cancion', '', '');
+        if (p.money > 40000) Money.invest(g, 'indice', p.money - 30000);
+        if (p.money < 0 && p.inv.indice) Money.withdraw(g, 'indice');
+      }
+      A.resolveQueue(MV, g);
+      if (g.over) break;
+      MV.ageUp(g);
+    }
+    songs.push(MV.netWorth(g));
+  }
+  const med = quantile(sorted(songs), 0.5);
+  assert.ok(med > 3e6 && med < 6e6, `programador con canciones: ${med}`);
+  const five = [];
+  for (let s = 1; s <= 200; s++) {
+    const g = adult(s, 0, 25);
+    Object.keys(g.p.skills).forEach((k) => { g.p.skills[k] = 90; });
+    g.p.stats.smarts = 90;
+    for (let y = 0; y < 40; y++) {
+      g.p.yearActs = {};
+      ['libro', 'cancion', 'cuadro', 'juego', 'app'].forEach((k) => MV.sys.works.create(g, k, '', ''));
+      g.p.age++; MV.sys.works.yearly(g);
+    }
+    five.push(g.p.money);
+  }
+  const all = quantile(sorted(five), 0.5);
+  assert.ok(all > 8e6 && all < 15e6, `cinco obras al año: ${all}`);
+});
