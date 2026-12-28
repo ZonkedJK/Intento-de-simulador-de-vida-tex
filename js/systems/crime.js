@@ -167,7 +167,7 @@
         { id: 'patio', icon: '🏋️', label: 'Entrenar en el patio', sub: '+salud, +respeto', limit: 2,
           run: (g) => { MV.fx.stat(g, 'health', U.int(2, 5)); MV.fx.stat(g, 'looks', U.int(0, 2)); MV.fx.skill(g, 'deporte', 2); return U.pick(kid ? ['Corriste vueltas al patio hasta que sonó el timbre.', 'Armaron un partido con una pelota de trapo. Perdieron 9 a 8.'] : ['Levantaste pesas hechas con bolsas de arena. Te ves amenazante.', 'Hiciste 300 flexiones. Ya nadie te pide el postre.']); } },
         { id: 'libros_c', icon: '📚', label: 'Leer en la biblioteca', sub: '+inteligencia', limit: 2,
-          run: (g) => { MV.fx.stat(g, 'smarts', U.int(1, 4)); pr.behavior = U.clamp(pr.behavior + 3, 0, 100); return U.pick([kid ? 'Leíste un libro de derecho. Ahora opinas sobre todo con palabras difíciles.' : 'Leíste un libro de derecho. Ahora eres el abogado del pabellón.', 'Leíste Guerra y Paz. Dos veces. Tienes tiempo.']); } },
+          run: (g) => { MV.fx.stat(g, 'smarts', U.int(1, 4)); pr.behavior = U.clamp(pr.behavior + 3, 0, 100); return U.pick([kid ? 'Leíste un libro de derecho. Ahora opinas sobre todo con palabras difíciles.' : `Leíste un libro de derecho. Ahora eres ${U.gw(g.p.gender, 'el abogado', 'la abogada')} del pabellón.`, 'Leíste Guerra y Paz. Dos veces. Tienes tiempo.']); } },
         { id: 'conducta', icon: '😇', label: 'Portarte bien', sub: 'Acerca la libertad condicional', limit: 2,
           run: (g) => { pr.behavior = U.clamp(pr.behavior + U.int(6, 12), 0, 100); MV.fx.stat(g, 'karma', 2); return kid ? 'Ordenaste tu cuarto, saludaste a los educadores y ayudaste en la cocina.' : 'Limpiaste tu celda, saludaste a los guardias y ayudaste en la cocina.'; } },
         { id: 'taller', icon: '🧵', label: 'Trabajar en el taller', sub: 'Unos pesos y buena conducta', limit: 1,
@@ -207,7 +207,7 @@
               MV.sys.edu.resume(g);
               MV.ach.unlock(g, 'fuga');
               MV.fx.stat(g, 'happy', 20);
-              return { cuchara: 'Tras meses cavando con una cuchara, saliste por una alcantarilla. Eres libre (y buscado).', disfraz: 'Saliste por la puerta principal disfrazado de guardia. Hasta te saludaron.', basura: 'Te escondiste entre la basura y el camión te sacó de la cárcel. Libre y apestoso.', soborno: 'El guardia "se olvidó" de cerrar una puerta. Eres libre.' }[opt] || 'Te fugaste.';
+              return { cuchara: `Tras meses cavando con una cuchara, saliste por una alcantarilla. Eres libre (y ${U.gw(g.p.gender, 'buscado', 'buscada')}).`, disfraz: 'Saliste por la puerta principal disfrazado de guardia. Hasta te saludaron.', basura: 'Te escondiste entre la basura y el camión te sacó de la cárcel. Libre y apestoso.', soborno: 'El guardia "se olvidó" de cerrar una puerta. Eres libre.' }[opt] || 'Te fugaste.';
             }
             pr.left = Math.max(pr.left, Math.min(crime.maxLeft(p), pr.left + U.int(1, 4))); pr.total = Math.max(pr.total, pr.left); pr.behavior = U.clamp(pr.behavior - 25, 0, 100);
             return 'Te atraparon en pleno intento de fuga. Más años y celda de aislamiento.';

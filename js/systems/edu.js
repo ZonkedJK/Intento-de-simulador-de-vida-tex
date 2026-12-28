@@ -64,7 +64,7 @@
       const p = g.p, e = p.edu, S = p.stats;
       edu.clubsYearly(g);
       if (p.age === 3) MV.log(g, U.pick(['Empezaste el jardín de infantes. Mordiste a un compañero el primer día.',
-        'Empezaste el jardín. Te hiciste amigo de un niño que come plastilina.', 'Primer día de jardín: lloraste, pero la maestra también.']), '🧸');
+        `Empezaste el jardín. Te hiciste ${U.gw(g.p.gender, 'amigo', 'amiga')} de un niño que come plastilina.`, 'Primer día de jardín: lloraste, pero la maestra también.']), '🧸');
       if (p.age === 6 && !e.stage && !e.done.includes('primaria')) {
         edu.start(g, 'primaria');
         MV.log(g, 'Empezaste la escuela primaria. Mochila nueva, miedos nuevos.', '🏫');
@@ -185,7 +185,7 @@
         if (P.smarts && p.stats.smarts < P.smarts) why = `Inteligencia ${P.smarts}+`;
         if (P.major && !MV.hasDegree(p, 'universidad', P.major)) why = `Título en ${E.majors[P.major].name}`;
         if (p.edu.degrees.some((d) => d.type === k)) why = 'Ya lo tienes';
-        return { id: k, icon: P.icon, label: P.name, sub: why || (P.cost ? `${U.money(P.cost)}/año, ${P.years} años` : `Becado, ${P.years} años`), ok: !why };
+        return { id: k, icon: P.icon, label: P.name, sub: why || (P.cost ? `${U.money(P.cost)}/año, ${P.years} años` : `Con beca, ${P.years} años`), ok: !why };
       });
     },
 
@@ -300,7 +300,7 @@
       const pop = (d) => { if (sc.active(p)) sc.pop(g, d); };
       const list = [
         { id: 'estudiar', icon: '📚', label: 'Estudiar más', sub: 'Mejora tus notas e inteligencia', limit: 3,
-          run: (g) => { MV.fx.stat(g, 'smarts', U.int(1, 3)); MV.fx.stat(g, 'stress', 3); e.perf = U.clamp(e.perf + U.int(3, 8) + (K().study || 0), 0, 100); return U.pick(['Estudiaste hasta tarde. Tu cerebro cruje.', 'Hiciste resúmenes de colores. Sientes que eres otra persona.', 'Te quedaste dormido sobre el libro, pero algo entró por ósmosis.']); } },
+          run: (g) => { MV.fx.stat(g, 'smarts', U.int(1, 3)); MV.fx.stat(g, 'stress', 3); e.perf = U.clamp(e.perf + U.int(3, 8) + (K().study || 0), 0, 100); return U.pick(['Estudiaste hasta tarde. Tu cerebro cruje.', 'Hiciste resúmenes de colores. Sientes que eres otra persona.', `Te quedaste ${U.gw(g.p.gender, 'dormido', 'dormida')} sobre el libro, pero algo entró por ósmosis.`]); } },
         { id: 'faltar', icon: '🛹', label: 'Faltar a clases', sub: 'Más diversión, peores notas', limit: 3,
           run: (g) => {
             MV.fx.stat(g, 'happy', U.int(2, 6)); e.perf = U.clamp(e.perf - U.int(4, 9), 0, 100);

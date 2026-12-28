@@ -9,6 +9,7 @@
   const rentedOf = (g, ctx) => { const a = g.p.assets.find((x) => x.id === ctx.asset); return a && a.rent ? a : null; };
   const tenantOf = (g, ctx) => { const a = rentedOf(g, ctx); return (a && a.rent.tenant) || null; };
   const who = (g, ctx) => { const t = tenantOf(g, ctx); return t ? t.name : 'Tu inquilino'; };
+  const tenantLo = (g, ctx) => U.gw((tenantOf(g, ctx) || {}).gender, 'lo', 'la');
   const GONE = 'Esa propiedad ya no está en tus manos. Problema de otro.';
   const repair = (a) => Math.round(a.value * 0.05);
   /** Cambia de inquilino conservando el nivel del alquiler. */
@@ -32,7 +33,7 @@
           const n = swap(g, a);
           return `Esperaste… y un día encontraste las llaves en el buzón: ${t.name || 'tu inquilino'} se fue sin pagar. Ya llegó ${arrival(n)}.`;
         } },
-      { t: 'Desalojarlo', sub: 'Abogado: $3.000. Este año no cobras alquiler', when: (g) => g.p.money >= 3000,
+      { t: (g, ctx) => `Desalojar${tenantLo(g, ctx)}`, sub: 'Abogado: $3.000. Este año no cobras alquiler', when: (g) => g.p.money >= 3000,
         eff: (g, ctx) => {
           const a = rentedOf(g, ctx); if (!a) return GONE;
           const t = a.rent.tenant || {};
@@ -41,7 +42,7 @@
           a.rent.vacant = g.p.age;
           return `Pagaste ${U.money(3000)} de abogado y ${t.name || 'tu inquilino'} tuvo que irse. Este año ${a.name} no tendrá inquilinos; el próximo llega ${arrival(n)}.`;
         } },
-      { t: 'Perdonarlo', sub: '+3 de karma',
+      { t: (g, ctx) => `Perdonar${tenantLo(g, ctx)}`, sub: '+3 de karma',
         eff: (g, ctx) => {
           const a = rentedOf(g, ctx); if (!a) return GONE;
           fx.stat(g, 'karma', 3);

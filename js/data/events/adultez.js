@@ -69,7 +69,7 @@
         if (car.insured) { const fee = U.int(100, 300); fx.money(g, -fee); return `El seguro pagó el taller de tu ${car.name}. Tú pagaste ${U.money(fee)} de franquicia y una tarde de trámites.`; }
         const cost = Math.round(car.value * U.float(0.1, 0.3)) + 300; fx.money(g, -cost); car.cond = U.clamp(car.cond - 30, 0, 100); return `Pagaste ${U.money(cost)} en daños. Tu auto quedó con una abolladura que parece una sonrisa.`; } },
       { t: 'Huir de la escena', eff: (g) => { fx.stat(g, 'karma', -6); if (U.chance(0.35)) { MV.sys.crime.arrest(g, 'Fuga tras un accidente', 2); return 'Huiste... pero una cámara tenía tu patente.'; } return 'Huiste a toda velocidad. Nadie te vio. Tu conciencia sí.'; } },
-      { t: 'Culpar al otro a los gritos', eff: { p: 0.4, ok: { skills: { carisma: 2 }, msg: 'Gritaste tanto que el otro conductor terminó pidiendo perdón.' }, ko: { money: -800, happy: -3, msg: 'El otro tenía cámara en el auto. Pagaste $800 y quedaste como loco.' } } }
+      { t: 'Culpar al otro a los gritos', eff: { p: 0.4, ok: { skills: { carisma: 2 }, msg: 'Gritaste tanto que el otro conductor terminó pidiendo perdón.' }, ko: { money: -800, happy: -3, msg: (g) => `El otro tenía cámara en el auto. Pagaste $800 y quedaste como ${U.gw(g.p.gender, 'loco', 'loca')}.` } } }
     ] });
   ev({ id: 'sin_licencia', age: [18, 85], when: (g) => !g.p.license && g.p.assets.some((a) => a.type === 'auto'), icon: '🚓', text: 'Te paró la policía manejando sin licencia. Multa de {amount} y un sermón sobre la responsabilidad.', auto: { money: [-1500, -400], happy: -4, then: (g) => { if (U.chance(0.2)) { g.p.record.push({ crime: 'Manejar sin licencia', age: g.p.age, years: 0 }); return 'Quedó en tus antecedentes.'; } } } });
   ev({ id: 'ex_super', age: [20, 70], when: H.has('ex'), target: H.rel('ex'), icon: '🛒', scene: 'ciudad', title: 'Encuentro incómodo',
@@ -258,7 +258,7 @@
     ] });
   ev({ id: 'recorte_personal', age: [20, 64], w: 0.6, when: H.job, icon: '✂️', scene: 'trabajo', text: 'La empresa anunció un "proceso de optimización de recursos humanos".', auto: { stress: 8, then: (g) => { if (g.p.job.perf < 55 && U.chance(0.5)) { C().fire(g, 'Recorte de personal. Te despidieron por correo electrónico.'); return ''; } return 'Sobreviviste al recorte. Algunos compañeros no.'; } } });
   ev({ id: 'empleado_mes', age: [18, 64], when: (g) => H.job(g) && g.p.job.perf >= 70, icon: '🏆', scene: 'trabajo', text: (g) => `Te nombraron ${U.gw(g.p.gender, 'empleado', 'empleada')} del mes. Tu foto está en la pared, al lado del baño.`, auto: { happy: 4, then: (g) => { g.p.job.perf = U.clamp(g.p.job.perf + 4, 0, 100); } } });
-  ev({ id: 'mafia_invitacion', age: [18, 55], when: (g) => g.p.skills.crimen >= 20 && (!g.p.job || g.p.job.id !== 'mafia') && !g.p.prison, icon: '🕴️', scene: 'ciudad', title: 'Una oferta que no puedes rechazar',
+  ev({ id: 'mafia_invitacion', age: [18, 55], when: (g) => g.p.skills.crimen >= 20 && (!g.p.job || g.p.job.id !== 'mafia') && !g.p.prison, icon: '🕴️', scene: 'ciudad', title: 'Una invitación muy insistente',
     text: 'Un señor de traje y anillo dorado te invita a "trabajar para la familia". Tu fama en la calle llegó lejos.',
     choices: [
       { t: 'Aceptar', eff: (g) => { C().hire(g, MV.FAME.mafia); fx.stat(g, 'karma', -8); return 'Ahora trabajas para la familia. El seguro médico es raro, pero el sueldo es bueno.'; } },

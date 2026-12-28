@@ -38,7 +38,7 @@
         const ok = U.chance(0.5);
         if (!ok) { fx.stat(g, 'happy', -4); return K.say(g, 'Tus padres dijeron que no. Lloraste mirando por la ventana como en una película.', '{Q} dijo que no. Lloraste mirando por la ventana como en una película.', 'En casa dijeron que no. Lloraste mirando por la ventana como en una película.'); }
         const pet = MV.newPet(g, 'perro', { age: U.int(1, 5) }); MV.addRel(g, pet, 'mascota', U.int(70, 95)); fx.stat(g, 'happy', 10); fx.stat(g, 'karma', 3);
-        return `¡Te dejaron quedártelo! ${U.gw(pet.gender, 'Lo', 'La')} llamaste ${pet.first}.`;
+        return `¡Te dejaron quedártelo! ${U.gw(pet.gender, 'Lo', 'Resultó ser una perrita: la')} llamaste ${pet.first}.`;
       } },
       { t: 'Darle tu merienda', eff: { karma: 3, happy: 2, msg: 'Le diste tu sándwich. Te miró como si fueras su dios.' } },
       { t: 'Ignorarlo', eff: { karma: -1, msg: 'Lo ignoraste. Se fue triste. Tú también un poco.' } }

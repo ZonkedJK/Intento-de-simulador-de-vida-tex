@@ -302,7 +302,7 @@
         { id: 'entrenar', icon: '🏋️', label: 'Entrenar a fondo', sub: '+rendimiento, riesgo de lesión', limit: 3,
           run: (g) => { job.perf = U.clamp(job.perf + U.int(4, 9), 0, 100); MV.fx.skill(g, S.skill || 'deporte', U.int(1, 3)); MV.fx.stat(g, 'stress', 3); if (p.club !== 'esports') MV.fx.stat(g, 'health', 1);
             if (U.chance(0.04)) { MV.sys.health.add(g, 'lesion'); return 'Entrenaste tan fuerte que te lesionaste. El fisioterapeuta suspiró.'; }
-            return U.pick(['Entrenaste en doble turno. Te duelen músculos que no sabías que tenías.', 'Repetiste la misma jugada 300 veces. Ahora te sale dormido.', 'El preparador físico te hizo correr bajo la lluvia. Sientes que estás en una película.']); } },
+            return U.pick(['Entrenaste en doble turno. Te duelen músculos que no sabías que tenías.', 'Repetiste la misma jugada 300 veces. Ahora te sale hasta con los ojos cerrados.', 'El preparador físico te hizo correr bajo la lluvia. Sientes que estás en una película.']); } },
         { id: 'entrevista', icon: '🎙️', label: 'Dar una entrevista', sub: '+carisma, +fama', limit: 2,
           run: (g) => { MV.fx.skill(g, 'carisma', U.int(2, 3)); MV.fx.stat(g, 'fame', U.int(1, 4));
             if (U.chance(0.15)) { MV.fx.stat(g, 'fame', 3); MV.fx.stat(g, 'karma', -2); return 'Dijiste algo polémico sobre el árbitro. Eres tendencia por las razones equivocadas.'; }

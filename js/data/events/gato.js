@@ -92,6 +92,7 @@
       { t: 'Adoptarlo también', sub: 'Un gato más en casa',
         eff: (g, ctx) => {
           const pet = MV.sys.mythic.strayCat(g, 'joven');
+          pet.gender = 'm'; // "un gato flaco": el texto ya lo presentó como macho
           MV.addRel(g, pet, 'mascota', 60); T().noteRescue(g); MV.ach.check(g);
           return `Ahora son dos. Le pusiste ${pet.first}. No habla, pero ${catOf(g, ctx).first} traduce todo lo que maúlla (y a veces inventa).`;
         } },

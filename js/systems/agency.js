@@ -67,7 +67,7 @@
       if (agency.size(c, p) >= MAX_ROSTER) return `El plantel ya tiene ${MAX_ROSTER} jugadores. Vende a alguien primero.`;
       c.selfPlay = true;
       p.job.club = c.name;
-      return `Ahora juegas en ${c.name}, tu propio equipo. Eres jugador, dueño y el que paga las pizzas.`;
+      return `Ahora juegas en ${c.name}, tu propio equipo. Eres ${U.gw(g.p.gender, 'jugador, dueño y el que', 'jugadora, dueña y la que')} paga las pizzas.`;
     },
 
     /** Temporada: liga por reputación, puesto contra 7 rivales, premio y reputación. */
@@ -181,7 +181,7 @@
   const careerOk = (p) => !!p.job && (p.job.type === 'sport' || p.job.type === 'fame');
   agency.hireManager = function (g) {
     const p = g.p;
-    if (!careerOk(p)) return 'Un mánager solo sirve si eres deportista, gamer profesional o famoso.';
+    if (!careerOk(p)) return 'Un mánager solo sirve en el deporte, en los videojuegos profesionales o con fama.';
     if (p.manager) return `Ya tienes mánager: ${p.manager.first} ${p.manager.last}.`;
     const gender = U.pick(['m', 'f']);
     p.manager = { first: MV.randomFirst(gender, p.country), last: MV.randomLast(p.country), gender, fee: 0.1 };

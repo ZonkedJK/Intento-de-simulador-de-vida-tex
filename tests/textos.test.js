@@ -201,8 +201,8 @@ function renderActivities(pg, ng) {
 }
 
 function renderPeople(pg, ng) {
-  for (const age of [10, 30, 70]) {
-    const g = world(pg, ng, age, 'base');
+  for (const [age, kind] of [[10, 'base'], [30, 'base'], [70, 'base'], [30, 'prison']]) {
+    const g = world(pg, ng, age, kind);
     const pareja = MV.newNPC(g, { gender: ng, age: Math.max(age, 18), money: 50000 });
     if (age >= 18) MV.addRel(g, pareja, 'pareja', 70);
     for (const x of MV.rels(g)) {
@@ -306,3 +306,111 @@ for (const [pg, ng, end, name] of [['f', 'f', 'm', 'a la jugadora en masculino']
     none(hits(mine, gendered(end), EXCEPT[pg]));
   });
 }
+
+// ——— Casos puntuales ———
+const fresh = (seed, age, o) => { const X = load({ seed }); const g = X.newGame(Object.assign({ seed }, o)); g.p.age = age; g.queue = []; return [X, g]; };
+const eventOf = (X, id) => X.EV.byId[id];
+
+test('adoptar: el artículo y la palabra concuerdan con la mascota', () => {
+  const noun = (species, gender) => MV.petNoun({ species, gender });
+  assert.equal(noun('perro', 'f'), 'una perra');
+  assert.equal(noun('gato', 'm'), 'un gato');
+  assert.equal(noun('tortuga', 'm'), 'una tortuga');
+  assert.equal(noun('hamster', 'f'), 'un hámster hembra');
+});
+
+test('jefatura: cada texto sigue a quien manda, y sin jefe con nombre es la gerencia', () => {
+  const [X, g] = fresh(11, 30);
+  X.sys.career.hire(g, X.jobById('cajero'));
+  const d = eventOf(X, 'jefe_grita');
+  X.sys.workplace.boss(g).n.gender = 'f';
+  assert.match(X.EV.text(g, d, {}), /^Tu jefa /);
+  assert.equal(d.title(g, {}), 'La jefa explota');
+  g.p.job.boss = null;
+  assert.match(X.EV.text(g, d, {}), /^La gerencia /);
+});
+
+test('cuando aplica el evento específico, el genérico no sale', () => {
+  const [X, g] = fresh(12, 30);
+  X.sys.career.hire(g, X.jobById('cajero'));
+  const fits = (id) => eventOf(X, id).when(g);
+  assert.equal(fits('fiesta_empresa'), false);
+  assert.equal(fits('trabajo_fiesta'), true);
+  const rival = X.sys.workplace.mate(g, 'rival') || X.sys.workplace.mate(g, 'aliado');
+  g.p.job.mates.find((m) => m.id === rival.n.id).role = 'rival';
+  assert.equal(fits('trabajo_credito'), true);
+  assert.equal(fits('robo_merito'), false);
+});
+
+test('gastos: un adulto sin plata no queda en negativo y a un menor se lo pagan', () => {
+  const [X, g] = fresh(13, 30);
+  g.p.money = 0; g.p.addic.alcohol = 60; g.p.conds = [{ id: 'gripe', age: 30 }];
+  const act = (id) => X.ACTS.find((a) => a.id === id);
+  for (const [id, opt] of [['psicologo'], ['chequeo'], ['rehab', 'alcohol'], ['medico', 'gripe|medico'], ['nombre', '__raro'], ['bar'], ['discoteca', 'bailar'], ['concierto'], ['cine']]) {
+    assert.equal(X.doAction(g, act(id), opt).blocked, true, id);
+  }
+  assert.equal(g.p.money, 0);
+  g.p.age = 10;
+  for (const id of ['psicologo', 'chequeo', 'cine']) assert.match(X.doAction(g, act(id)).msg, /Pag(ó|aron) tu/, id);
+  assert.equal(g.p.money, 0);
+  const can = (event, label) => { const c = eventOf(X, event).choices.find((x) => label.test(String(x.t))); return !c.when || c.when(g, {}); };
+  g.p.age = 30;
+  assert.equal(can('crisis_30', /terapia/), false);
+  assert.equal(can('venganza_mafia', /Mudarme/), false);
+  assert.equal(can('prestamista_cobra', /Pagar/), false);
+  assert.equal(eventOf(X, 'gimnasio_anual').when(g), false);
+});
+
+test('chistes puntuales: el premio de la radio una vez y los demás muy de vez en cuando', () => {
+  assert.equal(eventOf(MV, 'premio_radio').once, true);
+  for (const id of ['tormenta', 'billete_pantalon', 'apagon', 'sueno_raro', 'gimnasio_anual']) {
+    const d = eventOf(MV, id);
+    assert.ok(d.cd >= 15 && d.cd <= 20, `${id} cada ${d.cd}`);
+    const [X, g] = fresh(14, 30);
+    const seen = new Set();
+    for (let i = 0; i < 200; i++) seen.add(X.EV.text(g, eventOf(X, id), { amount: '$1' }));
+    assert.ok(seen.size >= 4, `${id}: ${seen.size} variantes`);
+  }
+});
+
+test('una broma que sale mal con alguien divertido: el texto no habla de venganza y no queda recuerdo malo', () => {
+  const [X, g] = fresh(15, 30);
+  const n = X.newNPC(g, { age: 30 }); n.traits = ['divertido']; const r = X.addRel(g, n, 'amigo', 50);
+  const chance = X.U.chance; X.U.chance = () => false;
+  try {
+    const msg = X.sys.rels.actions(g, r, n).find((a) => a.id === 'broma').run(g);
+    assert.doesNotMatch(msg, /fatal|venganza/);
+  } finally { X.U.chance = chance; }
+  assert.ok(!(r.mem || []).some((m) => m.k === 'broma'));
+});
+
+test('viaje de egresados: "no hay dinero" solo cuando no hay', () => {
+  const [X, g] = fresh(16, 17);
+  const c = eventOf(X, 'viaje_egresados').choices[2];
+  g.p.flags.clase = 'rica'; g.p.money = 0;
+  assert.equal(c.t(g), 'No ir');
+  g.p.flags.clase = 'pobre';
+  assert.equal(c.t(g), 'No ir (no hay dinero)');
+  g.p.money = 5000;
+  assert.equal(c.t(g), 'No ir');
+});
+
+test('la travesura del pelo solo nombra a quien existe', () => {
+  const [X, g] = fresh(17, 7);
+  for (const x of X.rels(g, ['hermano', 'mascota'])) X.removeRel(g, x.n.id);
+  const label = () => X.ACTS.find((a) => a.id === 'travesura').opts(g).find((o) => o.id === 'gato').label;
+  assert.equal(label(), 'Cortarle el pelo al gato del vecino');
+  const s = X.newNPC(g, { gender: 'f', age: 9 }); X.addRel(g, s, 'hermano', 60);
+  assert.equal(label(), 'Cortarle el pelo a tu hermana');
+});
+
+test('nombres: nadie se llama "Ella" y no quedan obras, marcas ni ligas reales', () => {
+  Object.values(MV.COUNTRIES).forEach((c) => assert.ok(!c.names.f.includes('Ella'), c.name));
+  none(hits(literals(), /Batman|Para Elisa|Venom|no puedes rechazar|Grandes Ligas|Serie Mundial|Serie del Caribe|Grand Slam|Champions|All-Star|Liga de Diamante|Cien años de(?= |$)|photoshop/i));
+  assert.ok(!MV.ACHIEVEMENTS.some((a) => a.name === 'El padrino'));
+});
+
+test('logros: no hay dos con el mismo nombre', () => {
+  const names = MV.ACHIEVEMENTS.map((a) => a.name);
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+});

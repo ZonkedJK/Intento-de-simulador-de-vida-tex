@@ -63,7 +63,7 @@
       { t: 'Hacer campaña con memes y caramelos', eff: { p: (g) => clamp(bar(g) / 130 + g.p.skills.carisma / 300, 0.2, 0.85),
         ok: { happy: 7, ach: 'delegado', skills: { carisma: 2 }, then: pop(5), msg: 'Tus memes del profe y tus caramelos hicieron milagros. Ganaste: eres delegad{o} del curso y ya tienes lista de pedidos.' },
         ko: { happy: -4, then: pop(-3), msg: 'Te descalificaron por repartir caramelos en horario de clase. {t} ganó y te miró con aire de víctima.' } } },
-      { t: 'Dejar que se presente otro', eff: { happy: -1, msg: 'Te quedaste mirando desde la última fila. Ganó {t} y ahora reparte tareas con cara de presidente.' } }
+      { t: 'Dejar que se presente otro', eff: { happy: -1, msg: 'Te quedaste mirando desde la última fila. Ganó {t} y ahora reparte tareas con aires de autoridad.' } }
     ] });
 
   // 2. Cumpleaños o fiesta del curso
@@ -160,7 +160,7 @@
     choices: [
       { t: 'Pedirle perdón', eff: { rel: 10, karma: 1, happy: 2, msg: 'Le pediste perdón con una nota y una galletita. {t} la aceptó con una condición: no volver a tocar el tema de la serie.' } },
       { t: 'Esperar a que se le pase', eff: { p: 0.5, ok: { rel: 4, msg: 'Se le pasó solo. Un día llegó al aula y te pidió una goma como si nada. Amistad restaurada, orgullo intacto.' }, ko: { rel: -10, happy: -3, msg: 'Pasó una semana sin hablarse. Ahora ni te acuerdas de qué pelea era, pero ninguno quiere ser el primero.' } } },
-      { t: 'Romper la amistad', eff: (g, ctx) => { const x = mateOf(g, ctx.target); if (x) { x.r.rel = Math.min(x.r.rel, 15); x.m.role = 'comun'; } fx.stat(g, 'happy', -5); fx.stat(g, 'karma', -1); fx.stat(g, 'stress', 2); return 'Dijiste que ya no eran amigos. Fue mucho más fácil de decir que de aguantar a la hora del recreo.'; } }
+      { t: 'Romper la amistad', eff: (g, ctx) => { const x = mateOf(g, ctx.target); if (x) { x.r.rel = Math.min(x.r.rel, 15); x.m.role = 'comun'; } fx.stat(g, 'happy', -5); fx.stat(g, 'karma', -1); fx.stat(g, 'stress', 2); return 'Dijiste que la amistad se terminaba. Fue mucho más fácil de decir que de aguantar a la hora del recreo.'; } }
     ] });
 
   // 9. El tutor ve tu talento
