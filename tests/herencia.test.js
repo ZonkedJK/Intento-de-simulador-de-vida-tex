@@ -189,6 +189,14 @@ test('el tutor solo "administra la herencia" si hay herencia', () => {
   assert.ok(!/herencia|dinero/i.test(line(-5000)));
 });
 
+/** Un estado que falta se salta; un error de programación, no (los errores vienen de otro contexto: se miran por nombre). */
+const skip = (e) => { if (e.name === 'TypeError' || e.name === 'ReferenceError') throw e; };
+
+/** Eventos que solo encola un sistema, con datos que aquí no hay: de ellos se revisa el texto escrito en el código. */
+const NEEDS_CTX = ['pagar_universidad', 'entrevista', 'audicion', 'reclutamiento', 'prueba_deportiva', 'juicio', 'boda', 'despues_noche',
+  'amante_oficial', 'infiel_descubierto', 'elegir_aspiracion', 'match', 'match_cita', 'oferta_trabajo', 'pedir_aumento', 'mem_favor',
+  'mem_vuelta', 'mem_perdon', 'mem_venganza', 'comite_etica'];
+
 /** Junta todo lo que se puede leer: eventos (texto, opciones y resultados) y actividades. */
 function everyText(MV, g) {
   const out = [];
@@ -196,6 +204,14 @@ function everyText(MV, g) {
   const base = JSON.stringify(g);
   const push = (where, t) => { if (t) out.push(where + ': ' + t); };
   MV.EV.list.forEach((d) => {
+    if (NEEDS_CTX.includes(d.id)) {
+      assert.ok(d.manual || d.pushOnly, d.id + ' sale solo: no puede saltarse');
+      // Las líneas que ya preguntan por la persona (`MV.kin`) no cuentan.
+      const src = (v) => (typeof v === 'function' ? String(v) : JSON.stringify(v) || '').split('\n').filter((l) => !l.includes('kin.')).join(' ');
+      push(d.id, src(d.text));
+      (d.choices || []).forEach((c) => { push(d.id, src(c.t)); push(d.id, src(c.eff)); });
+      return;
+    }
     for (let i = 0; i < 6; i++) {
       const h = JSON.parse(base);
       h.p.age = Math.max(d.age[0], Math.min(d.age[1], g.p.age));
@@ -215,7 +231,7 @@ function everyText(MV, g) {
           push(d.id, MV.fx.apply(h2, c.eff, Object.assign({}, ctx)));
           h2.log.forEach((y) => y.items.forEach((it) => push(d.id, it.t)));
         });
-      } catch (e) { /* el evento pide un estado que esta partida no tiene */ }
+      } catch (e) { skip(e); }
     }
   });
   for (let i = 0; i < 12; i++) {
@@ -229,7 +245,7 @@ function everyText(MV, g) {
         opts.forEach((o) => { push(a.id, o.label); push(a.id, o.sub); });
         const o = opts[i % (opts.length || 1)];
         if (o) push(a.id, a.run(h, o.id));
-      } catch (e) { /* idem */ }
+      } catch (e) { skip(e); }
     });
   }
   return out;
@@ -359,6 +375,21 @@ test('si las deudas superan lo que hay, se venden bienes, se explica y nada qued
   assert.match(logText(ng), /se vendi.*Casa h1/i);
 });
 
+test('con patrimonio negativo, un bien bajo el agua no tapa a uno sano', () => {
+  for (const age of [30, 10]) {
+    const x = heirOf(23, age);
+    x.g.p.money = 0;
+    x.g.p.assets = [houseAsset('h1', 300000), { id: 't1', type: 'terreno', kind: 'Terreno', icon: '🌱', name: 'Terreno', value: 100000, cond: 100 }];
+    x.g.p.loans = [{ id: 'l1', name: 'Hipoteca', left: 500000, pay: 1000, start: 30, assetId: 't1' }];
+    x.g.p.home = 'h1'; x.g.p.housing = 'propia';
+    assert.equal(x.MV.netWorth(x.g), -100000);
+    const ng = dieAndContinue(x);
+    assert.equal(x.MV.netWorth(ng), 0, `a los ${age}`);
+    assert.equal(ng.p.assets.length, 0);
+    assert.equal(ng.p.loans.length, 0);
+  }
+});
+
 test('un terreno en obra se hereda con lo gastado, una sola vez', () => {
   const x = heirOf(14, 30);
   x.g.p.money = 0; x.g.p.loans = [];
@@ -404,6 +435,7 @@ test('200 herencias al azar: nadie recibe más de lo que había', () => {
       const where = `vida ${i}: había ${g.summary.worth}, recibió ${net} (parte ${est.total}, bienes ${eq})`;
       assert.ok(net >= -2, where);
       assert.ok(net <= worth + 2, where);
+      if (g.summary.worth < 0 && g.p.assets.some((a) => eqOf(g, a) > 0)) broke++;
       // Lo que pasa de su parte solo puede ser la casa familiar o, para un único heredero, los bienes.
       assert.ok(net <= Math.max(est.total, eq) + 2, where);
       assert.ok(ng.p.money >= 0, where);
@@ -424,23 +456,7 @@ test('"Dejarle todo a la mascota" deja al heredero un 20 % y lo cuenta', () => {
     x.g.p.assets = [houseAsset('h1', 500000)]; x.g.p.home = 'h1'; x.g.p.housing = 'propia';
     person(x.MV, x.g, 40, 'hijo', { money: 0, job: '-' });
     const n = x.MV.newPet(x.g, 'gato', { age: 2 }); x.MV.addRel(x.g, n, 'mascota', 80);
-    if (pet) x.MV.sys.legacy.die;
     if (pet) {
-test('con patrimonio negativo, un bien bajo el agua no tapa a uno sano', () => {
-  for (const age of [30, 10]) {
-    const x = heirOf(23, age);
-    x.g.p.money = 0;
-    x.g.p.assets = [houseAsset('h1', 300000), { id: 't1', type: 'terreno', kind: 'Terreno', icon: '🌱', name: 'Terreno', value: 100000, cond: 100 }];
-    x.g.p.loans = [{ id: 'l1', name: 'Hipoteca', left: 500000, pay: 1000, start: 30, assetId: 't1' }];
-    x.g.p.home = 'h1'; x.g.p.housing = 'propia';
-    assert.equal(x.MV.netWorth(x.g), -100000);
-    const ng = dieAndContinue(x);
-    assert.equal(x.MV.netWorth(ng), 0, `a los ${age}`);
-    assert.equal(ng.p.assets.length, 0);
-    assert.equal(ng.p.loans.length, 0);
-  }
-});
-
       x.g.queue = [];
       x.MV.EV.push(x.g, 'pelea_herencia', {}, true);
       const i = x.MV.EV.view(x.g).choices.find((c) => /mascota/.test(c.label)).i;
@@ -454,6 +470,20 @@ test('con patrimonio negativo, un bien bajo el agua no tapa a uno sano', () => {
   assert.ok(b.net > 0);
   assert.match(logText(b.ng), /mascota/i);
   assert.ok(!/mascota/i.test(logText(a.ng)));
+});
+
+test('la venta por la mascota no habla de deudas', () => {
+  const run = (debt) => {
+    const x = heirOf(28, 30);
+    x.g.p.money = 1000; x.g.p.loans = debt ? [{ id: 'l', name: 'Préstamo', left: 5000, pay: 100, start: 30, assetId: null }] : [];
+    x.g.p.assets = [houseAsset('h1', 500000)]; x.g.p.home = 'h1';
+    x.MV.addRel(x.g, x.MV.newPet(x.g, 'gato', { age: 2 }), 'mascota', 80);
+    x.g.p.flags.herenciaMascota = true;
+    return dieAndContinue(x).log.flatMap((y) => y.items.map((i) => i.t)).find((t) => /se vendi/.test(t));
+  };
+  assert.match(run(false), /mascota/);
+  assert.ok(!/deudas/.test(run(false)), run(false));
+  assert.match(run(true), /deudas/);
 });
 
 test('nombrar heredero después anula el testamento de la mascota', () => {
@@ -472,20 +502,6 @@ test('los textos concuerdan con la persona y con la mascota', () => {
   g.p.money = 2e7;
   assert.match(MV.sys.legacy.epitaph(g), /^Murió rica\./);
   const pet = MV.newPet(g, 'perro', { age: 3 }); pet.gender = 'f';
-test('la venta por la mascota no habla de deudas', () => {
-  const run = (debt) => {
-    const x = heirOf(28, 30);
-    x.g.p.money = 1000; x.g.p.loans = debt ? [{ id: 'l', name: 'Préstamo', left: 5000, pay: 100, start: 30, assetId: null }] : [];
-    x.g.p.assets = [houseAsset('h1', 500000)]; x.g.p.home = 'h1';
-    x.MV.addRel(x.g, x.MV.newPet(x.g, 'gato', { age: 2 }), 'mascota', 80);
-    x.g.p.flags.herenciaMascota = true;
-    return dieAndContinue(x).log.flatMap((y) => y.items.map((i) => i.t)).find((t) => /se vendi/.test(t));
-  };
-  assert.match(run(false), /mascota/);
-  assert.ok(!/deudas/.test(run(false)), run(false));
-  assert.match(run(true), /deudas/);
-});
-
   MV.addRel(g, pet, 'mascota', 80);
   g.queue = [];
   MV.sys.people.die(g, pet, 'vejez');
@@ -500,7 +516,6 @@ test('la venta por la mascota no habla de deudas', () => {
     found = /la última en elegir/.test(t);
   }
   assert.ok(found);
-      if (g.summary.worth < 0 && g.p.assets.some((a) => eqOf(g, a) > 0)) broke++;
 });
 
 // — 9. Consecuencias programadas sobre quien ya no está —
