@@ -83,7 +83,7 @@
   ev({ id: 'escandalo', age: [18, 110], when: (g) => g.p.fame >= 50, icon: '🗞️', title: 'Escándalo',
     text: (g) => `Una revista publica que ${U.pick(['tienes un hijo secreto con un pingüino', 'te operaste la nariz siete veces', 'odias a los cachorros', 'eres un robot'])}. Es mentira, pero se vende.`,
     choices: [
-      { t: 'Demandar a la revista', eff: { p: 0.5, ok: { money: [10000, 150000], msg: 'Ganaste la demanda. La revista te pagó {amount} y una disculpa en letra chiquita.' }, ko: { money: -8000, msg: 'Perdiste la demanda. El juez leía esa revista.' } } },
+      { t: 'Demandar a la revista', eff: { p: 0.4, ok: { money: [2000, 20000], msg: 'Ganaste la demanda. La revista te pagó {amount} y una disculpa en letra chiquita.' }, ko: { money: -8000, msg: 'Perdiste la demanda. El juez leía esa revista.' } } },
       { t: 'Reírte en una entrevista', eff: { fame: 3, happy: 2, skills: { carisma: 2 }, msg: 'Te reíste en televisión nacional. El público te amó más.' } },
       { t: 'Desaparecer un tiempo', eff: { fame: -5, stress: -8, msg: 'Te fuiste a una cabaña sin señal. El escándalo murió solo.' } }
     ] });

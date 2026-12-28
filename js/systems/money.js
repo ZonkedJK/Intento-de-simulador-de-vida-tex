@@ -27,6 +27,9 @@
   const DEBT_RATE = 0.08, DEBT_LIMIT = -20000, BANK_PRICE = 0.85;
   const BIZ_STEP = 10000, BIZ_GAIN = 9000;
 
+  /** Quiebra personal: deuda mínima, años sin crédito y años hasta poder repetirla. */
+  const BANKRUPT_DEBT = 20000, NO_CREDIT = 7, BANKRUPT_WAIT = 10;
+
   /** Lo que vale un bien para tasarlo: en una obra sin terminar, el terreno más la mitad de lo gastado. */
   const appraisal = (a) => a.value + (a.building ? Math.round(a.building.cost / 2) : 0);
 
@@ -267,6 +270,37 @@
       }
     },
 
+    /** Por qué ningún banco te presta (tras una quiebra); null si puedes pedir. */
+    creditBlock(g) {
+      const at = g.p.flags.quiebra;
+      return at != null && g.p.age < at + NO_CREDIT ? `Declaraste la quiebra a los ${at}: ningún banco te presta hasta los ${at + NO_CREDIT}.` : null;
+    },
+
+    /**
+     * ¿Puedes declararte en quiebra? `show`: eres adulto, debes más de $20.000 (lo que tengas en efectivo ya
+     * descontado) y no queda nada que vender. `why`: por qué todavía no.
+     */
+    bankruptcy(g) {
+      const p = g.p, at = p.flags.quiebra;
+      const debt = Math.max(0, -p.money) + U.sum(p.loans, (l) => l.left) - Math.max(0, p.money);
+      const goods = p.assets.length || p.business || (p.companies || []).length || U.sum(Object.values(p.inv)) > 0 ||
+        Object.values(p.portfolio || {}).some((h) => h.shares > 0);
+      const show = p.age >= 18 && debt > BANKRUPT_DEBT && !goods;
+      const why = show && at != null && p.age < at + BANKRUPT_WAIT ? `Ya quebraste a los ${at}. Podrás volver a hacerlo a los ${at + BANKRUPT_WAIT}.` : null;
+      return { show, why, ok: show && !why, debt };
+    },
+
+    bankrupt(g) {
+      const p = g.p, B = money.bankruptcy(g);
+      if (!B.ok) return B.why || 'El juez revisó tus cuentas: todavía no te corresponde la quiebra.';
+      const cash = Math.max(0, p.money);
+      MV.fx.money(g, -p.money);
+      p.loans = [];
+      p.flags.quiebra = p.age;
+      MV.fx.stat(g, 'happy', -15);
+      return `Declaraste la quiebra. El juez firmó, los bancos lloraron y tus deudas desaparecieron.${cash ? ` Los ${U.money(cash)} que tenías se fueron con los acreedores.` : ''} Te queda la ropa puesta y la dignidad en cuotas. Por ${NO_CREDIT} años ningún banco te presta ni para un café.`;
+    },
+
     // — Mercado de bienes —
     listings(g, kind) {
       const key = 'mkt_' + kind;
@@ -293,6 +327,7 @@
       const down = mortgage ? Math.round(item.value * 0.2) : item.value;
       if (p.money < down) return `No te alcanza. Necesitas ${U.money(down)}.`;
       if (mortgage) {
+        if (money.creditBlock(g)) return money.creditBlock(g);
         if (!p.job && !p.business && p.money < item.value * 0.5) return 'El banco no da hipotecas a gente sin ingresos. Qué raro, ¿no?';
         if (p.record.length > 2) return 'El banco revisó tus antecedentes y se rió.';
       }

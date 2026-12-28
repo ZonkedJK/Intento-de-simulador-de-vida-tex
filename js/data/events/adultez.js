@@ -174,7 +174,7 @@
   ev({ id: 'loteria_oficina', age: [20, 64], when: H.job, icon: '🎟️', scene: 'trabajo', title: 'La vaquita',
     text: 'Tus compañeros juntan dinero para comprar lotería en grupo.',
     choices: [
-      { t: 'Poner $20', eff: { money: -20, p: 0.01, ok: { money: [200000, 600000], happy: 20, msg: '¡¡GANARON!! Tu parte: {amount}. La mitad de la oficina renunció ese mismo día.' }, ko: { msg: 'No ganaron. Como siempre. Pero se rieron imaginando qué harían.' } } },
+      { t: 'Poner $20', eff: { money: -20, p: 0.01, ok: { money: [20000, 60000], happy: 20, msg: '¡¡GANARON!! Tu parte: {amount}. La mitad de la oficina renunció ese mismo día.' }, ko: { msg: 'No ganaron. Como siempre. Pero se rieron imaginando qué harían.' } } },
       { t: 'No participar', eff: (g) => { if (U.chance(0.01)) { fx.stat(g, 'happy', -20); return 'No pusiste dinero. GANARON. Ya no tienes compañeros, todos renunciaron millonarios.'; } return 'No participaste. No ganaron. Tenías razón.'; } }
     ] });
   ev({ id: 'bunker', age: [25, 90], icon: '☢️', title: 'El fin del mundo',

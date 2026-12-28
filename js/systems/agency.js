@@ -242,6 +242,10 @@
   const selfDeal = (how) => (g) => {
     const p = g.p, job = p.job;
     if (!job || !careerOk(p)) return 'Ya no tienes contrato que negociar.';
+    // En un equipo, el sueldo negociado tiene tope.
+    const capped = job.type === 'sport' && !agency.recomputed(job);
+    const cap = capped ? MV.sys.sports.salaryCap(job) : Infinity;
+    if (job.salary >= cap) return `Ya cobras el tope de tu categoría (${U.money(cap)} al año). Para ganar más, primero hay que subir.`;
     const before = job.salary, r = agency.negotiate(g, how, { level: (job.level || 0) + 1, carisma: p.skills.carisma, lawyer: 0 });
     if (agency.recomputed(job)) {
       // Fama y deportes con premios: el sueldo se recalcula cada año, así que se guarda el trato.
@@ -250,10 +254,9 @@
       job.deal = Math.round(U.clamp(prev * r.factor, 0.3, 2) * 100) / 100;
     } else if (how === 'amenazar' && !r.ok) p.flags.slump = before;
     job.salary = Math.round(before * r.factor);
-    // En un equipo, negociando no se pasa del tope de la categoría.
-    if (job.type === 'sport' && !agency.recomputed(job)) job.salary = Math.min(job.salary, Math.max(before, MV.sys.sports.salaryCap(job)));
+    job.salary = Math.min(job.salary, cap);
     MV.fx.skill(g, 'carisma', 1);
-    if (r.ok && r.factor > 1.1) return `¡Lo lograste! Tu sueldo pasa de ${U.money(before)} a ${U.money(job.salary)}.`;
+    if (r.ok && r.factor > 1.1) return `¡Lo lograste! Tu sueldo pasa de ${U.money(before)} a ${U.money(job.salary)}.${job.salary >= cap ? ' Llegaste al tope de tu categoría.' : ''}`;
     if (r.ok) return `Firmaste: ahora ganas ${U.money(job.salary)}. Prudente.`;
     return how === 'amenazar' ? `Te dijeron "ahí está la puerta". Este año ganas ${U.money(job.salary)}. Duele.` : `Pediste de más y te bajaron a ${U.money(job.salary)}. Mejor contrata un mánager.`;
   };

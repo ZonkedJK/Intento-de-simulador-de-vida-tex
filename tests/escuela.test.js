@@ -1497,6 +1497,7 @@ test('la fama de abusón se paga: el curso te evita cada año que sigues molesta
 function checkMinors(g, where) {
   g.p.rels.filter((r) => r.type === 'curso').forEach((r) => {
     const n = g.people[r.id];
+    if (n && !n.alive) return; // quien murió queda con la edad que tenía; no está en el curso
     assert.ok(n && n.age <= 17, `${where}: compañero de ${n && n.age} años con el jugador de ${g.p.age}`);
     if (g.p.age >= 18) assert.ok(!MV.sys.rels.actions(g, r, n).some((a) => a.id === 'coquetear'), `${where}: coquetear con ${n.first} a los ${g.p.age}`);
   });
@@ -1506,8 +1507,7 @@ function checkMinors(g, where) {
 
 test('los compañeros son siempre menores: una vida que repite y pasa por el centro de menores', () => {
   let repeats = 0, released = 0;
-  // La 13 en lugar de la 8: al correrse el azar, la 8 cae en el caso del compañero que cumple 18 (ya estaba antes).
-  for (const s of [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13]) {
+  for (let s = 1; s <= 12; s++) {
     MV.rng.seed(s);
     const g = game(MV, s, 5);
     const p = g.p;

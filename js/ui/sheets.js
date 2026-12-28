@@ -266,11 +266,20 @@
 
   const HOUSING = { padres: 'En casa de la familia', alquiler: 'Alquilando', propia: 'En tu propia casa', calle: 'En la calle' };
 
+  /** "Declararte en quiebra": solo aparece si te corresponde. */
+  function bankruptRow(g) {
+    const M = MV.sys.money, B = M.bankruptcy(g);
+    if (!B.show) return null;
+    return h('div', { class: 'list', id: 'bankrupt' }, UI.row('🏳️', 'Declararte en quiebra', B.why || 'Borra tus deudas y préstamos. Luego, 7 años sin crédito', null,
+      () => UI.confirm('¿Declararte en quiebra? Se borran tus deudas, pero por 7 años no habrá préstamos ni hipotecas, y te va a doler.', () => UI.runSystem('🏳️', () => M.bankrupt(g)), 'Declararme en quiebra'), !B.ok));
+  }
+
   function renderAssets(body) {
     const g = UI.g, p = g.p;
     const debt = U.sum(p.loans, (l) => l.left);
     body.append(title('Dinero'), h('div', { class: 'box' }, kv('Efectivo', U.money(p.money)), kv('Patrimonio neto', U.money(MV.netWorth(g))), debt ? kv('Deudas', U.money(debt)) : null,
       p.age >= 18 && p.money < 0 ? h('p', { class: 'note', id: 'debt-line', style: { color: 'var(--bad)' } }, `Estás en deuda: ${U.money(-p.money)}. Interés: ${U.money(MV.sys.money.debtInterest(g))} al año.`) : null,
+      bankruptRow(g),
       p.loans.length ? h('div', null, p.loans.map((l) => h('p', { class: 'note' }, `${l.name}: debes ${U.money(l.left)} (${l.start > p.age ? 'empiezas a pagar a los ' + l.start : U.money(l.pay) + ' al año'})`))) : null));
     const news = MV.sys.world.current(g);
     body.append(h('div', { class: 'box news', id: 'world-news' }, h('b', null, `${news ? news.icon : '🌤️'} Clima económico: ${news ? news.title : 'año tranquilo'}`), h('p', { class: 'note', style: { margin: '4px 0 0' } }, MV.sys.world.describe(news))));
@@ -436,7 +445,7 @@
           const rl = h('div', { class: 'list' });
           const noLic = MV.sys.license.has(g, 'auto') ? '' : ' · necesitas licencia';
           const left = C.racesLeft(p);
-          const races = left ? `Te quedan ${left} este año` : 'No te quedan carreras este año';
+          const races = left ? `Te queda${left === 1 ? '' : 'n'} ${left} este año` : 'No te quedan carreras este año';
           rl.append(UI.row('🏁', 'Correr en circuito', `${races}. Inscripción $500. Premios hasta $8.000, sin riesgo legal${noLic}`, null, () => UI.runSystem('🏁', () => C.race(g, a.id, 'circuito')), !left || p.money < 500));
           rl.append(UI.row('🌃', 'Picada callejera', `${races}. 18+. Apuestas plata; puede venir la policía o terminar en choque${noLic}`, '›', () => UI.sheet({
             title: 'Picada callejera', icon: '🌃',
@@ -556,7 +565,8 @@
             b2.append(h('div', { class: 'box' }, h('p', null, h('b', null, it.name)), kv('Precio', U.money(it.value)), kv('Estado', UI.condBar(it.cond))));
             const ll = h('div', { class: 'list' });
             ll.append(UI.row('💵', 'Pagar al contado', U.money(it.value), null, () => { UI.popSheet(); UI.popSheet(); UI.runSystem(it.icon, () => MV.sys.money.buy(g, it, false)); }, p.money < it.value));
-            if (realty) ll.append(UI.row('🏦', 'Hipoteca a 25 años', `Entrada ${U.money(Math.round(it.value * 0.2))} · recibes ${U.money(it.value - Math.round(it.value * 0.2))}, devuelves ${U.money((it.value - Math.round(it.value * 0.2)) * MV.sys.money.LOAN_FACTOR)} en 25 años`, null, () => { UI.popSheet(); UI.popSheet(); UI.runSystem(it.icon, () => MV.sys.money.buy(g, it, true)); }, p.money < it.value * 0.2));
+            const noCredit = MV.sys.money.creditBlock(g);
+            if (realty) ll.append(UI.row('🏦', 'Hipoteca a 25 años', noCredit || `Entrada ${U.money(Math.round(it.value * 0.2))} · recibes ${U.money(it.value - Math.round(it.value * 0.2))}, devuelves ${U.money((it.value - Math.round(it.value * 0.2)) * MV.sys.money.LOAN_FACTOR)} en 25 años`, null, () => { UI.popSheet(); UI.popSheet(); UI.runSystem(it.icon, () => MV.sys.money.buy(g, it, true)); }, !!noCredit || p.money < it.value * 0.2));
             b2.append(ll);
           }
         }))));

@@ -444,7 +444,8 @@
     actions.forEach((a) => {
       const left = MV.usesLeft(UI.g, a, scope);
       const right = a.limit ? (left > 0 ? `${left}/${a.limit}` : 'Hecho') : '';
-      const row = UI.row(a.icon, a.label, a.sub, right, () => UI.runAction(a, scope, relRef), left <= 0);
+      const why = a.blockedWhy ? a.blockedWhy(UI.g) : null; // la fila se apaga y dice por qué
+      const row = UI.row(a.icon, a.label, why || a.sub, right, () => UI.runAction(a, scope, relRef), left <= 0 || !!why);
       if (!(opts && opts.fav)) { list.append(row); return; }
       const on = (UI.g.favs || []).includes(a.id);
       list.append(h('div', { class: 'row-fav' }, row, h('button', { type: 'button', class: 'fav-btn' + (on ? ' on' : ''), 'aria-pressed': String(on),

@@ -814,7 +814,7 @@ test('los textos nuevos concuerdan con el género', () => {
 });
 
 /** Dibuja la hoja Ocupación con un DOM mínimo. Como el real, `append` escribe lo que no sea un nodo ("null" incluido). */
-function workSheetText(MV, g) {
+function workSheetText(MV, g, show) {
   const node = (text) => {
     const el = { text, kids: [], style: {}, setAttribute() {}, addEventListener() {}, appendChild(c) { el.kids.push(c); return c; },
       append(...cs) { cs.forEach((c) => el.kids.push(c && typeof c === 'object' ? c : node(String(c)))); },
@@ -828,7 +828,7 @@ function workSheetText(MV, g) {
   MV.UI.g = g;
   MV.UI.sheet = (o) => o.render(body);
   MV.UI.avatar = () => node('');
-  MV.UI.showWork();
+  if (show) show(body); else MV.UI.showWork();
   const read = (el) => [el.text || ''].concat(el.kids.map(read)).join(' ');
   return read(body);
 }
@@ -840,4 +840,21 @@ test('Ocupación no escribe "null" al trabajar, con pensión suspendida o sin el
   assert.ok(!/\bnull\b|undefined/.test(workSheetText(MV, g)));
   g.p.pension = 5000;
   assert.match(workSheetText(MV, g), /pensión de \$5\.000 al año está suspendida/);
+});
+
+test('las filas dicen la quiebra, por qué el banco no presta y cuántas carreras quedan', () => {
+  const MV = load({ seed: 61 });
+  const g = adult(MV, 61, -40000);
+  const assets = () => workSheetText(MV, g, () => MV.UI.showAssets());
+  assert.match(assets(), /Declararte en quiebra/);
+  MV.sys.money.bankrupt(g);
+  assert.ok(!/Declararte en quiebra/.test(assets()));
+  const loans = workSheetText(MV, g, (body) => body.append(MV.UI.actionList([MV.ACTS.find((a) => a.id === 'prestamo')])));
+  assert.match(loans, /ningún banco te presta/);
+  g.p.money = 1e8; g.p.licenses = { auto: true }; g.p.license = true;
+  MV.sys.money.buyCar(g, MV.CAR_CATALOG[0].id, 'rojo');
+  const car = g.p.assets[g.p.assets.length - 1];
+  g.p.yearActs.carreras = 2;
+  MV.UI.carSVG = () => '';
+  assert.match(workSheetText(MV, g, () => MV.UI.showAsset(car.id)), /Te queda 1 este año/);
 });

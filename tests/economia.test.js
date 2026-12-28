@@ -747,3 +747,99 @@ test('40 años de obras: un programador que canta llega a $3M-$6M; cinco obras a
   const all = quantile(sorted(five), 0.5);
   assert.ok(all > 8e6 && all < 15e6, `cinco obras al año: ${all}`);
 });
+
+// ——— Ronda 1: quiebra personal ———
+function broke(seed, age) {
+  const g = adult(seed, -30000, age == null ? 30 : age);
+  g.p.loans.push({ id: 'l', name: 'Préstamo personal', left: 50000, pay: 10000, start: g.p.age + 1 });
+  return g;
+}
+
+test('quiebra: solo adultos, con más de $20.000 de deuda y nada que vender', () => {
+  assert.ok(Money.bankruptcy(broke(410)).ok);
+  assert.ok(!Money.bankruptcy(broke(410, 17)).show);
+  const small = adult(411, -19000);
+  assert.ok(!Money.bankruptcy(small).show);
+  const rich = broke(412); rich.p.money = 100000;
+  assert.ok(!Money.bankruptcy(rich).show, 'con efectivo para pagar no hay quiebra');
+  [(g) => own(g, 'lujo', 1000), (g) => { g.p.inv.plazo = 100; }, (g) => { MV.sys.market.ensure(g); g.p.portfolio.BSUR = { shares: 1, cost: 40 }; },
+    (g) => { g.p.business = { type: MV.BUSINESSES[0].id, value: 1000 }; }, (g) => { g.p.companies = [{ type: 'apps', value: 0, cash: 0 }]; }].forEach((give) => {
+    const g = broke(413); give(g);
+    assert.ok(!Money.bankruptcy(g).show);
+    Money.bankrupt(g);
+    assert.equal(g.p.money, -30000);
+  });
+});
+
+test('quiebra: borra la deuda y los préstamos, y cuesta 7 años sin crédito y no repetir en 10', () => {
+  const g = broke(414);
+  g.p.stats.happy = 80;
+  const msg = Money.bankrupt(g);
+  assert.match(msg, /quiebra/i);
+  assert.equal(g.p.money, 0); assert.equal(g.p.loans.length, 0); assert.equal(g.p.stats.happy, 65);
+  g.p.job = { id: 'cajero', level: 0, salary: 30000, perf: 50, years: 1, start: 20, type: 'full' };
+  g.p.age = 36;
+  assert.match(MV.doAction(g, act('prestamo'), 5000).msg, /quiebra/i);
+  assert.equal(g.p.loans.length, 0);
+  assert.match(act('prestamo').blockedWhy(g), /hasta los 37/);
+  g.p.money = 50000;
+  assert.match(Money.buy(g, { type: 'casa', kind: 'Casa', icon: 'x', name: 'C', value: 100000, cond: 100 }, true), /quiebra/i);
+  assert.equal(g.p.assets.length, 0);
+  g.p.age = 37; g.p.yearActs = {};
+  assert.equal(act('prestamo').blockedWhy(g), null);
+  MV.doAction(g, act('prestamo'), 5000);
+  assert.equal(g.p.loans.length, 1);
+  g.p.loans[0].left = 60000; g.p.money = 0; g.p.age = 39;
+  assert.ok(Money.bankruptcy(g).show); assert.match(Money.bankruptcy(g).why, /a los 40/);
+  Money.bankrupt(g);
+  assert.equal(g.p.loans.length, 1);
+  g.p.age = 40;
+  assert.ok(Money.bankruptcy(g).ok);
+});
+
+test('quiebra: el heredero no la arrastra', () => {
+  const g = broke(415);
+  Money.bankrupt(g);
+  const kid = MV.newNPC(g, { age: 25 });
+  MV.addRel(g, kid, 'hijo', 80);
+  MV.sys.legacy.die(g, 'x');
+  const heir = MV.sys.legacy.continueAs(g, kid.id);
+  assert.equal(Money.creditBlock(heir), null);
+});
+
+// ——— Ronda 1: menores ———
+test('la vaquita reparte entre $20.000 y $60.000', () => {
+  const d = MV.EV.byId.loteria_oficina;
+  assert.deepEqual(d.choices[0].eff.ok.money, [20000, 60000]);
+});
+
+test('blackjack y "demandar a la revista": no dan plata en promedio', () => {
+  [[50, -4], [80, 0], [100, 0]].forEach(([smarts, max]) => {
+    const v = ev('blackjack', 100, smarts, 40, 40000);
+    assert.ok(v < max + 1 && v > -15, `blackjack con ${smarts}: ${v}`);
+  });
+  const g = adult(416, 1e8);
+  g.p.fame = 80;
+  let total = 0;
+  for (let i = 0; i < 20000; i++) {
+    g.queue = []; MV.EV.push(g, 'escandalo', {}, true);
+    const before = g.p.money;
+    MV.EV.choose(g, 0);
+    total += g.p.money - before;
+  }
+  assert.ok(total / 20000 < 0 && total / 20000 > -1500, `revista ${total / 20000}`);
+});
+
+test('en el tope, negociar dice que llegaste al tope y no "¡Lo lograste!"', () => {
+  const J = MV.jobById('sport_futbol');
+  for (let s = 0; s < 30; s++) {
+    const g = adult(420 + s, 1000, 24);
+    MV.sys.career.hire(g, J, 1);
+    g.p.job.salary = 2 * J.pay[1]; g.p.skills.carisma = 100;
+    choose(g, 'negociar_propio', {});
+    const res = MV.EV.choose(g, 0);
+    assert.ok(!/Lo lograste|Firmaste/.test(res.msg), res.msg);
+    assert.match(res.msg, /tope/);
+    assert.equal(g.p.job.salary, 2 * J.pay[1]);
+  }
+});
