@@ -89,12 +89,14 @@
     ] });
 
   // — Dinero y salud —
+  /** El bien más barato que se puede vender hoy (sin que la hipoteca lo impida). */
+  const cheapest = (g) => g.p.assets.filter((a) => MV.sys.money.canSell(g, a, MV.sys.money.estimate(a))).sort((x, y) => x.value - y.value)[0];
   ev({ id: 'prestamista', age: [18, 90], when: (g) => g.p.money < -3000, icon: '🦈', title: 'Dinero "fácil"',
     text: 'Las deudas te ahogan. Un tipo con cadena de oro te ofrece $10.000 "sin papeles ni preguntas".',
     choices: [
       { t: 'Aceptar', eff: (g) => { fx.money(g, 10000); MV.EV.later(g, 'prestamista_cobra', U.int(1, 2)); return 'Aceptaste los $10.000. Él sonrió mostrando un diente de oro.'; } },
       { t: 'Rechazar', eff: { stress: 4, msg: 'Rechazaste. Sigues con deudas, pero con todas tus rodillas.' } },
-      { t: 'Vender algo para salir del pozo', when: (g) => g.p.assets.length > 0, eff: (g) => { const a = g.p.assets.slice().sort((x, y) => x.value - y.value)[0]; return MV.sys.money.sell(g, a.id); } },
+      { t: 'Vender algo para salir del pozo', when: (g) => !!cheapest(g), eff: (g) => MV.sys.money.sell(g, cheapest(g).id) },
       { t: 'Pedir ayuda a la familia', eff: (g) => { const fam = MV.rels(g, ['padre', 'hermano', 'abuelo']).filter(({ n, r }) => n.species === 'humano' && r.rel >= 40 && n.money > 2000); if (fam.length) { const x = fam[0], amt = Math.min(6000, Math.round(x.n.money * 0.3)); x.n.money -= amt; fx.money(g, amt); x.r.rel = U.clamp(x.r.rel - 5, 0, 100); return `${x.n.first} te prestó ${U.money(amt)} sin cadena de oro ni intereses. Solo un sermón.`; } fx.stat(g, 'stress', 2); return 'Tu familia te mandó un audio de 7 minutos con consejos. Sin dinero.'; } }
     ] });
   ev({ id: 'vida_calle', age: [16, 110], cd: 1, w: 6, when: (g) => g.p.housing === 'calle', icon: '📦', scene: 'ciudad', title: 'Vivir en la calle',
@@ -237,11 +239,13 @@
     ] });
   // Partir la diferencia, sin pasar lo que el comprador está dispuesto a pagar.
   const haggle = (ctx) => Math.round(Math.min((ctx.asking + ctx.offer) / 2, ctx.willing || Infinity));
+  // Solo se puede aceptar lo que alcance para la hipoteca (si el bien ya no está, que lo diga la venta).
+  const covers = (g, ctx, price) => { const a = g.p.assets.find((x) => x.id === ctx.asset); return !a || MV.sys.money.canSell(g, a, price); };
   ev({ id: 'contraoferta', manual: true, prison: 'any', icon: '🤝', scene: 'ciudad', title: 'Contraoferta',
     text: (g, ctx) => `Pediste ${U.money(ctx.asking)} por ${ctx.aname}. El comprador dice que es mucho y ofrece ${U.money(ctx.offer)}.`,
     choices: [
-      { t: (g, ctx) => `✅ Aceptar ${U.money(ctx.offer)}`, eff: (g, ctx) => MV.sys.money.sellFor(g, ctx.asset, ctx.offer) },
-      { t: (g, ctx) => `🤏 Proponer ${U.money(haggle(ctx))}`, eff: (g, ctx) => {
+      { t: (g, ctx) => `✅ Aceptar ${U.money(ctx.offer)}`, when: (g, ctx) => covers(g, ctx, ctx.offer), eff: (g, ctx) => MV.sys.money.sellFor(g, ctx.asset, ctx.offer) },
+      { t: (g, ctx) => `🤏 Proponer ${U.money(haggle(ctx))}`, when: (g, ctx) => covers(g, ctx, haggle(ctx)), eff: (g, ctx) => {
         const mid = haggle(ctx);
         if (U.chance(0.45 + g.p.skills.carisma / 300)) { fx.skill(g, 'carisma', 1); return 'El comprador aceptó partir la diferencia. ' + MV.sys.money.sellFor(g, ctx.asset, mid); }
         return 'El comprador se ofendió y se fue. Te quedas con tu bien (por ahora).';

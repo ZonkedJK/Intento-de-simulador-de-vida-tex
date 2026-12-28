@@ -97,10 +97,12 @@
     },
     choices: [
       { t: (g, ctx) => { const a = rentedOf(g, ctx); return a ? `Vender por ${U.money(offer(a))}` : 'Vender'; }, sub: 'Sin comisiones ni visitas',
+        when: (g, ctx) => { const a = rentedOf(g, ctx); return !a || MV.sys.money.canSell(g, a, offer(a)); },
         eff: (g, ctx) => {
           const a = rentedOf(g, ctx); if (!a) return GONE;
           const t = a.rent.tenant || {};
-          return `${MV.sys.money.sellFor(g, a.id, offer(a))} ${t.name || 'Tu inquilino'} ya está eligiendo cortinas.`;
+          const res = MV.sys.money.sellFor(g, a.id, offer(a));
+          return g.p.assets.includes(a) ? res : `${res} ${t.name || 'Tu inquilino'} ya está eligiendo cortinas.`;
         } },
       { t: 'No vender', sub: 'Sigue alquilando',
         eff: (g, ctx) => {

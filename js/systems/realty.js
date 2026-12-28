@@ -145,7 +145,7 @@
         amount += r;
         lines.push(`alquiler de ${a.name} ${U.money(r)}`);
         if (broke) MV.EV.push(g, 'inquilino_rompe', { asset: a.id });
-        else if (U.chance(0.05)) MV.EV.push(g, 'inquilino_compra', { asset: a.id });
+        else if (U.chance(0.05)) { if (MV.sys.money.canSell(g, a, Math.round(a.value * 1.05))) MV.EV.push(g, 'inquilino_compra', { asset: a.id }); }
         else if (U.chance(0.08)) MV.EV.push(g, 'inquilino_se_va', { asset: a.id });
       });
       return { amount, lines };

@@ -493,3 +493,79 @@ test('divorcio al cerrar el año: cuenta lo que moviste a las empresas en el añ
   MV.sys.rels.divorce(g, n, true, true);
   assert.ok(n.money - m0 >= 200000, `${n.money - m0}`);
 });
+
+// ——— Ronda 1: ventas que se rechazan y bienes hipotecados ———
+/** Casa con una hipoteca mayor de lo que dan por ella. */
+function underwater(g, extra) {
+  const a = own(g, 'casa', 100000, Object.assign({ name: 'La Casa' }, extra || {}));
+  g.p.loans.push({ id: 'h' + a.id, name: 'Hipoteca', left: 130000, pay: 5000, start: g.p.age + 1, assetId: a.id });
+  return a;
+}
+const rentExtra = () => ({ cond: 60, rented: true, rent: { level: 'normal', tenant: { name: 'Pepe', kind: 'puntual' }, since: 20 } });
+function choose(g, id, ctx) {
+  g.queue = [];
+  MV.EV.push(g, id, ctx, true);
+  return MV.EV.view(g);
+}
+
+test('el inquilino no ofrece comprar una casa que no se puede vender', () => {
+  const g = adult(330, 0);
+  const a = underwater(g, rentExtra());
+  const v = choose(g, 'inquilino_compra', { asset: a.id });
+  assert.ok(!v.choices.some((c) => /^Vender/.test(c.label)), v.choices.map((c) => c.label).join());
+  for (let s = 0; s < 400; s++) {
+    const h = adult(2000 + s, 0);
+    underwater(h, rentExtra());
+    h.queue = [];
+    MV.sys.realty.income(h);
+    assert.ok(!h.queue.some((q) => q.id === 'inquilino_compra'));
+  }
+});
+
+test('las cortinas solo aparecen si la venta se hizo', () => {
+  const g = adult(331, 1e6);
+  const a = underwater(g, rentExtra());
+  choose(g, 'inquilino_compra', { asset: a.id });
+  g.p.money = 0; // se quedó sin efectivo con la oferta ya en pantalla
+  const res = MV.EV.choose(g, 0);
+  assert.equal(g.p.assets.length, 1);
+  assert.ok(!/cortinas/.test(res.msg || ''), res.msg);
+});
+
+test('"vender algo para salir del pozo" elige un bien que se pueda vender', () => {
+  const g = adult(332, -5000);
+  underwater(g);
+  own(g, 'lujo', 200000, { name: 'Cuadro' });
+  const v = choose(g, 'prestamista', {});
+  const sellIt = v.choices.find((c) => /Vender algo/.test(c.label));
+  assert.ok(sellIt);
+  MV.EV.choose(g, sellIt.i);
+  assert.deepEqual(g.p.assets.map((a) => a.name), ['La Casa']);
+  const h = adult(333, -5000);
+  underwater(h);
+  assert.ok(!choose(h, 'prestamista', {}).choices.some((c) => /Vender algo/.test(c.label)));
+});
+
+test('no se ofrece aceptar una contraoferta que no cubre la hipoteca', () => {
+  const g = adult(334, 0);
+  const a = underwater(g);
+  const v = choose(g, 'contraoferta', { asset: a.id, aname: a.name, offer: 80000, asking: 150000, willing: 85000 });
+  assert.equal(v.choices.length, 1, v.choices.map((c) => c.label).join());
+});
+
+test('el banco vende también lo que vale menos que su hipoteca: lo que falta queda como deuda', () => {
+  const g = adult(335, -40000);
+  const a = underwater(g);
+  g.p.housing = 'propia'; g.p.home = a.id;
+  Money.collect(g);
+  assert.equal(g.p.assets.length, 0); assert.equal(g.p.loans.length, 0);
+  assert.equal(g.p.money, -40000 + 85000 - 130000);
+  assert.match(logText(g), /La Casa/); assert.match(logText(g), /deuda/);
+  // La casa donde vives, al final: primero cae la otra, aunque también esté hipotecada.
+  const h = adult(336, -40000);
+  const home = underwater(h, { name: 'Tu casa' }); underwater(h, { name: 'La otra' });
+  h.p.housing = 'propia'; h.p.home = home.id;
+  Money.collect(h);
+  const log = logText(h);
+  assert.ok(log.indexOf('La otra') >= 0 && log.indexOf('La otra') < log.indexOf('Tu casa'), log);
+});

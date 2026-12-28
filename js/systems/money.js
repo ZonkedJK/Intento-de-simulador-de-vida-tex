@@ -239,7 +239,7 @@
       const p = g.p;
       const deep = () => p.money < DEBT_LIMIT;
       if (p.age < 18 || !deep()) return;
-      const say = (what, price) => MV.log(g, `El banco vendió ${what} por ${U.money(price)} para cubrir tu deuda.`, '🏦', 'bad');
+      const say = (what, price, short) => MV.log(g, `El banco vendió ${what} por ${U.money(price)} para cubrir tu deuda.${short > 0 ? ` No alcanzó para la hipoteca: los ${U.money(short)} que faltan quedan como deuda.` : ''}`, '🏦', 'bad');
       Object.keys(INV).forEach((k) => {
         const amt = p.inv[k];
         if (!deep() || !(amt > 0)) return;
@@ -253,17 +253,17 @@
         say(`tus acciones de ${id}`, p.money - before);
       });
       while (deep()) {
+        // También lo que vale menos que su hipoteca: así una hipoteca impaga termina en la pérdida de la casa.
         const offers = p.assets.map((a) => {
           const price = Math.round(appraisal(a) * BANK_PRICE), loan = p.loans.find((l) => l.assetId === a.id);
-          return { a, price, net: price - (loan ? loan.left : 0), home: p.housing === 'propia' && p.home === a.id };
-        }).filter((o) => o.net > 0).sort((x, y) => x.price - y.price);
+          return { a, price, loan: !!loan, net: price - (loan ? loan.left : 0), home: p.housing === 'propia' && p.home === a.id };
+        }).sort((x, y) => x.price - y.price);
         const others = offers.filter((o) => !o.home), pool = others.length ? others : offers;
         if (!pool.length) return;
-        // El más barato que alcance; si ninguno alcanza solo, el que más deja.
-        const pick = pool.find((o) => p.money + o.net >= DEBT_LIMIT) || pool.reduce((m, o) => (o.net > m.net ? o : m));
-        const loan = p.loans.some((l) => l.assetId === pick.a.id);
-        money.sellFor(g, pick.a.id, pick.price);
-        say(`${pick.a.name}${loan ? ' (y canceló su hipoteca)' : ''}`, pick.price);
+        // El más barato que alcance; si ninguno alcanza solo, el que más deja (o el que menos deuda agrega).
+        const pick = pool.find((o) => o.net > 0 && p.money + o.net >= DEBT_LIMIT) || pool.reduce((m, o) => (o.net > m.net ? o : m));
+        money.sellFor(g, pick.a.id, pick.price, true);
+        say(`${pick.a.name}${pick.loan && pick.net >= 0 ? ' (y canceló su hipoteca)' : ''}`, pick.price, -pick.net);
       }
     },
 
@@ -366,7 +366,13 @@
       return `Pediste ${U.money(asking)} por ${a.name}. Un comprador lo pensó...`;
     },
 
-    sellFor(g, assetId, price) {
+    /** ¿Alcanza para vender a este precio? Si no cubre la hipoteca, hay que tener efectivo para la diferencia. */
+    canSell(g, a, price) {
+      const loan = g.p.loans.find((l) => l.assetId === a.id);
+      return !loan || price >= loan.left || g.p.money + price - loan.left >= 0;
+    },
+
+    sellFor(g, assetId, price, forced) {
       const p = g.p;
       const a = p.assets.find((x) => x.id === assetId);
       if (!a) return 'No tienes eso.';
@@ -374,7 +380,7 @@
       const loan = p.loans.find((l) => l.assetId === a.id);
       let net = price;
       // Vender por menos de lo que falta de la hipoteca, sin efectivo para la diferencia, no se puede.
-      if (loan && price < loan.left && p.money + price - loan.left < 0) return `No puedes venderla así: la hipoteca pendiente es de ${U.money(loan.left)} y no te alcanza para pagar la diferencia.`;
+      if (!forced && !money.canSell(g, a, price)) return `No puedes venderla así: la hipoteca pendiente es de ${U.money(loan.left)} y no te alcanza para pagar la diferencia.`;
       if (loan) { net -= loan.left; p.loans = p.loans.filter((l) => l !== loan); }
       MV.fx.money(g, net);
       p.assets = p.assets.filter((x) => x !== a);
