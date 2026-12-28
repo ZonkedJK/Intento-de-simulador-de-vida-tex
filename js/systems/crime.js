@@ -72,7 +72,7 @@
       const added = crime.jail(g, years, ctx.crime);
       if (inside) {
         const left = p.prison.left;
-        return `Culpable de ${ctx.crime.toLowerCase()}. ${added ? `Se suman ${added} año${added > 1 ? 's' : ''} a lo que te quedaba` : 'Ya no te pueden sumar más años'}: te falta${left > 1 ? 'n' : ''} ${left}.`;
+        return `Culpable de ${ctx.crime.toLowerCase()}. ${added ? `${added > 1 ? `Se suman ${added} años` : 'Se suma 1 año'} a lo que te quedaba` : 'Ya no te pueden sumar más años'}: te falta${left > 1 ? 'n' : ''} ${left}.`;
       }
       return p.age < 18 ? `Culpable. Te enviaron a un centro de menores por ${years} año${years > 1 ? 's' : ''}.` :
         `Culpable de ${ctx.crime.toLowerCase()}. Condena: ${years} año${years > 1 ? 's' : ''} de prisión.`;
@@ -140,7 +140,7 @@
       if (p.wanted > 0 && !p.prison) {
         if (U.chance(0.18)) {
           const kid = p.age < 18;
-          const yrs = Math.min(p.wanted + U.int(2, 5), kid ? 3 : Infinity);
+          const yrs = Math.min(p.wanted + U.int(2, 5), crime.maxLeft(p));
           crime.jail(g, yrs, kid ? 'Fuga del centro' : 'Fuga de prisión', true);
           MV.EV.info(g, { title: 'Te atraparon', text: `La policía te encontró. Vuelves ${kid ? 'al centro de menores' : 'a la cárcel'}. ${crime.losses(g)}`, icon: '🚨', scene: 'carcel' });
         } else MV.fx.stat(g, 'stress', 8);
