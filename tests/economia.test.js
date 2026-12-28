@@ -96,6 +96,26 @@ test('cripto: a 40 años la mediana queda cerca de lo invertido', () => {
   assert.ok(med > 0.25 && med < 2.5, `mediana ${med}`);
 });
 
+test('cripto: ni con un desplome se pierde más del 75 % en un año, y con noticias la mediana no se hunde', () => {
+  const vals = [];
+  for (let s = 1; s <= 200; s++) {
+    const g = adult(s, 0, 20);
+    let v = 1;
+    for (let y = 0; y < 40; y++) {
+      g.p.age++; g.year++; g.log.push({ age: g.p.age, year: g.year, items: [] });
+      MV.sys.world.yearly(g);
+      g.p.inv = { plazo: 0, indice: 0, acciones: 0, cripto: 1e9 }; g.p.money = 1e9; g.p.loans = [];
+      Money.yearly(g);
+      const r = g.p.inv.cripto / 1e9;
+      assert.ok(r >= 0.25, `quedó ${r}`);
+      v *= r;
+    }
+    vals.push(v);
+  }
+  const med = quantile(sorted(vals), 0.5);
+  assert.ok(med > 0.1 && med < 4, `mediana ${med}`);
+});
+
 // ——— 4 y 5. Empresas ———
 /** 20 años de gestión: se repone la caja, se contrata lo mejor y se hace lo propio de cada tipo. */
 function firm20(type, seed, money) {

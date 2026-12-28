@@ -8,7 +8,7 @@
     plazo: { name: 'Plazo fijo', icon: '🏦', ret: [0.01, 0.04], desc: 'Seguro y aburrido' },
     indice: { name: 'Fondo indexado', icon: '📊', ret: [-0.18, 0.26], desc: 'Riesgo moderado' },
     acciones: { name: 'Acciones de riesgo', icon: '📈', ret: [-0.45, 0.7], desc: 'Montaña rusa' },
-    cripto: { name: 'Criptomonedas', icon: '🪙', ret: [-0.75, 1.0], desc: 'Casino con gráficos' }
+    cripto: { name: 'Criptomonedas', icon: '🪙', ret: [-0.75, 1.0], floor: -0.75, desc: 'Casino con gráficos' }
   };
   MV.INVEST = INV;
 
@@ -182,7 +182,7 @@
       const world = MV.sys.world.mods(g);
       Object.keys(INV).forEach((k) => {
         if (p.inv[k] > 0) {
-          const r = Math.max(-1, U.float(INV[k].ret[0], INV[k].ret[1]) + (world.inv[k] || 0));
+          const r = Math.max(INV[k].floor || -1, U.float(INV[k].ret[0], INV[k].ret[1]) + (world.inv[k] || 0));
           const d = Math.round(p.inv[k] * r);
           p.inv[k] = Math.max(0, p.inv[k] + d);
           if (Math.abs(d) > 500) MV.log(g, `${INV[k].icon} ${INV[k].name}: ${d >= 0 ? 'ganaste' : 'perdiste'} ${U.money(Math.abs(d))} (${Math.round(r * 100)}%).`, d >= 0 ? '📈' : '📉', d >= 0 ? 'good' : 'bad');
