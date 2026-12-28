@@ -119,10 +119,10 @@
         out.push(`Pierdes tu puesto de ${MV.sys.career.title(p)}.`);
         MV.sys.career.leave(g, 'prisión');
       }
-      if (MV.sys.edu.inHigher(p)) out.push(`Tus estudios de ${MV.sys.edu.stageName(e)} quedan suspendidos: no avanzan ni se cobran. Al salir puedes seguir, pero si pasan más de ${MV.sys.edu.MAX_AWAY} años te dan de baja.`);
+      if (MV.sys.edu.inHigher(p)) out.push(`Tus estudios de ${MV.sys.edu.stageName(e)} quedan suspendidos: no avanzan, no se cobra la cuota${e.payer === 'prestamo' ? ' y el préstamo de la carrera espera' : ''}. Al salir puedes seguir, pero si pasan más de ${MV.sys.edu.MAX_AWAY} años te dan de baja.`);
       else if (e.stage) out.push('La escuela queda en pausa hasta que salgas.');
       if (p.job) out.push('La familia no te suelta, pero mientras estés adentro no hay ascensos ni encargos.');
-      out.push(`Tus cosas y tus deudas te esperan afuera. Adentro puedes portarte bien, leer y ${kid ? 'trabajar en el taller' : 'apelar'}; a tu gente puedes escribirle, llamarla, pedirle que te visite o pedirle dinero.`);
+      out.push(`Tus cosas te esperan afuera, y tus ${MV.sys.edu.inHigher(p) ? 'otras ' : ''}deudas se siguen cobrando. Adentro puedes portarte bien, leer y ${kid ? 'trabajar en el taller' : 'apelar'}; a tu gente puedes escribirle, llamarla, pedirle que te visite o pedirle dinero.`);
       return out.join(' ');
     },
 

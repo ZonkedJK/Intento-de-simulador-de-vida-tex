@@ -33,7 +33,10 @@
       if (!edu.inHigher(g.p)) return;
       e.away = (e.away || 0) + 1;
       const name = edu.stageName(e);
-      if (e.away <= edu.MAX_AWAY) { MV.log(g, `Tus estudios de ${name} siguen suspendidos mientras estés adentro.`, '⏸️'); return; }
+      if (e.away <= edu.MAX_AWAY) {
+        // El préstamo de la carrera también espera: se corre un año.
+        const loan = e.payer === 'prestamo' && g.p.loans.find((l) => l.name === 'Préstamo estudiantil');
+        if (loan) loan.start++; MV.log(g, `Tus estudios de ${name} siguen suspendidos mientras estés adentro.`, '⏸️'); return; }
       e.stage = null; e.dropped = true; delete e.away;
       MV.sys.school.clearProf(g);
       MV.EV.info(g, { title: 'Baja de la carrera', text: `Pasaron más de ${edu.MAX_AWAY} años: te dieron de baja de ${name}.`, icon: '🚪', scene: 'carcel' });

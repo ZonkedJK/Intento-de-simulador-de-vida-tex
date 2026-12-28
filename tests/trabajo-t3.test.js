@@ -311,3 +311,171 @@ test('actor, músico, modelo y político se jubilan desde los 55 con pensión; l
   MV.sys.retirement.retireWithSavings(g);
   assert.ok(g.p.retired && g.p.pension > 50000, 'pensión ' + g.p.pension);
 });
+
+// ——— Ronda de arreglos ———
+
+test('preso con los estudios en pausa, el préstamo de la carrera no se cobra; las otras deudas sí', () => {
+  const MV = load({ seed: 16 });
+  const g = student(MV, 40);
+  drain(MV, g); MV.ageUp(g); drain(MV, g);
+  const loan = () => g.p.loans.find((l) => l.name === 'Préstamo estudiantil');
+  MV.sys.money.addLoan(g, 'Préstamo personal', 10000, 5, g.p.age);
+  const other = () => g.p.loans.find((l) => l.name === 'Préstamo personal').left;
+  const owed = loan().left, gap = loan().start - g.p.age, before = other();
+  MV.sys.crime.jail(g, 4, 'Robo');
+  const card = JSON.stringify(g.queue[0]);
+  assert.match(card, /préstamo de la carrera espera/);
+  assert.match(card, /otras deudas se siguen cobrando/);
+  for (let i = 0; i < 4 && g.p.prison; i++) { g.p.prison.behavior = 0; drain(MV, g); MV.ageUp(g); }
+  drain(MV, g);
+  assert.equal(g.p.prison, null);
+  assert.equal(loan().left, owed, 'el préstamo de estudios no se tocó');
+  assert.equal(loan().start - g.p.age, gap);
+  assert.ok(other() < before, 'la otra deuda se pagó');
+});
+
+test('perder una elección o no presentarte con 55 o más deja jubilarte; el escándalo, no', () => {
+  const MV = load({ seed: 17 });
+  const pol = (seed, age) => {
+    const g = adult(MV, seed, age);
+    MV.sys.career.hire(g, MV.FAME.politico, 2);
+    g.p.job.start = 30; g.p.job.best = [200000];
+    return g;
+  };
+  [['derrota', 60], ['retiro', 55], ['emigración', 57]].forEach(([why, age], i) => {
+    const g = pol(50 + i, age);
+    MV.sys.career.leave(g, why);
+    assert.equal(MV.sys.retirement.canRetireIdle(g.p), true, why);
+    MV.sys.retirement.retireWithSavings(g);
+    assert.ok(g.p.pension > 40000, `${why}: ${g.p.pension}`);
+  });
+  [['escándalo', 60], ['prisión', 60], ['derrota', 54]].forEach(([why, age], i) => {
+    const g = pol(60 + i, age);
+    MV.sys.career.leave(g, why);
+    assert.equal(MV.sys.retirement.canRetireIdle(g.p), false, why + ' ' + age);
+  });
+  // Jubilarse desde el puesto no deja una segunda jubilación pendiente.
+  const g = pol(70, 60);
+  MV.sys.career.retire(g);
+  assert.equal(g.p.famePay, undefined);
+});
+
+test('una condena que solo suma un año lo dice en singular', () => {
+  const MV = load({ seed: 18 });
+  const g = adult(MV, 71, 30);
+  MV.sys.crime.jail(g, MV.SENTENCE[5][1] - 1, 'Robo');
+  const msg = MV.sys.crime.verdict(g, { crime: 'Robo', sev: 5 }, 0, true);
+  assert.match(msg, /Se suma 1 año a/);
+});
+
+test('la recaptura respeta el tope de 60 años', () => {
+  const MV = load({ seed: 19 });
+  const max = MV.SENTENCE[5][1];
+  let caught = 0;
+  for (let i = 0; i < 80 && !caught; i++) {
+    const g = adult(MV, 100 + i, 30);
+    g.p.wanted = 59;
+    MV.sys.crime.yearly(g);
+    if (!g.p.prison) continue;
+    caught++;
+    assert.equal(g.p.prison.left, max);
+  }
+  assert.ok(caught, 'nadie fue recapturado');
+});
+
+test('buscar a la mafia y fichar desde la universidad avisan qué puesto dejas', () => {
+  const MV = load({ seed: 20 });
+  const g = adult(MV, 72, 22);
+  MV.sys.career.hire(g, MV.jobById('cajero'));
+  g.p.skills.crimen = 30;
+  const mafia = () => MV.actsFor(g, 'crimen').find((a) => a.id === 'mafia');
+  assert.match(mafia().sub, /Dejas tu puesto de Cajer/);
+  g.queue.length = 0;
+  MV.EV.push(g, 'reclutamiento', Object.assign(MV.sys.sports.makeOffer(g, 'futbol', 0), { uni: true }), true);
+  const v = MV.EV.view(g);
+  v.choices.filter((c) => !/Rechazar/.test(c.label)).forEach((c) => assert.match(c.sub || '', /Dejas tu puesto de Cajer/, c.label));
+  g.p.job = null;
+  assert.equal(mafia().sub, 'Requiere Crimen 15+');
+});
+
+test('un contrato viejo de karting en $0 sube al mínimo del nivel', () => {
+  const MV = load({ seed: 21 });
+  const g = adult(MV, 73, 19);
+  MV.sys.sports.sign(g, MV.sys.sports.makeOffer(g, 'automovilismo', 0));
+  g.p.job.salary = 0; g.p.stats.health = 100;
+  MV.sys.sports.careerYearly(g, MV.jobById(g.p.job.id));
+  if (g.p.job) assert.ok(g.p.job.salary >= MV.SPORTS.automovilismo.pay[0], 'sueldo ' + g.p.job.salary);
+  else assert.fail('perdió el contrato en la prueba: cambiar de semilla');
+});
+
+test('preso no se alquila, no se abre un negocio, no se compra ni te mudas; vender y la quiebra sí', () => {
+  const MV = load({ seed: 22 });
+  const g = adult(MV, 74, 35);
+  const p = g.p, M = MV.sys.money;
+  p.money = 2e6;
+  const house = { id: 'c1', type: 'casa', kind: 'Casa', icon: '🏡', name: 'Casa', value: 100000, cond: 90 };
+  p.assets.push(house);
+  MV.sys.crime.jail(g, 5, 'Robo');
+  const snap = () => JSON.stringify([p.money, p.housing, p.home, p.assets.length, p.business]);
+  const before = snap();
+  const tries = [
+    M.rent(g, 'mono'), M.openBusiness(g, MV.BUSINESSES[0].id), M.buy(g, Object.assign({}, house, { id: 'c2' }), false),
+    M.buyCar(g, MV.CAR_CATALOG[0].id), MV.sys.realty.moveIn(g, 'c1')
+  ];
+  tries.forEach((t) => assert.match(t, /Desde la cárcel no puedes/));
+  assert.equal(snap(), before);
+  M.invest(g, Object.keys(p.inv)[0], 1000);
+  assert.equal(p.inv[Object.keys(p.inv)[0]], 1000, 'cambiar inversiones sí');
+  M.withdraw(g, Object.keys(p.inv)[0]);
+  M.sell(g, 'c1');
+  assert.equal(p.assets.length, 0, 'vender sí');
+  p.money = -50000;
+  assert.equal(M.bankrupt(g).startsWith('Declaraste la quiebra'), true, 'no queda trabado');
+});
+
+test('preso no se cobra la beca de doctorado', () => {
+  const MV = load({ seed: 23 });
+  const run = (jailed) => {
+    MV.rng.seed(5);
+    const g = adult(MV, 75, 30);
+    g.p.edu.degrees = [{ kind: 'universidad', major: 'derecho' }];
+    MV.sys.edu.start(g, 'posgrado', { type: 'doctorado', payer: 'beca' });
+    if (jailed) g.p.prison = { left: 3, total: 3, crime: 'Robo', behavior: 50 };
+    g.p.money = 100000;
+    MV.sys.money.yearly(g);
+    return g.log.length ? JSON.stringify(g.log) : '';
+  };
+  assert.match(run(false), /beca doctoral/);
+  assert.doesNotMatch(run(true), /beca doctoral/);
+});
+
+test('la pensión de la fama tiene tope', () => {
+  const MV = load({ seed: 24 });
+  const g = adult(MV, 76, 65);
+  MV.sys.career.hire(g, MV.FAME.actor, 4);
+  g.p.job.start = 20; g.p.job.best = [5000000, 4000000];
+  assert.equal(MV.sys.retirement.pensionFor(g).base, Math.round(MV.sys.retirement.FAME_CAP * 0.65));
+  g.p.job = null; g.p.famePay = 5000000;
+  assert.ok(MV.sys.retirement.pensionFor(g).base <= MV.sys.retirement.FAME_CAP * 0.65);
+});
+
+test('al salir se borra la cuenta de años en pausa', () => {
+  const MV = load({ seed: 25 });
+  const g = student(MV, 77);
+  MV.sys.crime.jail(g, 3, 'Robo');
+  drain(MV, g); MV.ageUp(g);
+  assert.equal(g.p.edu.away, 1);
+  MV.sys.crime.release(g);
+  assert.equal(g.p.edu.away, undefined);
+});
+
+test('el examen se cobra al empezar y corregirlo no vuelve a cobrar', () => {
+  const MV = load({ seed: 26 });
+  const g = adult(MV, 78, 20);
+  g.p.money = 1000;
+  const exam = MV.sys.license.begin(g, 'auto');
+  const paid = 1000 - MV.LICENSES.auto.cost;
+  assert.equal(g.p.money, paid, 'aunque se cierre, ya está cobrado');
+  MV.sys.license.take(g, 'auto', { exam, answers: exam.questions.map(() => -1), paid: true });
+  assert.equal(g.p.money, paid);
+});
