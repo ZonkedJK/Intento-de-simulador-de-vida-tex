@@ -138,6 +138,57 @@ test('con el otro progenitor vivo no hace falta tutor', () => {
   assert.ok(!elders(x.MV, ng)[0].n.tutor);
 });
 
+test('si muere el tutor, el menor recibe otro y el diario lo cuenta', () => {
+  const x = heirOf(24, 6);
+  const big = person(x.MV, x.g, 30, 'hijo', { money: 0, job: '-' });
+  const uncle = person(x.MV, x.g, 55, 'hermano');
+  const ng = dieAndContinue(x);
+  const first = elders(x.MV, ng)[0].n;
+  assert.equal(first.id, uncle.n.id);
+  x.MV.sys.people.die(ng, first, 'vejez');
+  ng.queue = [];
+  x.MV.sys.legacy.yearly(ng);
+  const t = elders(x.MV, ng);
+  assert.equal(t.length, 1);
+  assert.equal(t[0].n.id, big.n.id, 'el hermano mayor de edad toma el relevo');
+  assert.match(x.MV.relLabel(t[0].r.type, t[0].n), /^Tutora?$/);
+  assert.match(logText(ng), new RegExp(`${t[0].n.first}[^|]*es ahora tu tutora?`));
+  x.MV.sys.people.die(ng, t[0].n, 'vejez');
+  x.MV.sys.legacy.yearly(ng);
+  assert.equal(elders(x.MV, ng).length, 1, 'sin familia, se crea otro');
+  assert.ok(elders(x.MV, ng)[0].n.age >= 18);
+  // Quien nunca tuvo tutor, o ya es adulto, no recibe uno.
+  const plain = game(25, 9);
+  alone(plain.g);
+  plain.MV.sys.legacy.yearly(plain.g);
+  assert.equal(elders(plain.MV, plain.g).length, 0);
+  ng.p.age = 18;
+  x.MV.sys.people.die(ng, elders(x.MV, ng)[0].n, 'vejez');
+  x.MV.sys.legacy.yearly(ng);
+  assert.equal(elders(x.MV, ng).length, 0);
+});
+
+test('el cónyuge viudo es el primer candidato a tutor', () => {
+  const x = heirOf(26, 6);
+  person(x.MV, x.g, 70, 'padre');
+  const wife = person(x.MV, x.g, 40, 'conyuge');
+  const ng = dieAndContinue(x);
+  assert.equal(elders(x.MV, ng).length, 1);
+  assert.equal(elders(x.MV, ng)[0].n.id, wife.n.id);
+  assert.ok(elders(x.MV, ng)[0].n.tutor);
+});
+
+test('el tutor solo "administra la herencia" si hay herencia', () => {
+  const line = (money) => {
+    const x = heirOf(27, 6);
+    x.g.p.money = money; x.g.p.assets = []; x.g.p.loans = [];
+    return dieAndContinue(x).log.flatMap((y) => y.items.map((i) => i.t)).find((t) => /es ahora tu tutor/.test(t));
+  };
+  assert.match(line(100000), /administra la herencia/);
+  assert.ok(!/herencia|dinero/i.test(line(0)), line(0));
+  assert.ok(!/herencia|dinero/i.test(line(-5000)));
+});
+
 /** Junta todo lo que se puede leer: eventos (texto, opciones y resultados) y actividades. */
 function everyText(MV, g) {
   const out = [];

@@ -34,6 +34,7 @@
   const legacy = {
     yearly(g) {
       const p = g.p;
+      legacy.guardianYearly(g);
       // Desde los 14, una vez por vida: también quien continúa con un heredero más grande.
       if (p.age >= 14 && !p.aspiration && !g.evDone.elegir_aspiracion) {
         // Sin las que ya están cumplidas (un heredero puede empezar con la fortuna hecha).
@@ -202,26 +203,42 @@
     },
 
     /**
-     * Quien se hace cargo de un heredero menor sin madre ni padre vivo: un abuelo, tío o hermano mayor de edad
-     * que ya exista; si no hay, una tía o un tío. Para el motor es `padre`; en pantalla se lee "Tutor".
+     * Quien se hace cargo de un heredero menor sin madre ni padre vivo: el cónyuge que dejó el jugador anterior;
+     * si no, un abuelo, tío o hermano mayor de edad que ya exista.
      */
     guardianFor(g, ng, c) {
-      const p = ng.p, old = g.p;
-      const adults = (list) => list.map((x) => x.n).filter((n) => n.alive && n.age >= 18 && n.species === 'humano');
       const grand = (MV.relOf(g, c.id) || {}).type === 'nieto';
       // Vistos desde el heredero: abuelos (los padres del jugador anterior, o su pareja si es nieto), tíos y hermanos.
-      const grandparents = adults(MV.rels(g, grand ? ['conyuge'] : ['padre']));
-      const uncles = adults(grand ? MV.rels(g, 'hijo').filter((x) => x.n.id !== c.parentId) : MV.rels(g, 'hermano'));
-      const siblings = adults(MV.rels(ng, 'hermano'));
-      const found = grandparents[0] || uncles[0] || siblings[0];
-      let n;
-      if (found) n = ng.people[found.id] || (ng.people[found.id] = U.deepClone(found));
-      else n = MV.newNPC(ng, { age: Math.max(25, c.age + U.int(18, 35)), last: p.last, country: p.country });
+      const list = MV.rels(g, 'conyuge')
+        .concat(grand ? [] : MV.rels(g, 'padre'))
+        .concat(grand ? MV.rels(g, 'hijo').filter((x) => x.n.id !== c.parentId) : MV.rels(g, 'hermano'))
+        .concat(MV.rels(ng, 'hermano'));
+      return legacy.appointGuardian(ng, list.map((x) => x.n));
+    },
+
+    /**
+     * Nombra tutor al primer adulto vivo de la lista; si no hay, a una tía o un tío nuevo. Para el motor es
+     * `padre`; en pantalla se lee "Tutor".
+     */
+    appointGuardian(g, candidates) {
+      const p = g.p;
+      const found = candidates.find((n) => n.alive && n.age >= 18 && n.species === 'humano');
+      const n = found
+        ? g.people[found.id] || (g.people[found.id] = U.deepClone(found))
+        : MV.newNPC(g, { age: Math.max(25, p.age + U.int(18, 35)), last: p.last, country: p.country });
       n.tutor = true;
-      const r = MV.relOf(ng, n.id);
+      const r = MV.relOf(g, n.id);
       if (r) r.type = 'padre';
-      else p.rels.push({ id: n.id, type: 'padre', rel: U.int(50, 80), since: c.age });
+      else p.rels.push({ id: n.id, type: 'padre', rel: U.int(50, 80), since: p.age });
       return n;
+    },
+
+    /** Cada año: si murió quien te tenía a cargo y sigues siendo menor, otra persona toma el relevo. */
+    guardianYearly(g) {
+      const p = g.p;
+      if (p.age >= 18 || MV.rels(g, 'padre').length || !MV.rels(g, 'padre', true).some((x) => x.n.tutor)) return;
+      const n = legacy.appointGuardian(g, MV.rels(g, ['abuelo', 'hermano']).map((x) => x.n));
+      MV.log(g, `${MV.fullName(n)} es ahora tu ${U.gw(n.gender, 'tutor', 'tutora')}: desde hoy te cuida hasta que cumplas 18.`, '🫂');
     },
 
     /** El trabajo que se le vio en familia, si es un empleo del juego; si no se le vio ninguno, uno al azar. */
