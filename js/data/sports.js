@@ -6,6 +6,7 @@
    * team: deporte de equipo (sube más el Carisma) · prize: cobra premios variables en vez de sueldo fijo
    * key: pesos de estadísticas/habilidades para el nivel · start: [edad mínima, edad máxima para empezar]
    * retire: [edad en que empieza el declive, retiro obligatorio] · injury: riesgo de lesión por temporada
+   * bar: ajuste del nivel que piden para el primer contrato (+ más difícil), para que ningún deporte regale la carrera
    * quit: cómo se llama retirarse · hurt: la lesión grave en este deporte
    */
   MV.SPORTS = {
@@ -52,6 +53,7 @@
       pay: [14000, 750000, 5200000, 21000000, 31000000],
       clubs: ['Tiburones del Golfo', 'Leones de la Capital', 'Navegantes del Caribe', 'Águilas de Monterrey Sur', 'Cardenales del Valle'],
       trophies: ['la gran serie', 'la copa del Golfo', 'el campeonato de conferencia'], scout: 'un cazatalentos de la Liga Mayor',
+      bar: 2,
       quit: 'Colgar el guante', hurt: 'Te desgarraste el brazo en pleno lanzamiento.'
     },
     boxeo: {
@@ -61,6 +63,7 @@
       pay: [5000, 85000, 950000, 13000000, 42000000],
       clubs: ['el Gimnasio Puño de Hierro', 'el Club Esquina Roja', 'el Gimnasio del Barrio Sur'],
       trophies: ['el cinturón mundial', 'la pelea del año', 'el oro olímpico'], scout: 'un promotor de boxeo',
+      bar: 7,
       quit: 'Colgar los guantes', hurt: 'Te fracturaste la mano en plena pelea.'
     },
     golf: {
@@ -70,6 +73,7 @@
       pay: [5000, 210000, 1600000, 7200000, 15500000],
       clubs: ['el Country Club Los Robles', 'el Golf Club Bahía Verde', 'el Club de Campo del Lago'],
       trophies: ['un torneo major', 'la chaqueta del campeón', 'la copa de naciones'], scout: 'un patrocinador del circuito',
+      bar: -1,
       quit: 'Guardar los palos', hurt: 'La espalda te dijo basta en pleno swing.'
     },
     atletismo: {
@@ -79,6 +83,7 @@
       pay: [6000, 55000, 420000, 2600000],
       clubs: ['el Club Atlético Pista Azul', 'la Federación Regional', 'el Club Velocidad'],
       trophies: ['el campeonato mundial', 'el circuito de estrellas', 'el oro olímpico'], scout: 'un entrenador de la federación',
+      bar: 3,
       quit: 'Colgar las zapatillas', hurt: 'Te desgarraste en plena carrera.'
     },
     natacion: {
@@ -88,6 +93,7 @@
       pay: [6000, 48000, 360000, 2300000],
       clubs: ['el Club Náutico Delfines', 'la Piscina Olímpica Municipal', 'el Club Aguas Claras'],
       trophies: ['el campeonato mundial', 'el récord mundial', 'el oro olímpico'], scout: 'una entrenadora olímpica',
+      bar: 2,
       quit: 'Colgar las antiparras', hurt: 'El hombro te dijo basta en plena competencia.'
     },
     automovilismo: {
@@ -97,6 +103,7 @@
       pay: [8000, 70000, 4200000, 31000000],
       clubs: ['la escudería Velox', 'la escudería Torino', 'el equipo Kondor Racing', 'la escudería Fénix'],
       trophies: ['el campeonato de pilotos', 'el Gran Premio de Mónaco Sur', 'las 24 horas'], scout: 'el jefe de una escudería',
+      bar: -2,
       quit: 'Colgar el casco', hurt: 'Chocaste contra el muro a toda velocidad.'
     },
     esports: {
@@ -106,6 +113,7 @@
       pay: [3000, 65000, 520000, 2100000],
       clubs: ['Pixel Lords', 'Team Nébula', 'Furia Digital', 'Los Lag'],
       trophies: ['el campeonato mundial', 'el torneo internacional', 'la liga regional'], scout: 'el mánager de un equipo profesional',
+      bar: -1,
       quit: 'Soltar el mouse', hurt: 'La muñeca te dijo basta en plena partida.'
     }
   };

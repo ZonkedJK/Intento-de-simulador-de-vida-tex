@@ -247,12 +247,13 @@ test('entrenar a fondo durante el año sube el rendimiento de la temporada (por 
 });
 
 /** Vida corta de un aspirante: club desde los 8, practica y se prueba cada año hasta que la edad no da más. */
-function aspirant(MV, seed, practices) {
+function aspirant(MV, seed, practices, sport = 'futbol') {
+  const S = MV.SPORTS[sport];
   const g = MV.newGame({ seed });
   const p = g.p, pr = MV.ACTS.find((a) => a.id === 'practicar');
   let top = -1;
   const note = () => { if (p.job && p.job.type === 'sport') top = Math.max(top, p.job.level); };
-  while (!g.over && p.age <= MV.SPORTS.futbol.retire[1]) {
+  while (!g.over && p.age <= S.retire[1]) {
     let guard = 0;
     while (g.queue.length && !g.over && guard++ < 40) {
       const q = g.queue[0], v = MV.EV.view(g);
@@ -267,11 +268,11 @@ function aspirant(MV, seed, practices) {
     g.queue.length = 0;
     if (p.age >= 8 && !p.prison) {
       if (!MV.sys.sports.isPro(p)) {
-        if (p.age <= MV.SPORTS.futbol.start[1]) {
-          if (!MV.sys.edu.clubsOf(p).includes('sport:futbol')) MV.sys.sports.joinClub(g, 'futbol');
-          for (let i = 0; i < practices; i++) MV.doAction(g, pr, 'deporte');
-          if (p.age >= MV.SPORTS.futbol.start[0]) {
-            MV.sys.sports.tryout(g, 'futbol');
+        if (p.age <= S.start[1]) {
+          if (!MV.sys.edu.clubsOf(p).includes('sport:' + sport)) MV.sys.sports.joinClub(g, sport);
+          for (let i = 0; i < practices; i++) MV.doAction(g, pr, S.skill || 'deporte');
+          if (p.age >= S.start[0]) {
+            MV.sys.sports.tryout(g, sport);
             if (g.queue.length && g.queue[0].id === 'prueba_deportiva') MV.EV.choose(g, MV.EV.view(g).choices[1].i);
             g.queue.length = 0;
             note();
@@ -336,4 +337,19 @@ test('retirarse y lesionarse se leen según el deporte y el género', () => {
   const all = [...said].join(' ');
   assert.match(all, /piba/);
   assert.doesNotMatch(all, /pibe/);
+});
+
+test('en los 11 deportes, con práctica al máximo, el contrato y la leyenda quedan en su rango', () => {
+  const MV = load({ seed: 77 });
+  const ids = Object.keys(MV.SPORTS);
+  assert.equal(ids.length, 11);
+  const bad = [];
+  ids.forEach((id) => {
+    const last = MV.SPORTS[id].titles.length - 1, tops = [];
+    for (let s = 1; s <= 200; s++) tops.push(aspirant(MV, s, 3, id));
+    const pro = tops.filter((t) => t >= 0).length / 200, legend = tops.filter((t) => t === last).length / 200;
+    // 15-35 % con contrato y 3-8 % leyenda, con 2 puntos de margen.
+    if (pro < 0.13 || pro > 0.37 || legend < 0.01 || legend > 0.10) bad.push(`${id}: contrato ${pro}, leyenda ${legend}`);
+  });
+  assert.deepEqual(bad, []);
 });

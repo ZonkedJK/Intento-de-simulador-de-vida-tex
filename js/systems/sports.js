@@ -73,9 +73,9 @@
       if (!p.club) return null;
       const S = MV.SPORTS[p.club];
       if (p.age < S.start[0] - 1 || p.age > S.start[1]) return null;
-      const r = sports.rating(g, p.club);
-      if (r < 85) return null;
-      const ch = U.clamp((r - 85) / 40 + ((MV.COUNTRIES[p.country] || {}).sport === p.club ? 0.05 : 0), 0.02, 0.5);
+      const r = sports.rating(g, p.club), scoutR = r - (S.bar || 0);
+      if (scoutR < 85) return null;
+      const ch = U.clamp((scoutR - 85) / 40 + ((MV.COUNTRIES[p.country] || {}).sport === p.club ? 0.05 : 0), 0.02, 0.5);
       if (!U.chance(ch)) return null;
       return sports.makeOffer(g, p.club, r >= PRODIGY ? 1 : 0);
     },
@@ -200,7 +200,8 @@
       // Reclutadores en la universidad
       if (MV.sys.edu.inHigher(p) && p.age >= S.start[0] && p.age <= S.start[1]) {
         const r = sports.rating(g, p.club);
-        if (r >= 85 && U.chance(U.clamp((r - 85) / 50, 0.02, 0.3))) MV.EV.push(g, 'reclutamiento', Object.assign(sports.makeOffer(g, p.club, r >= PRODIGY ? 1 : 0), { uni: true }));
+        const seen = r - (S.bar || 0);
+        if (seen >= 85 && U.chance(U.clamp((seen - 85) / 50, 0.02, 0.3))) MV.EV.push(g, 'reclutamiento', Object.assign(sports.makeOffer(g, p.club, r >= PRODIGY ? 1 : 0), { uni: true }));
       }
     },
 
@@ -383,7 +384,7 @@
     if (hurt) { MV.sys.health.add(g, 'lesion'); return 'Te lesionaste en plena prueba. Saliste en camilla, aplaudido por todos.'; }
     const r = sports.rating(g, ctx.sport);
     // Solo quien sobresale tiene chances reales; lo que hagas en la prueba las mejora, no las inventa.
-    const base = U.clamp((r - (ctx.comeback ? 65 : 89)) / 45, r >= 70 ? 0.01 : 0.003, 0.5);
+    const base = U.clamp((r - (ctx.comeback ? 65 : 89 + (MV.SPORTS[ctx.sport].bar || 0))) / 45, r >= 70 ? 0.01 : 0.003, 0.5);
     if (U.chance(U.clamp(base * (1 + bonus * 3), 0.003, 0.7))) {
       const msg = sports.sign(g, sports.makeOffer(g, ctx.sport, ctx.comeback || r >= PRODIGY ? 1 : 0));
       return ctx.comeback ? '¡Volviste del retiro! ' + msg.replace('tu primer contrato profesional', 'un nuevo contrato') : msg;
