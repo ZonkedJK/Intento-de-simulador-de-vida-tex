@@ -127,8 +127,12 @@
       return summary;
     },
 
-    /** La causa como complemento de "por"; las tumbas viejas guardaban la frase entera. */
-    causeText(cause) { return MV.OLD_DEATHS[cause] || cause; },
+    /** La causa como complemento de "por"; las tumbas viejas guardaban la frase entera o "complicaciones por …". */
+    causeText(cause) {
+      const old = /^complicaciones por (.+)$/.exec(cause || '');
+      const C = old && Object.values(MV.CONDITIONS).find((x) => x.de && x.name.toLowerCase() === old[1]);
+      return C ? `complicaciones ${C.de}` : MV.OLD_DEATHS[cause] || cause;
+    },
 
     /** Resumen en texto para copiar o compartir (requiere g.summary, es decir, la vida terminada). */
     summaryText(g) {

@@ -278,7 +278,23 @@ test('una enfermedad leve nunca figura como causa de muerte', () => {
   }
   g.p.conds.push({ id: 'cancer', since: 80 });
   g.p.stats.health = 0;
-  assert.equal(MV.sys.health.deathCheck(g), 'complicaciones por cáncer');
+  assert.equal(MV.sys.health.deathCheck(g), 'complicaciones de un cáncer');
+});
+
+test('las complicaciones se leen bien en las cuatro partes, también en tumbas viejas', () => {
+  const probe = load();
+  for (const [id, C] of Object.entries(probe.CONDITIONS)) {
+    if (!C.grave) continue;
+    const { MV, g } = game(29, 70);
+    g.p.conds = [{ id, since: 70 }]; g.p.stats.health = 0;
+    const cause = MV.sys.health.deathCheck(g);
+    assert.match(cause, /^complicaciones (del|de la|de un|de una) \S/, cause);
+    MV.sys.legacy.die(g, cause);
+    assert.ok(logText(g).includes(`por ${cause}.`));
+    assert.ok(MV.sys.legacy.summaryText(g).includes(`Murió por ${cause}.`));
+    assert.equal(MV.sys.legacy.causeText(MV.global().graveyard[0].cause), cause);
+    assert.equal(MV.sys.legacy.causeText(`complicaciones por ${C.name.toLowerCase()}`), cause);
+  }
 });
 
 // — 5. El heredero es quien el jugador conocía —

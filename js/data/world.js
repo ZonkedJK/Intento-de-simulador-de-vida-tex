@@ -78,7 +78,7 @@
     { id: 'microfono', name: 'Micrófono profesional', art: 'un', icon: '🎤', price: 300, quality: 1 }
   ];
 
-  /** Enfermedades: grave=puede figurar como causa de muerte, drain=[min,max] de salud por año, heal=prob. de curarse sola por año,
+  /** Enfermedades: grave=puede figurar como causa de muerte (de=cómo sigue a "complicaciones"), drain=[min,max] de salud por año, heal=prob. de curarse sola por año,
       cure=prob. de cura con tratamiento, cost=precio del tratamiento. */
   MV.CONDITIONS = {
     resfriado: { name: 'Resfriado', icon: '🤧', drain: [0, 2], heal: 0.9, cure: 0.95, cost: 60 },
@@ -88,18 +88,18 @@
     alergia: { name: 'Alergia', icon: '🌼', drain: [0, 1], heal: 0.25, cure: 0.6, cost: 150 },
     migrana: { name: 'Migraña', icon: '🤕', drain: [0, 2], heal: 0.3, cure: 0.7, cost: 300, happy: -3 },
     fractura: { name: 'Fractura', icon: '🦴', drain: [4, 9], heal: 0.5, cure: 0.95, cost: 1500 },
-    apendicitis: { name: 'Apendicitis', icon: '🩸', grave: true, drain: [8, 15], heal: 0.05, cure: 0.97, cost: 4000, urgent: true },
+    apendicitis: { name: 'Apendicitis', icon: '🩸', grave: true, de: 'de una apendicitis', drain: [8, 15], heal: 0.05, cure: 0.97, cost: 4000, urgent: true },
     asma: { name: 'Asma', icon: '😮‍💨', drain: [0, 2], heal: 0.1, cure: 0.5, cost: 500 },
     depresion: { name: 'Depresión', icon: '🌧️', drain: [0, 2], heal: 0.3, cure: 0.6, cost: 1200, happy: -6 },
     ansiedad: { name: 'Ansiedad', icon: '🌀', drain: [0, 2], heal: 0.3, cure: 0.65, cost: 900, happy: -6, stress: 8 },
     ets: { name: 'Infección de transmisión sexual', icon: '🦠', drain: [2, 6], heal: 0.05, cure: 0.9, cost: 700 },
-    diabetes: { name: 'Diabetes', icon: '🍬', grave: true, drain: [1, 3], heal: 0, cure: 0.25, cost: 2500, minAge: 30 },
-    hipertension: { name: 'Hipertensión', icon: '🫀', grave: true, drain: [1, 3], heal: 0.02, cure: 0.5, cost: 900, minAge: 35 },
-    cardiopatia: { name: 'Enfermedad cardíaca', icon: '💔', grave: true, drain: [3, 8], heal: 0, cure: 0.4, cost: 25000, minAge: 45 },
-    cancer: { name: 'Cáncer', icon: '🎗️', grave: true, drain: [6, 14], heal: 0.03, cure: 0.45, cost: 60000, minAge: 25 },
+    diabetes: { name: 'Diabetes', icon: '🍬', grave: true, de: 'de la diabetes', drain: [1, 3], heal: 0, cure: 0.25, cost: 2500, minAge: 30 },
+    hipertension: { name: 'Hipertensión', icon: '🫀', grave: true, de: 'de la hipertensión', drain: [1, 3], heal: 0.02, cure: 0.5, cost: 900, minAge: 35 },
+    cardiopatia: { name: 'Enfermedad cardíaca', icon: '💔', grave: true, de: 'de una enfermedad cardíaca', drain: [3, 8], heal: 0, cure: 0.4, cost: 25000, minAge: 45 },
+    cancer: { name: 'Cáncer', icon: '🎗️', grave: true, de: 'de un cáncer', drain: [6, 14], heal: 0.03, cure: 0.45, cost: 60000, minAge: 25 },
     artritis: { name: 'Artritis', icon: '🦵', drain: [0, 2], heal: 0, cure: 0.3, cost: 1500, minAge: 50 },
-    alzheimer: { name: 'Alzheimer', icon: '🧩', grave: true, drain: [3, 6], heal: 0, cure: 0.05, cost: 30000, minAge: 65, smarts: -6 },
-    cirrosis: { name: 'Cirrosis', icon: '🍺', grave: true, drain: [6, 12], heal: 0, cure: 0.3, cost: 40000, minAge: 30 },
+    alzheimer: { name: 'Alzheimer', icon: '🧩', grave: true, de: 'del alzheimer', drain: [3, 6], heal: 0, cure: 0.05, cost: 30000, minAge: 65, smarts: -6 },
+    cirrosis: { name: 'Cirrosis', icon: '🍺', grave: true, de: 'de una cirrosis', drain: [6, 12], heal: 0, cure: 0.3, cost: 40000, minAge: 30 },
     insomnio: { name: 'Insomnio', icon: '🌙', drain: [0, 2], heal: 0.4, cure: 0.7, cost: 400, stress: 5 },
     infeccion_tatuaje: { name: 'Infección del tatuaje', icon: '🩹', drain: [1, 4], heal: 0.7, cure: 0.95, cost: 200 },
     lesion: { name: 'Lesión deportiva', icon: '🩼', drain: [2, 6], heal: 0.6, cure: 0.9, cost: 3000 },

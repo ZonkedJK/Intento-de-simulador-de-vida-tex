@@ -127,7 +127,7 @@
       // Solo una enfermedad grave figura como causa: nadie muere de piojos.
       const worst = p.conds.map((c) => MV.CONDITIONS[c.id]).filter((C) => C && C.grave)
         .sort((a, b) => b.drain[1] - a.drain[1])[0];
-      if (S.health <= 0) return worst ? `complicaciones por ${worst.name.toLowerCase()}` : 'un colapso total del organismo';
+      if (S.health <= 0) return worst ? `complicaciones ${worst.de}` : 'un colapso total del organismo';
       if (p.addic.drogas > 75 && U.chance(0.04)) return 'una sobredosis';
       let rate = MV.deathRate(p.age);
       if (S.health < 50) rate *= 1 + (50 - S.health) / 25;
