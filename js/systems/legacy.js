@@ -180,6 +180,11 @@
       // Con la mascota de por medio, los bienes tienen que entrar en el 20 %.
       const cap = pet ? total : worth;
       const sold = [];
+      // Sin nada que heredar, lo que debe más de lo que vale sale primero: si no, taparía a un bien sano.
+      if (!worth) {
+        sold.push(...assets.filter((a) => equity(a) < 0));
+        assets = assets.filter((a) => equity(a) >= 0);
+      }
       while (U.sum(assets, equity) > cap) {
         const worthIt = assets.filter((a) => equity(a) > 0).sort((a, b) => (a === home) - (b === home) || equity(a) - equity(b));
         const excess = U.sum(assets, equity) - cap;
@@ -187,8 +192,6 @@
         sold.push(pick);
         assets = assets.filter((a) => a !== pick);
       }
-      // Sin nada que heredar, un bien que debe más de lo que vale tampoco pasa.
-      if (!worth) assets = assets.filter((a) => equity(a) >= 0);
       return { assets, home: assets.includes(home) ? home : null, total, sold, pet, cash: Math.max(0, total - U.sum(assets, equity)) };
     },
 

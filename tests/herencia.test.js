@@ -306,12 +306,12 @@ test('un terreno en obra se hereda con lo gastado, una sola vez', () => {
 test('200 herencias al azar: nadie recibe más de lo que había', () => {
   const MV = load({ seed: 15 });
   const U = MV.U;
-  let houses = 0, sold = 0, loans = 0;
+  let houses = 0, sold = 0, loans = 0, broke = 0;
   for (let i = 0; i < 200; i++) {
     MV.resetGlobal();
     const g = MV.newGame({ seed: 1000 + i });
     g.p.age = 60; alone(g);
-    g.p.money = U.int(-200000, 500000);
+    g.p.money = U.int(-400000, 500000);
     g.p.loans = [];
     const nKids = U.int(1, 4), kids = [];
     for (let k = 0; k < nKids; k++) kids.push(person(MV, g, U.int(5, 35), 'hijo', { money: 0, job: '-' }).n);
@@ -321,7 +321,7 @@ test('200 herencias al azar: nadie recibe más de lo que había', () => {
       const a = U.chance(0.6) ? houseAsset('h' + k, value) : { id: 'x' + k, type: 'terreno', kind: 'Terreno', icon: '🌱', name: 'Terreno ' + k, value, cond: 100 };
       if (a.type === 'terreno' && U.chance(0.3)) a.building = { what: 'casa', cost: value };
       g.p.assets.push(a);
-      if (U.chance(0.5)) g.p.loans.push({ id: 'l' + k, name: 'Hipoteca', left: Math.round(value * U.float(0.1, 1.3)), pay: 10000, start: 30, assetId: a.id });
+      if (U.chance(0.5)) g.p.loans.push({ id: 'l' + k, name: 'Hipoteca', left: Math.round(value * U.float(0.1, 2)), pay: 10000, start: 30, assetId: a.id });
     }
     if (U.chance(0.4)) g.p.loans.push({ id: 'lp', name: 'Préstamo', left: U.int(1000, 300000), pay: 1000, start: 30, assetId: null });
     if (kids.length > 1 && U.chance(0.3)) g.p.heirId = kids[0].id;
@@ -345,7 +345,7 @@ test('200 herencias al azar: nadie recibe más de lo que había', () => {
     }
     assert.ok(parts <= Math.round(worth * 0.9) + kids.length, `vida ${i}: partes ${parts} de ${worth}`);
   }
-  assert.ok(houses > 50 && loans > 20 && sold > 20, `${houses} ${loans} ${sold}`);
+  assert.ok(houses > 50 && loans > 20 && sold > 20 && broke > 10, `${houses} ${loans} ${sold} ${broke}`);
 });
 
 // — 7. Dejarle todo a la mascota —
@@ -359,6 +359,21 @@ test('"Dejarle todo a la mascota" deja al heredero un 20 % y lo cuenta', () => {
     const n = x.MV.newPet(x.g, 'gato', { age: 2 }); x.MV.addRel(x.g, n, 'mascota', 80);
     if (pet) x.MV.sys.legacy.die;
     if (pet) {
+test('con patrimonio negativo, un bien bajo el agua no tapa a uno sano', () => {
+  for (const age of [30, 10]) {
+    const x = heirOf(23, age);
+    x.g.p.money = 0;
+    x.g.p.assets = [houseAsset('h1', 300000), { id: 't1', type: 'terreno', kind: 'Terreno', icon: '🌱', name: 'Terreno', value: 100000, cond: 100 }];
+    x.g.p.loans = [{ id: 'l1', name: 'Hipoteca', left: 500000, pay: 1000, start: 30, assetId: 't1' }];
+    x.g.p.home = 'h1'; x.g.p.housing = 'propia';
+    assert.equal(x.MV.netWorth(x.g), -100000);
+    const ng = dieAndContinue(x);
+    assert.equal(x.MV.netWorth(ng), 0, `a los ${age}`);
+    assert.equal(ng.p.assets.length, 0);
+    assert.equal(ng.p.loans.length, 0);
+  }
+});
+
       x.g.queue = [];
       x.MV.EV.push(x.g, 'pelea_herencia', {}, true);
       const i = x.MV.EV.view(x.g).choices.find((c) => /mascota/.test(c.label)).i;
@@ -404,6 +419,7 @@ test('los textos concuerdan con la persona y con la mascota', () => {
     found = /la última en elegir/.test(t);
   }
   assert.ok(found);
+      if (g.summary.worth < 0 && g.p.assets.some((a) => eqOf(g, a) > 0)) broke++;
 });
 
 // — 9. Consecuencias programadas sobre quien ya no está —
