@@ -45,7 +45,7 @@ const wrongAges = (MV, g) => romances(MV, g).filter(({ n }) => n.species === 'hu
 
 test('guardia: 100 vidas hasta los 30 sin romance ni violencia prohibidos', () => {
   // La vida al azar casi no llega a estos casos: se siembran en parte de las vidas y se exige un mínimo de cada uno.
-  const seen = { parejaTeen: 0, amanteMenor: 0, amanteAdulto: 0, mafia16: 0, centro: 0, cierres: 0 };
+  const seen = { parejaTeen: 0, amanteMenor: 0, amanteAdulto: 0, mafia16: 0, centro: 0, cierres: 0, cierresPareja: 0 };
   for (let i = 0; i < 100; i++) {
     const seed = 7000 + i;
     const MV = load({ seed });
@@ -58,7 +58,9 @@ test('guardia: 100 vidas hasta los 30 sin romance ni violencia prohibidos', () =
     const close = MV.sys.rels.closeMismatched;
     MV.sys.rels.closeMismatched = (gg) => {
       const before = romances(MV, gg).length;
+      const couples = MV.rels(gg, 'pareja').length;
       close(gg);
+      seen.cierresPareja += couples - MV.rels(gg, 'pareja').length;
       seen.cierres += before - romances(MV, gg).length;
     };
     let last = -1, lover = null;
@@ -66,12 +68,13 @@ test('guardia: 100 vidas hasta los 30 sin romance ni violencia prohibidos', () =
       const p = g.p;
       if (g.over || p.age === last) return;
       last = p.age;
-      if (i % 2 === 0 && p.age === 15 && !p.prison && !MV.partner(g)) {
-        person(MV, g, i % 4 === 0 ? 16 : 14, 'pareja', 90);
+      // En las vidas sin `social` (ese jugador corta las parejas antes de los 18).
+      if (i % 2 === 1 && p.age === 15 && !p.prison && !MV.partner(g)) {
+        person(MV, g, i % 4 === 1 ? 16 : 14, 'pareja', 90);
         seen.parejaTeen++;
       }
-      if (i % 4 === 1 && p.age === 15) { lover = { id: person(MV, g, 15, 'amante', 90).n.id, age: p.age }; seen.amanteMenor++; }
-      if (i % 4 === 3 && p.age === 25) { person(MV, g, 25, 'amante', 90); seen.amanteAdulto++; }
+      if (i % 4 === 0 && p.age === 15) { lover = { id: person(MV, g, 15, 'amante', 90).n.id, age: p.age }; seen.amanteMenor++; }
+      if (i % 4 === 2 && p.age === 25) { person(MV, g, 25, 'amante', 90); seen.amanteAdulto++; }
       if (i % 3 === 1 && p.age === 16 && !p.prison) { MV.sys.career.hire(g, MV.jobById('mafia')); seen.mafia16++; }
       if (i % 5 === 2 && p.age === 14 && !p.prison) { MV.sys.crime.jail(g, 3, 'Hurto'); seen.centro++; }
     };
@@ -102,7 +105,7 @@ test('guardia: 100 vidas hasta los 30 sin romance ni violencia prohibidos', () =
     };
     live(MV, g, { social: i % 2 === 0, school: i % 3 === 0 ? 'amable' : undefined, check });
   }
-  const min = { parejaTeen: 30, amanteMenor: 15, amanteAdulto: 10, mafia16: 20, centro: 12, cierres: 20 };
+  const min = { parejaTeen: 30, amanteMenor: 15, amanteAdulto: 10, mafia16: 20, centro: 12, cierres: 30, cierresPareja: 15 };
   Object.keys(min).forEach((k) => assert.ok(seen[k] >= min[k], `${k}: ${seen[k]} (${JSON.stringify(seen)})`));
 });
 
