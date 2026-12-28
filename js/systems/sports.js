@@ -101,11 +101,13 @@
 
     /** Prueba abierta para entrar al deporte profesional. */
     tryout(g, id) {
-      const S = MV.SPORTS[id], p = g.p;
+      const S = MV.SPORTS[id], p = g.p, J = MV.SPORT_JOBS['sport_' + id];
       if (!S) return 'Ese deporte no existe.';
       const m = sports.canTryout(g, id);
       if (!m.ok) return `No cumples los requisitos: ${m.why.join(', ')}.`;
       if (sports.isPro(p)) return 'Ya eres deportista profesional.';
+      if (MV.sys.career.tried(p, J.id)) return MV.sys.career.TRIED;
+      MV.sys.career.markTry(p, J.id);
       MV.EV.push(g, 'prueba_deportiva', { sport: id, sname: S.name, comeback: !!m.comeback }, true);
       return '';
     },

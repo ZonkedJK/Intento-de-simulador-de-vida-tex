@@ -174,12 +174,13 @@
         const list = h('div', { class: 'list' });
         items.forEach(({ J, m }) => {
           const t = MV.gt(J.titles[0], g.p.gender);
-          const sub = m.ok ? `${J.sector}, ${U.money(J.pay[0])} al año` : 'Requiere: ' + m.why.join(', ');
-          list.append(UI.row(J.icon, t, sub, m.ok ? 'Postular' : '', () => {
+          const tried = m.ok && MV.sys.career.tried(g.p, J.id);
+          const sub = tried ? MV.sys.career.TRIED : m.ok ? `${J.sector}, ${U.money(J.pay[0])} al año` : 'Requiere: ' + m.why.join(', ');
+          list.append(UI.row(J.icon, t, sub, m.ok && !tried ? 'Postular' : '', () => {
             const r = MV.sys.career.apply(g, J.id);
             if (r) { UI.toast('🚫', t, r); return; }
             UI.flushQueue(() => UI.refreshSheets());
-          }, !m.ok));
+          }, !m.ok || tried));
         });
         body.append(list);
       }
@@ -196,11 +197,12 @@
         Object.values(MV.FAME).filter((J) => J.type === 'fame').forEach((J) => {
           const m = MV.sys.career.meets(g, J);
           const mine = g.p.job && g.p.job.id === J.id;
-          list.append(UI.row(J.icon, J.sector, mine ? 'Ya es tu carrera' : m.ok ? `Empiezas como ${MV.gt(J.titles[0], g.p.gender).toLowerCase()}` : 'Requiere: ' + m.why.join(', '), m.ok && !mine ? (J.id === 'politico' ? 'Postularte' : 'Probar') : '', () => {
+          const tried = m.ok && !mine && MV.sys.career.tried(g.p, J.id);
+          list.append(UI.row(J.icon, J.sector, mine ? 'Ya es tu carrera' : tried ? MV.sys.career.TRIED : m.ok ? `Empiezas como ${MV.gt(J.titles[0], g.p.gender).toLowerCase()}` : 'Requiere: ' + m.why.join(', '), m.ok && !mine && !tried ? (J.id === 'politico' ? 'Postularte' : 'Probar') : '', () => {
             const r = MV.sys.career.audition(g, J.id);
             if (r) UI.runSystem(J.icon, () => r);
             else UI.flushQueue(() => UI.refreshSheets());
-          }, !m.ok || mine));
+          }, !m.ok || mine || tried));
         });
         body.append(list);
       }
@@ -219,11 +221,12 @@
           const m = MV.sys.sports.canTryout(g, k);
           const pro = MV.sys.sports.isPro(p);
           const top = U.money(S.pay[S.pay.length - 1]);
-          const sub = pro ? `Nivel ${MV.sys.sports.rating(g, k)}/100` : m.ok ? `Tu nivel: ${MV.sys.sports.rating(g, k)}/100. Las estrellas cobran hasta ${top} al año` : 'Requiere: ' + m.why.join(', ');
-          list.append(UI.row(S.icon, S.name, sub, m.ok && !pro ? 'Probar' : '', () => {
+          const tried = !pro && m.ok && MV.sys.career.tried(p, J.id);
+          const sub = tried ? MV.sys.career.TRIED : pro ? `Nivel ${MV.sys.sports.rating(g, k)}/100` : m.ok ? `Tu nivel: ${MV.sys.sports.rating(g, k)}/100. Las estrellas cobran hasta ${top} al año` : 'Requiere: ' + m.why.join(', ');
+          list.append(UI.row(S.icon, S.name, sub, m.ok && !pro && !tried ? 'Probar' : '', () => {
             const r = MV.sys.sports.tryout(g, k);
             if (r) UI.toast(S.icon, S.name, r); else UI.flushQueue(() => UI.refreshSheets());
-          }, !m.ok || pro));
+          }, !m.ok || pro || tried));
         });
         body.append(list);
       }

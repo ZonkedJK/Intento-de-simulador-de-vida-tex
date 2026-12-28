@@ -39,6 +39,11 @@
       return { ok: !why.length, why };
     },
 
+    TRIED: 'Ya lo intentaste este año.',
+    /** Entrevistas, castings, pruebas y campañas: un intento por año para cada puesto, carrera o deporte. */
+    tried: (p, key) => !!(p.yearActs || {})['intento:' + key],
+    markTry(p, key) { p.yearActs = p.yearActs || {}; p.yearActs['intento:' + key] = 1; },
+
     /** Empieza el proceso de entrevista (evento). */
     apply(g, jobId) {
       const J = MV.jobById(jobId);
@@ -46,6 +51,8 @@
       const m = career.meets(g, J);
       if (!m.ok) return `No cumples los requisitos: ${m.why.join(', ')}.`;
       if (g.p.job && g.p.job.id === J.id) return 'Ya trabajas ahí.';
+      if (career.tried(g.p, J.id)) return career.TRIED;
+      career.markTry(g.p, J.id);
       MV.EV.push(g, 'entrevista', { job: J.id, q: U.int(0, MV.INTERVIEW.length - 1), order: U.shuffle([0, 1, 2]) }, true);
       return '';
     },
@@ -299,6 +306,8 @@
       const J = MV.FAME[id];
       const m = career.meets(g, J);
       if (!m.ok) return `No cumples los requisitos: ${m.why.join(', ')}.`;
+      if (career.tried(g.p, id)) return career.TRIED;
+      career.markTry(g.p, id);
       if (id === 'politico') { MV.EV.push(g, 'eleccion', { job: 'politico' }, true); return ''; }
       if (id === 'mafia') {
         if (U.chance(0.4 + g.p.skills.crimen / 120)) { career.hire(g, J); MV.fx.stat(g, 'karma', -8); return g.p.age < 18 ? 'Te presentaron "a la familia". Un apretón de manos y ya eres parte. Sientes un nudo en el estómago que no se va.' : 'Te presentaron "a la familia". Te besaron en ambas mejillas. Ya eres parte.'; }
