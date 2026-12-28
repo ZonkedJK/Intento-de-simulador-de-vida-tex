@@ -706,3 +706,29 @@ test('regalos con aire romántico: no de un adulto a un menor que no es familia'
   assert.equal(opts(35, 15, 'hijo').length, NO.length - 1); // el anillo, nunca
   assert.equal(opts(35, 30, 'amigo').length, NO.length);
 });
+
+/* ——— Partidas viejas: la cola ——— */
+test('al cargar, la cola se vuelve a escribir y pierde lo que ya no corresponde', () => {
+  const { MV, g } = game(36, 13);
+  const k = person(MV, g, 10, 'amigo');
+  g.queue = [
+    { id: 'amor_infantil', ctx: {}, txt: 'Te gusta alguien de tu clase.' },
+    { id: 'primer_beso', ctx: {}, txt: 'viejo' },
+    { id: 'mem_venganza', ctx: { target: k.n.id, k: 'golpe', a: 12, v: 'chismes' } },
+    { id: 'invento', ctx: {}, txt: 'texto viejo' }
+  ];
+  g.p.age = 10; // edad en la que amor_infantil e invento siguen valiendo
+  MV.saveSlot(0, g);
+  const h = MV.loadSlot(0);
+  assert.deepEqual(h.queue.map((q) => q.id), ['amor_infantil', 'invento']);
+  assert.ok(h.queue.every((q) => q.txt === undefined));
+  assert.ok(!/gusta/.test(MV.EV.view(h).text));
+});
+
+test('al cargar, un evento de golpes contra un menor desaparece', () => {
+  const { MV, g } = game(37, 30);
+  const k = person(MV, g, 10, 'hijo');
+  g.queue = [{ id: 'mem_venganza', ctx: { target: k.n.id, k: 'golpe', a: 27, v: 'chismes' } }];
+  MV.saveGame(g);
+  assert.equal(MV.loadGame().queue.length, 0);
+});

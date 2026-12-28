@@ -136,6 +136,7 @@
       g.version = 9;
     }
     if (g.people && Array.isArray(g.p.rels) && Array.isArray(g.log)) MV.sys.rels.closeMismatched(g);
+    if (g.people && Array.isArray(g.queue)) MV.EV.cleanQueue(g);
     return g;
   };
 

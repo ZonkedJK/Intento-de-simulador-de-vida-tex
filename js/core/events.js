@@ -186,6 +186,22 @@
       try { return !d.when || !!d.when(g, ctx); } catch (e) { return false; }
     },
 
+    /**
+     * Al cargar una partida: los textos guardados se vuelven a escribir y salen de la cola los eventos que ya no
+     * corresponden a la edad, y los de golpes a alguien que entonces era menor.
+     */
+    cleanQueue(g) {
+      g.queue = g.queue.filter((it) => {
+        if (it.info) return true;
+        delete it.txt;
+        const d = EV.byId[it.id], ctx = it.ctx || {};
+        if (!d) return false;
+        if (!d.manual && (g.p.age < d.age[0] || g.p.age > d.age[1])) return false;
+        const t = ctx.target ? g.people[ctx.target] : null;
+        return !(ctx.k === 'golpe' && t && t.age - (g.p.age - ctx.a) < 18);
+      });
+    },
+
     /** En los eventos de pareja (`romance`), la regla de edad con la otra persona. */
     agesOk(g, d, target) {
       if (!d.romance) return true;
