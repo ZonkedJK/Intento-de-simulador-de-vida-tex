@@ -85,6 +85,9 @@
     leave(g, why) {
       const p = g.p;
       if (!p.job) return;
+      // Desde los 55, una carrera de fama que termina (como sea) deja derecho a jubilarse; un escándalo o la cárcel, no.
+      const J = MV.jobById(p.job.id);
+      if (J && J.type === 'fame' && p.age >= MV.sys.retirement.MIN_AGE && !['escándalo', 'prisión', 'jubilación'].includes(why)) p.famePay = Math.max(p.famePay || 0, career.bestPay(p.job));
       p.jobs.push({ id: p.job.id, title: career.title(p), from: p.job.start, to: p.age, why });
       MV.sys.workplace.cleanup(g);
       p.job = null;
