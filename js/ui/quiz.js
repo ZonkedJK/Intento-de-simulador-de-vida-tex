@@ -19,7 +19,7 @@
         body.append(h('p', { class: 'note', id: 'quiz-progress', 'aria-live': 'polite' }, `Pregunta ${i + 1} de ${exam.questions.length} · ✔ ${ok} · ✘ ${i - ok} · Apruebas con ${L.pass}. Cuesta ${MV.U.money(L.cost)} al terminar.`));
         if (q.sign) { const pic = h('div', { class: 'quiz-sign' }); pic.innerHTML = UI.signSVG(q.sign); body.append(pic); }
         body.append(h('p', { class: 'hand quiz-q', id: 'quiz-q' }, q.q));
-        const list = h('div', { class: 'list' });
+        const list = h('div', { class: 'choices' });
         q.options.forEach((opt, k) => list.append(h('button', { type: 'button', class: 'btn block quiz-opt', onclick: () => {
           st.answers.push(k);
           if (st.answers.length < exam.questions.length) { UI.refreshSheets(); return; }

@@ -31,7 +31,18 @@
         h('h1', { class: 'title-mark' }, 'Mil', h('br'), h('span', { class: 'stroke' }, 'Vidas')),
         h('p', { class: 'tagline' }, 'Un diario para vivir una vida entera, año por año. Estudia, ama, delinque, envejece y deja herederos. Después, otra vida.')),
       actions,
-      h('p', { class: 'cover-meta' }, 'Tu progreso se guarda en este navegador. Contenido para mayores de 18: humor negro.')));
+      h('p', { class: 'cover-meta' }, 'Tu progreso se guarda en este dispositivo. Contenido para mayores de 18: humor negro.')));
+  };
+
+  // ——— Aviso de contenido (una sola vez por dispositivo) ———
+  const NOTICE_KEY = 'milvidas.aviso';
+  UI.firstRunNotice = function () {
+    if (MV.store.get(NOTICE_KEY)) return;
+    const c = UI.card([h('div', { id: 'content-notice' },
+      h('h2', null, h('span', { 'aria-hidden': 'true' }, '📓'), 'Antes de empezar'),
+      h('p', { class: 'text' }, 'Mil Vidas es ficción. En sus vidas puede haber:'),
+      h('ul', null, ['Humor negro y muertes absurdas', 'Delitos', 'Apuestas simuladas, sin dinero real', 'Alcohol y otras drogas', 'Sexo solo sugerido y entre adultos'].map((t) => h('li', null, t))),
+      h('button', { class: 'btn primary block', onclick: () => { MV.store.set(NOTICE_KEY, true); c.close(); } }, 'Entendido'))]);
   };
 
   // ——— Creación ———
@@ -170,7 +181,7 @@
     const manual = () => UI.sheet({ title: 'Resumen de la vida', icon: '📋', allowOver: true, render: (body) => {
       const ta = h('textarea', { class: 'input', id: 'summary-text', rows: '10', readonly: 'readonly', style: { width: '100%', fontFamily: 'inherit' } });
       ta.value = text;
-      body.append(note('Tu navegador no dejó copiar automáticamente. Mantén presionado el texto para copiarlo.'), ta);
+      body.append(note('No se pudo copiar automáticamente. Mantén presionado el texto para copiarlo.'), ta);
       setTimeout(() => { ta.focus(); ta.select(); }, 0);
     } });
     try {
@@ -285,7 +296,7 @@
         l.append(UI.row('🌳', 'Árbol de la dinastía', UI.g ? `Familia ${UI.g.dynasty.name}` : '', '›', () => UI.showTree(), !UI.g));
         l.append(UI.row('⚙️', 'Ajustes', `Tema ${{ auto: 'automático', light: 'claro', dark: 'oscuro' }[theme]}, letra, animaciones y resumen del año`, '›', () => UI.showSettings()));
         l.append(UI.row('🗂️', 'Partidas guardadas', `${MV.slotsInfo().filter(Boolean).length} de ${MV.SLOTS} ranuras ocupadas`, '›', () => UI.showSlots()));
-        l.append(UI.row('💾', 'Exportar partida', 'Descarga un archivo para guardar o pasar a otro dispositivo', null, () => UI.exportFile()));
+        l.append(UI.row('💾', 'Exportar partida', 'Crea un archivo para guardar o pasar a otro dispositivo', null, () => UI.exportFile()));
         l.append(UI.row('📂', 'Importar partida', 'Carga un archivo exportado', null, () => UI.importFile()));
         l.append(UI.row('👶', 'Empezar una vida nueva', 'Abandonas la vida actual', null, () => UI.confirm('Tu vida actual se perderá (no irá al cementerio).', () => { MV.deleteGame(); UI.showCreate(); }, 'Empezar de nuevo')));
         l.append(UI.row('🗑️', 'Borrar todo el progreso', 'Partida, logros y cementerio', null, () => UI.confirm('Se borrará absolutamente todo: partida, logros y cementerio.', () => { MV.deleteGame(); MV.resetGlobal(); UI.g = null; UI.showCover(); }, 'Borrar todo')));
@@ -308,7 +319,7 @@
           p('Estadísticas: felicidad, salud, inteligencia y apariencia, más estrés, karma y fama. Las habilidades se entrenan.'),
           p('A los 14 eliges una aspiración de vida. Cumplirla da una gran recompensa.'),
           p('Cuando mueres, puedes seguir como uno de tus hijos y heredar. Los logros y el cementerio se guardan entre vidas.'),
-          p('Atajos de teclado: A para cumplir un año y Esc para cerrar una hoja.')));
+          matchMedia('(hover: hover)').matches ? p('Atajos de teclado: A para cumplir un año y Esc para cerrar una hoja.') : null));
       }
     });
   };
@@ -364,8 +375,9 @@
   // ——— Exportar / importar ———
   UI.exportFile = function () {
     try {
-      const blob = new Blob([MV.exportData(UI.g)], { type: 'application/json' });
-      const a = h('a', { href: URL.createObjectURL(blob), download: `mil-vidas-${UI.g ? UI.g.p.first.toLowerCase() : 'progreso'}.json` });
+      const g = UI.g || MV.loadGame(); // desde la portada todavía no hay partida abierta
+      const blob = new Blob([MV.exportData(g)], { type: 'application/json' });
+      const a = h('a', { href: URL.createObjectURL(blob), download: `mil-vidas-${g ? g.p.first.toLowerCase() : 'progreso'}.json` });
       document.body.appendChild(a); a.click(); a.remove();
       UI.toast('💾', 'Partida exportada', 'Guarda el archivo en un lugar seguro.');
     } catch (e) { UI.toast('⚠️', 'No se pudo exportar', String(e.message || e)); }
@@ -376,14 +388,14 @@
       const f = input.files && input.files[0];
       if (!f) return;
       const rd = new FileReader();
-      rd.onload = () => {
+      rd.onload = () => UI.confirm('Se reemplazan tu partida actual, tus logros y el cementerio por los del archivo.', () => {
         try {
           const g = MV.importData(String(rd.result));
           UI.closeSheets();
           if (g) { UI.g = g; if (g.over) UI.showDeath(); else UI.renderGame(); } else UI.showCover();
           UI.toast('📂', 'Partida importada', '');
         } catch (e) { UI.toast('⚠️', 'No se pudo importar', e.message); }
-      };
+      }, 'Importar');
       rd.readAsText(f);
     });
     document.body.appendChild(input); input.click(); setTimeout(() => input.remove(), 60000);
@@ -412,6 +424,15 @@
         Object.keys(FONTS).forEach((k) => fr.append(h('button', { type: 'button', id: 'set-font-' + k, class: 'chip-btn' + ((st.font || 'normal') === k ? ' on' : ''), role: 'radio', 'aria-checked': String((st.font || 'normal') === k),
           onclick: () => { st.font = k; save(); } }, FONTS[k])));
         body.append(fr);
+        body.append(title('Tu partida'));
+        const exp = UI.row('💾', 'Exportar partida', 'Crea un archivo para guardar o pasar a otro dispositivo', null, () => UI.exportFile());
+        exp.id = 'set-export';
+        body.append(h('div', { class: 'list' }, exp));
+        body.append(title('Acerca de'));
+        body.append(h('div', { class: 'list', id: 'about' },
+          UI.row('📓', 'Mil Vidas', `Versión ${MV.GAME_VERSION}`),
+          h('a', { class: 'row', id: 'set-privacy', href: 'privacidad.html' }, h('span', { class: 'ri', 'aria-hidden': 'true' }, '🔒'),
+            h('span', { class: 'rt' }, h('span', { class: 'rl' }, 'Política de privacidad'), h('span', { class: 'rs' }, 'Qué se guarda y dónde')), h('span', { class: 'rx' }, '›'))));
       }
     });
   };
@@ -426,7 +447,11 @@
         MV.slotsInfo().forEach((info, i) => {
           const box = h('div', { class: 'box slot' }, h('b', null, `Ranura ${i + 1}`), h('div', { class: 'note', style: { margin: '2px 0 0' } },
             info ? `${info.name}, ${info.age} año${info.age === 1 ? '' : 's'} · ${info.year}${info.over ? ' · vida terminada' : ''}` : 'Vacía'));
-          const doSave = () => { MV.saveSlot(i, g); UI.toast('💾', 'Guardada', `Tu vida quedó en la ranura ${i + 1}.`); UI.refreshSheets(); };
+          const doSave = () => {
+            if (MV.saveSlot(i, g)) UI.toast('💾', 'Guardada', `Tu vida quedó en la ranura ${i + 1}.`);
+            else UI.toast('⚠️', 'No se pudo guardar', `La ranura ${i + 1} se pierde al cerrar. Exporta tu partida desde Ajustes.`, 6000);
+            UI.refreshSheets();
+          };
           const btns = h('div', { class: 'btn-row' },
             h('button', { type: 'button', id: 'slot-save-' + i, class: 'btn', disabled: !g || g.over, onclick: () => (info ? UI.confirm(`La ranura ${i + 1} ya tiene a ${info.name}. ¿La reemplazas por tu vida actual?`, doSave, 'Reemplazar') : doSave()) }, '💾 Guardar aquí'),
             h('button', { type: 'button', id: 'slot-load-' + i, class: 'btn', disabled: !info, onclick: () => UI.confirm('Vas a cargar esta partida. La vida actual se reemplaza (guárdala antes en otra ranura si la quieres).', () => {
@@ -451,5 +476,10 @@
     const t = MV.global().settings.theme;
     if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
     else document.documentElement.removeAttribute('data-theme');
+    // La barra del sistema sigue al tema elegido (en automático, al del teléfono).
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+      const dark = t === 'dark' || (t !== 'light' && /dark/.test(m.getAttribute('media')));
+      m.setAttribute('content', dark ? '#1e2a26' : '#fffdf7');
+    });
   };
 })(window.MV = window.MV || {});

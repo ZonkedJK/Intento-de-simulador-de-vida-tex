@@ -13,18 +13,55 @@
   const layer = () => document.getElementById('layer');
   const stack = [];
 
-  function pushLayer(node, kind, onClose) {
+  // ——— Botón "atrás" ———
+  // Mientras haya algo abierto encima de la pantalla principal hay una sola entrada de historial propia.
+  // "Atrás" sale de ella: se cierra lo de arriba y, si queda algo, se vuelve a entrar con forward().
+  // No se apila otra desde popstate: el navegador saltea las entradas creadas sin un toque del usuario.
+  // Todo en try/catch: dentro de un iframe el historial puede no estar permitido.
+  let armed = false;  // la entrada actual del historial es la nuestra
+  let moving = false; // se pidió back() o forward() y todavía no llegó el popstate
+  let timer = null;
+  function syncHistory() {
+    timer = null;
+    if (moving) return;
+    try {
+      if (stack.length && !armed) { window.history.pushState({ mv: 1 }, ''); armed = true; }
+      else if (!stack.length && armed) { moving = true; window.history.back(); }
+    } catch (e) { armed = false; moving = false; }
+  }
+  // Al final de la tarea, para que "cerrar una hoja y abrir una tarjeta" no toque el historial.
+  const scheduleHistory = () => { if (!timer) timer = setTimeout(syncHistory, 0); };
+  UI.initHistory = function () {
+    try { armed = !!(window.history.state && window.history.state.mv); } catch (e) { armed = false; }
+    scheduleHistory();
+  };
+  UI.onPopState = function (e) {
+    const asked = moving;
+    moving = false;
+    armed = !!(e && e.state && e.state.mv);
+    const top = UI.topLayer();
+    if (!asked && !armed && top) {
+      // Una tarjeta sin "back" (un evento que hay que decidir) no se cierra.
+      if (top.kind === 'sheet') UI.popSheet(); else if (top.back) top.back();
+      if (stack.length) { try { moving = true; window.history.forward(); } catch (err) { moving = false; } }
+    }
+    scheduleHistory();
+  };
+
+  function pushLayer(node, kind, back) {
     const veil = h('div', { class: 'veil', onclick: () => { if (kind === 'sheet') UI.popSheet(); } });
     const wrap = h('div', { class: 'layer-item', 'data-kind': kind }, veil, node);
     layer().appendChild(wrap);
-    const item = { wrap, node, kind, onClose };
+    const item = { wrap, node, kind, back };
     stack.push(item);
+    scheduleHistory();
     return item;
   }
   function removeItem(item) {
     const i = stack.indexOf(item);
     if (i >= 0) stack.splice(i, 1);
     if (item.wrap.parentNode) item.wrap.parentNode.removeChild(item.wrap);
+    scheduleHistory();
   }
   UI.topLayer = () => stack[stack.length - 1] || null;
   UI.anyLayer = () => stack.length > 0;
@@ -62,11 +99,11 @@
     if (top && top.render) top.render();
   };
 
-  /** Tarjeta centrada (eventos, resultados, confirmaciones). */
+  /** Tarjeta centrada (eventos, resultados, confirmaciones). opts.back: qué hace "atrás"; sin eso, nada. */
   UI.card = function (content, opts) {
     opts = opts || {};
     const node = h('div', { class: 'modal-wrap', role: 'dialog', 'aria-modal': 'true' }, h('div', { class: 'card' }, content));
-    const item = pushLayer(node, 'card', opts.onClose);
+    const item = pushLayer(node, 'card', opts.back);
     const f = node.querySelector('.choice, .btn');
     if (f) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) { /* */ } }, 30);
     return { close: () => removeItem(item), item };
@@ -75,6 +112,7 @@
   UI.toast = function (icon, title, text, ms) {
     const box = document.getElementById('toasts');
     const t = h('div', { class: 'toast', role: 'status' }, h('span', { class: 'e' }, icon), h('div', null, title ? h('b', null, title) : null, title && text ? h('br') : null, text || ''));
+    t.addEventListener('click', () => t.remove());
     box.appendChild(t);
     while (box.children.length > 2) box.removeChild(box.firstChild);
     setTimeout(() => { if (t.parentNode) t.parentNode.removeChild(t); }, ms || 3200);
@@ -87,7 +125,7 @@
       h('div', { class: 'btn-row' },
         h('button', { class: 'btn danger', onclick: () => { c.close(); onYes(); } }, yesLabel || 'Sí, hacerlo'),
         h('button', { class: 'btn', onclick: () => c.close() }, 'Mejor no'))
-    ]);
+    ], { back: () => c.close() });
   };
 
   // ——— Pantalla principal ———
@@ -272,7 +310,7 @@
       h('h2', null, h('span', { 'aria-hidden': 'true' }, '🗓️ '), s.title),
       s.changes.length ? UI.deltas(s.changes) : h('p', { class: 'note' }, 'Nada cambió. Un año de esos que no se cuentan.'),
       s.highlights.length ? h('ul', { class: 'year-highlights' }, s.highlights.map((t) => h('li', null, t))) : null,
-      h('button', { class: 'btn primary block', onclick: () => c.close() }, 'Seguir'))]);
+      h('button', { class: 'btn primary block', onclick: () => c.close() }, 'Seguir'))], { back: () => c.close() });
   };
 
   const STAT_NAME = (k) => {
@@ -328,12 +366,13 @@
   };
 
   UI.showResult = function (res, next, icon, extra) {
+    const done = () => { c.close(); if (next) next(); };
     const c = UI.card([
       extra || null,
       h('p', { class: 'result' }, h('span', { 'aria-hidden': 'true' }, (res.icon || icon || '📖') + ' '), res.msg),
       UI.deltas(res.deltas),
-      h('button', { class: 'btn primary block', onclick: () => { c.close(); if (next) next(); } }, 'Continuar')
-    ]);
+      h('button', { class: 'btn primary block', onclick: done }, 'Continuar')
+    ], { back: done });
   };
 
   /** Ejecuta una acción con opciones, confirmación y resultado. */
@@ -391,7 +430,8 @@
   /** Fila de lista. */
   UI.row = function (icon, label, sub, right, onClick, disabled) {
     const kids = [h('span', { class: 'ri', 'aria-hidden': 'true' }, icon || '•'), h('span', { class: 'rt' }, h('span', { class: 'rl' }, label), sub ? h('span', { class: 'rs' }, sub) : null), right != null ? (typeof right === 'object' ? right : h('span', { class: 'rx' }, right)) : h('span')];
-    return onClick ? h('button', { class: 'row', onclick: onClick, disabled: !!disabled }, kids) : h('div', { class: 'row' }, kids);
+    // Desactivada y con ✓: es la opción elegida, no una bloqueada.
+    return onClick ? h('button', { class: 'row' + (disabled && right === '✓' ? ' chosen' : ''), onclick: onClick, disabled: !!disabled }, kids) : h('div', { class: 'row' }, kids);
   };
 
   /** Lista de acciones (con usos restantes). */
@@ -409,4 +449,13 @@
     });
     return list;
   };
+
+  // ——— Sin conexión ———
+  // Solo publicada (https) o en localhost, y nunca dentro de un iframe; con file:// no hace nada.
+  try {
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker && window.top === window.self &&
+      (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  } catch (e) { /* sin service worker */ }
 })(window.MV = window.MV || {});

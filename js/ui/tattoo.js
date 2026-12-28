@@ -147,7 +147,7 @@
     const updateHint = () => {
       const pts = U.sum(st.design.strokes, (s) => s.pts.length / 2);
       if (go) go.disabled = !!MV.sys.tattoo.refusal(g, st.design, st.cover);
-      hint.textContent = st.textMode ? `Toca el lienzo donde quieras poner "${st.textMode}".` : pts ? `${st.design.strokes.length} trazos. El tatuador mira por encima de tu hombro.` : 'Dibuja con el dedo o el mouse sobre la piel.';
+      hint.textContent = st.textMode ? `Toca el lienzo donde quieras poner "${st.textMode}".` : pts ? `${st.design.strokes.length} trazos. El tatuador mira por encima de tu hombro.` : 'Dibuja sobre la piel.';
     };
     const A = MV.TATTOO_ARTISTS[st.artist];
     let go;
@@ -179,7 +179,7 @@
     list.forEach((t) => grid.append(h('div', { class: 'tat-item' },
       UI.tattooArt(t, 96, p.look.skin),
       h('div', { class: 'note', style: { margin: '4px 0' } }, `${MV.TATTOO_PLACES[t.place].name}, ${t.age} años. Nota ${t.score}/100.`),
-      h('button', { type: 'button', class: 'btn', style: { minHeight: '36px', padding: '4px 10px' }, onclick: () => UI.confirm(`¿Borrar este tatuaje con láser por ${U.money(MV.sys.tattoo.LASER_COST)}?`, () => UI.runSystem('💥', () => MV.sys.tattoo.laser(g, t.id)), 'Borrar con láser') }, '💥 Láser'))));
+      h('button', { type: 'button', class: 'btn', style: { padding: '4px 10px' }, onclick: () => UI.confirm(`¿Borrar este tatuaje con láser por ${U.money(MV.sys.tattoo.LASER_COST)}?`, () => UI.runSystem('💥', () => MV.sys.tattoo.laser(g, t.id)), 'Borrar con láser') }, '💥 Láser'))));
     return grid;
   };
 })(window.MV = window.MV || {});

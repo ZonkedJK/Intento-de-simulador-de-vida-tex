@@ -63,6 +63,8 @@ Toca **+1 año** para cumplir años. Cada año pasan cosas, aparecen decisiones 
 | Animaciones | Números que flotan al cambiar una estadística, avatar que salta o tiembla y dinero que cuenta (se apagan en Ajustes o con "reducir movimiento") |
 | Resúmenes y gráficos | Tarjeta "Tu año a los N" con lo más importante, y gráficos de patrimonio y estadísticas en la ficha y al morir |
 | Comodidad | Avanzar 5 años de una vez (se detiene en cada decisión), 3 partidas guardadas y ajustes de tema, tamaño de letra, animaciones y resumen del año |
+| Instalable y sin conexión | Publicado por https se puede instalar como app (manifiesto, iconos y service worker) y abre sin red; las fuentes van en el repositorio (`fonts/`, licencia SIL OFL) y el botón "atrás" del teléfono cierra lo que esté abierto |
+| Privacidad | Sin cuentas, anuncios, compras ni analíticas: todo queda en el dispositivo. Política en `privacidad.html` (enlazada desde Ajustes) y aviso de contenido la primera vez |
 
 ## Estructura
 

@@ -1,6 +1,8 @@
 /* Prueba de humo de la interfaz con Playwright (opcional): node tests/ui-smoke.js [carpeta-capturas] */
 'use strict';
 const path = require('path');
+const fs = require('fs');
+const http = require('http');
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwright no está instalado: se omite la prueba de interfaz.'); process.exit(0); }
 
@@ -30,6 +32,8 @@ const SHOTS = process.argv[2] || null;
   await page.goto(URL);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  if (!(await page.$('#content-notice'))) errors.push('La primera vez no aparece el aviso de contenido');
+  await page.click('#content-notice .btn');
   await page.click('text=Empezar una vida nueva');
   await page.fill('#f-first', 'Probeta');
   await page.selectOption('#f-challenge', 'centenario');
@@ -757,6 +761,7 @@ const SHOTS = process.argv[2] || null;
     await page.click('#layer .card .btn.danger');
     try { await page.waitForSelector('.idcard', { timeout: 3000 }); } catch (e) { errors.push('Cargar una ranura desde la portada no abrió la partida'); }
   }
+  await appBlock(browser, errors, SHOTS);
   await browser.close();
   if (errors.length) { console.error('Errores en la interfaz:\n' + errors.join('\n')); process.exit(1); }
   console.log('Interfaz OK');
@@ -770,3 +775,172 @@ const SHOTS = process.argv[2] || null;
   }
   process.exit(1);
 });
+
+/** App instalable: se sirve por HTTP en localhost, como publicada. */
+async function appBlock(browser, errors, SHOTS) {
+  const ROOT = path.join(__dirname, '..');
+  const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+  const server = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split('?')[0]);
+    if (p.endsWith('/')) p += 'index.html';
+    const file = path.join(ROOT, p);
+    if (!file.startsWith(ROOT) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+    res.end(fs.readFileSync(file));
+  });
+  await new Promise((ok) => server.listen(0, 'localhost', ok));
+  const url = `http://localhost:${server.address().port}/`;
+  const context = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true });
+  const page = await context.newPage();
+  global.__page = page;
+  let offline = false;
+  page.on('console', (m) => { if (m.type() === 'error' && !offline) errors.push('App: ' + m.text()); });
+  page.on('pageerror', (e) => errors.push('App, excepción: ' + e.message));
+  const shot = async (n) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'app-' + n + '.png') }); };
+  const sheets = () => page.$$eval('#layer .sheet', (e) => e.length);
+  const back = async () => { await page.goBack(); await page.waitForTimeout(80); };
+  const where = () => page.evaluate(() => ({ url: location.href, mine: !!(history.state && history.state.mv) })).catch(() => ({ url: 'fuera' }));
+
+  await page.goto(url);
+  await page.waitForSelector('#content-notice');
+  await page.waitForTimeout(60);
+  await back();
+  if (!(await page.$('#content-notice'))) errors.push('"Atrás" cerró el aviso de contenido');
+  await page.click('#content-notice .btn');
+  await page.waitForTimeout(120); // el historial vuelve a su sitio
+  await page.reload();
+  if (await page.$('#content-notice')) errors.push('El aviso de contenido vuelve a salir');
+  await page.evaluate(() => { const g = MV.newGame({ seed: 7 }); g.p.age = 25; g.p.money = 1e7; g.queue = []; MV.UI.startGame(g); });
+
+  // Letra "Muy grande" a 360×640: nada se sale a lo ancho
+  await page.evaluate(() => { MV.global().settings.font = 'muy_grande'; MV.saveGlobal(); MV.UI.applyTheme(); MV.UI.renderGame(); });
+  const wide = () => page.evaluate(() => {
+    const out = [...document.querySelectorAll('.topbar *, .nav, .nav *, .dock *, .diary, .sheet *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map((e) => e.className || e.tagName);
+    const cut = [...document.querySelectorAll('.nav-btn')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent);
+    return out.slice(0, 4).concat(cut).join(' | ');
+  });
+  let bad = await wide();
+  if (bad) errors.push('Con letra muy grande se sale a lo ancho: ' + bad);
+  await shot('muy-grande');
+  for (const fn of ['showActivities', 'showAssets', 'showWork', 'showRelations', 'showSettings', 'showProfile']) {
+    await page.evaluate((fn) => { MV.UI.closeAll(); MV.UI[fn](); }, fn);
+    bad = await wide();
+    if (bad) errors.push(`${fn} con letra muy grande se sale a lo ancho: ${bad}`);
+  }
+  await page.evaluate(() => { MV.UI.closeAll(); delete MV.global().settings.font; MV.saveGlobal(); MV.UI.applyTheme(); MV.UI.renderGame(); });
+  await page.waitForTimeout(80);
+
+  // ⏩: área táctil suficiente y sin pisar nada
+  const boxes = await page.evaluate(() => [...document.querySelectorAll('.ageup5, .ageup, .stats, .nav-btn')].map((e) => { const r = e.getBoundingClientRect(); return { c: e.className, l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }));
+  const a5 = boxes.find((b) => b.c === 'ageup5');
+  if (a5.w < 44 || a5.h < 44) errors.push(`⏩ mide ${a5.w}×${a5.h}`);
+  for (const b of boxes) if (b !== a5 && a5.l < b.r && a5.r > b.l && a5.t < b.b && a5.b > b.t) errors.push('⏩ pisa ' + b.c);
+
+  // Los demás controles: 44×44 como mínimo
+  const small = () => page.evaluate(() => [...document.querySelectorAll('button, summary, select, a[href], input:not([type=file])')].map((e) => [e, e.getBoundingClientRect()])
+    .filter(([, r]) => r.width && (r.width < 43.5 || r.height < 43.5)).map(([e, r]) => `${e.id || e.className || e.tagName} ${Math.round(r.width)}×${Math.round(r.height)}`).slice(0, 5).join(', '));
+  const screens = {
+    principal: () => { MV.UI.diaryYears = 1; MV.UI.g.log.push({ age: 26, year: 2000, items: [] }); MV.UI.renderGame(); },
+    concesionaria: () => MV.UI.showDealer(),
+    ficha: () => MV.UI.showProfile(),
+    ajustes: () => MV.UI.showSettings(),
+    tatuaje: () => { MV.UI.runAction(MV.ACTS.find((a) => a.id === 'tatuaje')); [...document.querySelectorAll('#layer button')].find((b) => /Empezar a dibujar/.test(b.textContent)).click(); },
+    laser: () => { MV.UI.g.p.tattoos = [{ id: 't1', place: 'brazo', artist: 'estudio', age: 20, score: 50, seed: 1, design: { strokes: [], texts: [] } }]; MV.UI.showProfile(); }
+  };
+  for (const [name, fn] of Object.entries(screens)) {
+    await page.evaluate(() => MV.UI.closeAll());
+    await page.evaluate(fn);
+    const s = await small();
+    if (s) errors.push(`Controles de menos de 44 px en ${name}: ${s}`);
+  }
+  await page.evaluate(() => { MV.UI.closeAll(); MV.UI.g.p.tattoos = []; MV.UI.diaryYears = 25; MV.UI.renderGame(); });
+  await page.waitForTimeout(80);
+
+  // Botón "atrás"
+  await page.click('.nav-btn:has-text("Actividades")');
+  await page.click('.sheet .cat >> nth=0');
+  await page.waitForTimeout(60);
+  if (await sheets() !== 2) errors.push('La categoría no abrió una segunda hoja');
+  await back();
+  if (await sheets() !== 1) errors.push('"Atrás" no cerró solo la hoja de arriba: ' + await sheets());
+  await back();
+  let w = await where();
+  if (w.url !== url || await sheets() !== 0 || w.mine) errors.push('"Atrás" no cerró la última hoja sin salir: ' + JSON.stringify(w));
+  // Cerrar con la X consume la entrada del historial
+  await page.click('.nav-btn:has-text("Bienes")');
+  await page.waitForTimeout(60);
+  if (!(await where()).mine) errors.push('Abrir una hoja no apiló una entrada');
+  await page.click('.sheet [aria-label="Cerrar"]');
+  await page.waitForTimeout(120);
+  if ((await where()).mine) errors.push('Cerrar con la X dejó una entrada muerta');
+  // Una tarjeta de evento no se cierra
+  await page.evaluate(() => { MV.UI.g.p.job = { id: 'actor', level: 1, salary: 100000, perf: 60, years: 1, lvlYears: 1, type: 'fame', start: 25 }; MV.EV.push(MV.UI.g, 'auditoria', {}, true); MV.UI.flushQueue(); });
+  await page.waitForSelector('#layer .card .choice');
+  await page.waitForTimeout(60);
+  await back();
+  await back();
+  if (!(await page.$('#layer .card .choice')) || (await where()).url !== url) errors.push('"Atrás" tocó una tarjeta de evento');
+  await page.evaluate(() => { MV.UI.g.queue = []; MV.UI.g.p.job = null; MV.UI.closeAll(); });
+  await page.waitForTimeout(120);
+  // Una confirmación sobre una hoja: se cierra la confirmación y la hoja queda
+  await page.evaluate(() => { MV.UI.showMenu(); MV.UI.confirm('¿Probar?', () => {}); });
+  await page.waitForTimeout(60);
+  await back();
+  if (await page.$('#layer .card') || await sheets() !== 1) errors.push('"Atrás" no cerró la confirmación dejando la hoja');
+  await page.evaluate(() => MV.UI.closeAll());
+  await page.waitForTimeout(120);
+
+  // Ajustes: "Acerca de" y la política
+  await page.evaluate(() => MV.UI.showSettings());
+  const about = await page.$eval('#about', (e) => e.textContent).catch(() => '');
+  if (!/Versión \d+\.\d+/.test(about) || !/privacidad/i.test(about)) errors.push('Ajustes no muestra "Acerca de": ' + about);
+  await page.click('#set-privacy');
+  await page.waitForSelector('.legal');
+  await shot('privacidad');
+  await page.click('#volver');
+  await page.waitForSelector('.idcard', { timeout: 3000 }).catch(() => errors.push('Desde la privacidad no se vuelve al juego'));
+
+  // La barra del sistema sigue al tema elegido
+  const bar = await page.evaluate(() => { MV.global().settings.theme = 'dark'; MV.UI.applyTheme(); const v = [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content); delete MV.global().settings.theme; MV.UI.applyTheme(); return v.join(); });
+  if (bar !== '#1e2a26,#1e2a26') errors.push('theme-color no sigue el tema oscuro: ' + bar);
+
+  // Importar pregunta antes de reemplazar
+  await page.evaluate(() => { MV.UI.closeAll(); MV.UI.showMenu(); });
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#layer button.row:has-text("Importar partida")')]);
+  const other = await page.evaluate(() => { const g = JSON.parse(MV.exportData(MV.UI.g)); g.game.p.first = 'Importada'; return JSON.stringify(g); });
+  await chooser.setFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(other) });
+  await page.waitForSelector('#layer .card .btn.danger');
+  if (await page.evaluate(() => MV.UI.g.p.first) === 'Importada') errors.push('Importar reemplazó sin preguntar');
+  await page.click('#layer .card .btn.danger');
+  if (await page.evaluate(() => MV.UI.g.p.first) !== 'Importada') errors.push('Importar no aplicó el archivo');
+
+  // Guardado que falla: un solo aviso, y la ranura no dice "Guardada"
+  await page.evaluate(() => {
+    MV.UI.closeAll(); document.getElementById('toasts').textContent = '';
+    window.__set = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); };
+    MV.UI.save(); MV.UI.save(); MV.UI.showSlots();
+  });
+  const warns = await page.$$eval('.toast', (els) => els.map((e) => e.textContent));
+  if (warns.filter((t) => /No se pudo guardar en este dispositivo/.test(t)).length !== 1) errors.push('El guardado fallido no avisa una vez: ' + warns.join(' | '));
+  await page.click('.toast');
+  await page.click('#slot-save-0');
+  const slotToast = await page.$eval('#toasts', (e) => e.textContent);
+  if (/Guardada/.test(slotToast) || !/No se pudo guardar/.test(slotToast)) errors.push('La ranura dice que guardó: ' + slotToast);
+  await page.evaluate(() => { Storage.prototype.setItem = window.__set; MV.deleteSlot(0); MV.UI.closeAll(); MV.UI.save(); });
+
+  // Sin conexión: con el service worker instalado, se recarga y sigue ahí
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.evaluate(() => MV.deleteGame());
+  await page.waitForTimeout(150); // que termine el history.back() del cierre antes de recargar
+  offline = true;
+  await context.setOffline(true);
+  server.closeAllConnections();
+  await new Promise((ok) => server.close(ok));
+  await page.reload();
+  await page.waitForSelector('.title-mark', { timeout: 5000 }).catch(() => errors.push('Sin conexión no aparece la portada'));
+  const font = await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check("800 20px 'Shantell Sans'") && [...document.fonts].some((f) => f.status === 'loaded')));
+  if (!font) errors.push('Sin conexión no cargan las fuentes propias');
+  await shot('sin-conexion');
+  await context.close();
+}

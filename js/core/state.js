@@ -4,6 +4,8 @@
   const U = MV.U;
 
   MV.VERSION = 9;
+  /** Versión que se muestra en "Acerca de" (la misma que package.json). */
+  MV.GAME_VERSION = '1.0.0';
 
   MV.LOOK = {
     SKIN: ['#f7dcc8', '#efc6a4', '#dfab84', '#c48b62', '#9c6644', '#6e4529', '#4a2e1c'],
@@ -62,7 +64,7 @@
     const s = MV.stage(age);
     return {
       bebe: 'Bebé', nino: U.gw(gender, 'Niño', 'Niña'), adolescente: 'Adolescente',
-      adulto: 'Adulto' + (gender === 'f' ? 'a' : ''), mayor: 'Persona mayor'
+      adulto: U.gw(gender, 'Adulto', 'Adulta'), mayor: 'Persona mayor'
     }[s];
   };
 

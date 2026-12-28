@@ -7,20 +7,30 @@
 
   const store = {
     mem: {},
+    backend: () => window.localStorage,
     get(k) {
       try {
-        const v = window.localStorage.getItem(k);
+        // Si la última escritura falló, la copia en memoria es más nueva que la del disco.
+        if (k in store.mem) return JSON.parse(store.mem[k]);
+        const v = store.backend().getItem(k);
         return v == null ? null : JSON.parse(v);
-      } catch (e) {
-        return k in store.mem ? JSON.parse(store.mem[k]) : null;
-      }
+      } catch (e) { return null; }
     },
+    /** Devuelve true si quedó en disco; si no, la guarda en memoria y avisa por MV.onSaveFail. */
     set(k, v) {
       const s = JSON.stringify(v);
-      try { window.localStorage.setItem(k, s); } catch (e) { store.mem[k] = s; }
+      try {
+        store.backend().setItem(k, s);
+        delete store.mem[k];
+        return true;
+      } catch (e) {
+        store.mem[k] = s;
+        if (MV.onSaveFail) MV.onSaveFail();
+        return false;
+      }
     },
     del(k) {
-      try { window.localStorage.removeItem(k); } catch (e) { /* sin almacenamiento */ }
+      try { store.backend().removeItem(k); } catch (e) { /* sin almacenamiento */ }
       delete store.mem[k];
     }
   };
@@ -34,13 +44,13 @@
     }
     return globalCache;
   };
-  MV.saveGlobal = function () { store.set(KEY_GLOBAL, MV.global()); };
+  MV.saveGlobal = function () { return store.set(KEY_GLOBAL, MV.global()); };
   MV.resetGlobal = function () { globalCache = null; store.del(KEY_GLOBAL); };
 
   MV.saveGame = function (g) {
-    if (!g) return;
+    if (!g) return false;
     g.rng = MV.rng.getState();
-    store.set(KEY_GAME, g);
+    return store.set(KEY_GAME, g);
   };
 
   /** Actualiza partidas de versiones anteriores. */
@@ -146,7 +156,7 @@
   MV.saveSlot = function (i, g) {
     const k = slotKey(i);
     g.rng = MV.rng.getState();
-    store.set(k, g);
+    return store.set(k, g);
   };
   /** Partida de una ranura (migrada a la versión actual) o null si está vacía o rota. */
   MV.loadSlot = function (i) {

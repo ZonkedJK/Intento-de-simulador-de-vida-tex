@@ -57,5 +57,5 @@ test('las variables del cuaderno y del pizarrón tienen los valores de Figma', (
   for (const [k, v] of Object.entries(D)) assert.equal(dark[k], v, 'oscuro --' + k);
   assert.deepEqual(media, dark, 'los dos bloques oscuros declaran lo mismo');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  assert.match(html, /<meta name="theme-color" content="#fffdf7">/);
+  assert.match(html, /<meta name="theme-color" content="#fffdf7" media="\(prefers-color-scheme: light\)">/);
 });
