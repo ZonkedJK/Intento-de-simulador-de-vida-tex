@@ -262,14 +262,17 @@
     const nSib = U.pickW([0, 1, 2, 3], (k) => [40, 35, 17, 8][k]);
     for (let i = 0; i < nSib; i++) {
       const sg = U.pick(['m', 'f']);
-      const sAge = U.int(1, Math.max(1, Math.min(16, momAge - 17)));
+      // Los dos padres tenían 18 o más cuando nació: si no entra, no hay hermano.
+      const top = Math.min(16, momAge - 18, dad.age - 18);
+      if (top < 1) break;
+      const sAge = U.int(1, top);
       const sib = MV.newNPC(g, { gender: sg, age: sAge, last, country, parents: [mom, dad], money: 0 });
       MV.addRel(g, sib, 'hermano', U.int(35, 90));
     }
     // Abuelos
     const nGp = U.pickW([0, 1, 2, 3], (k) => [20, 35, 30, 15][k]);
     for (let i = 0; i < nGp; i++) {
-      const ga = MV.newNPC(g, { gender: U.pick(['m', 'f']), age: U.int(Math.max(55, momAge + 20), 92), country, health: U.int(30, 85), money: U.int(cls.money[0], cls.money[1] * 2) });
+      const ga = MV.newNPC(g, { gender: U.pick(['m', 'f']), age: U.int(Math.max(55, momAge + 20, dad.age + 18), 92), country, health: U.int(30, 85), money: U.int(cls.money[0], cls.money[1] * 2) });
       MV.addRel(g, ga, 'abuelo', U.int(50, 100));
     }
     // Mascota familiar
@@ -285,10 +288,11 @@
     MV.log(g, `Tu madre es ${MV.fullName(mom)} (${mom.age}, ${mom.job || 'desempleada'}). ${dadTxt}`, '👪');
     MV.log(g, `Tu familia es ${cls.name}.`, clsKey === 'rica' ? '💎' : clsKey === 'pobre' ? '🪙' : '🏠');
     if (p.flags.padresDivorciados) MV.log(g, 'Tus padres ya hablan de divorcio. Empezamos bien.', '💔');
-    if (nSib === 1) {
+    const sibs = MV.rels(g, 'hermano').length;
+    if (sibs === 1) {
       const s = MV.rels(g, 'hermano')[0].n;
       MV.log(g, `Tienes ${U.gw(s.gender, 'un hermano mayor', 'una hermana mayor')}, ${s.first}, que ya te mira con desconfianza.`, '🧒');
-    } else if (nSib > 1) MV.log(g, `Tienes ${nSib} hermanos mayores. Serás el último en elegir el postre.`, '🧒');
+    } else if (sibs > 1) MV.log(g, `Tienes ${sibs} hermanos mayores. Serás el último en elegir el postre.`, '🧒');
     MV.sys.challenge.start(g, opts.challenge);
     MV.sys.history.record(g);
     g.rng = MV.rng.getState();

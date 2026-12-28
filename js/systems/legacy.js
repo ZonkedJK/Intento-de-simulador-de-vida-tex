@@ -242,14 +242,18 @@
           if (J) { MV.sys.career.hire(ng, J, U.clamp(Math.floor((c.age - 20) / 9), 0, J.titles.length - 1)); p.job.start = Math.max(18, c.age - 3); }
         } else { p.retired = true; p.pension = U.int(9000, 25000); }
         if (p.housing !== 'propia') { p.housing = 'alquiler'; p.rent = MV.RENTALS[1]; }
+        /** La edad del jugador en la boda: los dos ya tenían 18. */
+        const married = (age, sp) => Math.max(age, 18, c.age - sp.age + 18);
         const ownKids = grand ? [] : MV.sys.people.grandkidsOf(g, kidId).filter((x) => x.n.alive);
         if (!grand && (c.spouseName || ownKids.length)) {
           // Su familia real: la pareja con la que se casó y sus hijos (los nietos del jugador anterior).
           let sp = null;
           if (c.spouseName) {
             const [first, ...rest] = c.spouseName.split(' ');
-            sp = MV.newNPC(ng, { gender: c.spouseGender || (c.gender === 'm' ? 'f' : 'm'), age: U.clamp(c.age + U.int(-4, 4), 18, 110), first, last: rest.join(' ') || undefined });
-            p.rels.push({ id: sp.id, type: 'conyuge', rel: U.int(50, 85), since: c.marriedAge || Math.max(18, c.age - 3) });
+            // Nadie fue padre o madre antes de los 18: el cónyuge tiene al menos 18 más que el mayor de sus hijos.
+            const age = Math.max(U.clamp(c.age + U.int(-4, 4), 18, 110), ...ownKids.map(({ n }) => n.age + 18));
+            sp = MV.newNPC(ng, { gender: c.spouseGender || (c.gender === 'm' ? 'f' : 'm'), age, first, last: rest.join(' ') || undefined });
+            p.rels.push({ id: sp.id, type: 'conyuge', rel: U.int(50, 85), since: married(c.marriedAge || c.age - 3, sp) });
             p.counters.bodas = 1;
           }
           ownKids.forEach(({ n, r }) => {
@@ -260,12 +264,12 @@
           });
         } else if (c.age >= 25 && U.chance(0.55)) {
           const sp = MV.sys.rels.candidate(ng);
-          p.rels.push({ id: sp.id, type: 'conyuge', rel: U.int(45, 85), since: c.age - U.int(1, Math.max(1, c.age - 22)) });
+          p.rels.push({ id: sp.id, type: 'conyuge', rel: U.int(45, 85), since: married(c.age - U.int(1, Math.max(1, c.age - 22)), sp) });
           p.counters.bodas = 1;
           if (c.age >= 28) {
             const n = U.pickW([0, 1, 2, 3], (k) => [25, 35, 28, 12][k]);
             for (let i = 0; i < n; i++) {
-              const kid = MV.newNPC(ng, { age: U.int(0, Math.min(c.age - 20, 20)), last: p.last, parents: [{ look: p.look }, sp], money: 0, job: '-' });
+              const kid = MV.newNPC(ng, { age: U.int(0, Math.max(0, Math.min(c.age - 20, sp.age - 18, 20))), last: p.last, parents: [{ look: p.look }, sp], money: 0, job: '-' });
               kid.otherParent = sp.id;
               p.rels.push({ id: kid.id, type: 'hijo', rel: U.int(55, 95), since: c.age - kid.age });
             }

@@ -595,7 +595,7 @@
   });
 
   MV.ev({
-    id: 'infiel_descubierto', manual: true, romance: true, icon: '📱', scene: 'hogar', title: '¡Te descubrieron!',
+    id: 'infiel_descubierto', manual: true, romance: 'adult', icon: '📱', scene: 'hogar', title: '¡Te descubrieron!',
     text: (g, ctx) => `{t} encontró mensajes tuyos con ${ctx.lover}. Está furios${'{to}'}.`,
     choices: [
       { t: '🙏 Pedir perdón de rodillas', eff: (g, ctx) => { const r = MV.relOf(g, ctx.target); const lover = MV.rels(g, 'amante')[0]; if (lover) MV.removeRel(g, lover.n.id); MV.sys.memory.remember(g, ctx.target, 'infidelidad', ctx.lover); if (U.chance(r.rel / 110)) { r.rel = U.clamp(r.rel - 25, 0, 100); return 'Te perdonó. Pero lo va a sacar en cada discusión durante 30 años.'; } const n = MV.person(g, ctx.target); return r.type === 'conyuge' ? rels.divorce(g, n, true) : rels.breakUp(g, n, true); } },

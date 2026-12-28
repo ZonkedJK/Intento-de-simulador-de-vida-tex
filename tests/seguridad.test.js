@@ -420,3 +420,51 @@ test('fiestas con alcohol y bodega: solo desde los 18', () => {
   assert.deepEqual([g.p.addic.alcohol, g.p.stats.happy], before);
   assert.ok(MV.EV.byId.pelea_vestuario.choices[1].when && !MV.EV.byId.pelea_vestuario.choices[1].when(g, {}));
 });
+
+/* ——— Ronda 2: edades que no pueden existir ——— */
+test('heredero: ni la boda ni los hijos en común vienen de antes de los 18', () => {
+  let couples = 0;
+  for (let s = 0; s < 300; s++) {
+    const { MV, g } = game(s, 60);
+    const k = person(MV, g, 25 + (s % 20), 'hijo', 80);
+    if (s % 2) { k.n.spouseName = 'Alex Soto'; k.n.marriedAge = 19 + (s % 4); }
+    MV.sys.legacy.die(g, 'vejez');
+    const h = MV.sys.legacy.continueAs(g, k.n.id);
+    const sp = MV.rels(h, 'conyuge')[0];
+    if (!sp) continue;
+    couples++;
+    const years = h.p.age - sp.r.since;
+    const where = `semilla ${s}: jugador ${h.p.age}, cónyuge ${sp.n.age}, casados hace ${years}`;
+    assert.ok(sp.n.age - years >= 18 && h.p.age - years >= 18, where);
+    MV.rels(h, 'hijo').filter((x) => x.n.otherParent === sp.n.id).forEach((x) => {
+      assert.ok(sp.n.age - x.n.age >= 18 && h.p.age - x.n.age >= 18, `${where}, hijo de ${x.n.age}`);
+    });
+  }
+  assert.ok(couples > 80, String(couples));
+});
+
+test('partida nueva: nadie tuvo hijos siendo menor', () => {
+  const MV = load({ seed: 1 });
+  let sibs = 0;
+  for (let s = 0; s < 2000; s++) {
+    const g = MV.newGame({ seed: s });
+    const parents = Object.values(g.people).filter((n) => MV.relOf(g, n.id) ? MV.relOf(g, n.id).type === 'padre' : g.p.flags.padreAusente === n.id);
+    const young = Math.min(...parents.map((n) => n.age));
+    assert.ok(young >= 18, `semilla ${s}`);
+    MV.rels(g, 'hermano').forEach(({ n }) => { sibs++; assert.ok(young - n.age >= 18, `semilla ${s}: progenitor de ${young}, hermano de ${n.age}`); });
+    const oldest = Math.max(...parents.map((n) => n.age));
+    MV.rels(g, 'abuelo').forEach(({ n }) => assert.ok(n.age - oldest >= 18, `semilla ${s}: abuelo de ${n.age}, progenitor de ${oldest}`));
+  }
+  assert.ok(sibs > 500, String(sibs));
+});
+
+test('un menor nunca ve una infidelidad, tampoco al cargar', () => {
+  const { MV, g } = game(21, 16);
+  const a = person(MV, g, 16, 'pareja');
+  const b = person(MV, g, 16, 'amante');
+  MV.EV.push(g, 'infiel_descubierto', { target: a.n.id, lover: b.n.first });
+  MV.saveSlot(0, g);
+  assert.equal(MV.EV.view(MV.loadSlot(0)), null);
+  g.p.age = 25; a.n.age = 25;
+  assert.ok(pushView(MV, g, 'infiel_descubierto', { target: a.n.id, lover: 'Sam' }));
+});
