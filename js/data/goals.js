@@ -90,7 +90,7 @@
     { id: 'longevo', name: 'Llegar a los 95', icon: '🐢', desc: 'Vive hasta los 95 años.', check: (g) => g.p.age >= 95 },
     { id: 'viajero', name: 'Recorrer el mundo', icon: '🌍', desc: 'Haz 8 viajes.', check: (g) => (g.p.counters.viajes || 0) >= 8 },
     { id: 'artista', name: 'Vivir del arte', icon: '🎨', desc: 'Llega a 80 en música o arte.', check: (g) => g.p.skills.musica >= 80 || g.p.skills.arte >= 80 },
-    { id: 'capo', name: 'Ser el capo', icon: '🕴️', desc: 'Llega a lo más alto de la mafia.', check: (g) => !!g.p.job && g.p.job.id === 'mafia' && g.p.job.level >= 4 },
+    { id: 'capo', minAge: 18, name: 'Ser el capo', icon: '🕴️', desc: 'Llega a lo más alto de la mafia.', check: (g) => !!g.p.job && g.p.job.id === 'mafia' && g.p.job.level >= 4 },
     { id: 'bueno', name: 'Ser buena persona', icon: '😇', desc: 'Llega a 70 de karma.', check: (g) => g.p.karma >= 70 },
     { id: 'empresario', name: 'Tener un negocio exitoso', icon: '📈', desc: 'Que tu negocio valga $500.000.', check: (g) => !!g.p.business && g.p.business.value >= 500000 },
     { id: 'atleta', name: 'Ser deportista profesional', icon: '🏅', desc: 'Juega como profesional en cualquier deporte.', check: (g) => !!g.p.job && g.p.job.type === 'sport' && g.p.job.level >= 1 },

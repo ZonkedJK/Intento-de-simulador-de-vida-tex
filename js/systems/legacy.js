@@ -27,11 +27,14 @@
     }
   };
 
+  const canAspire = (p, id) => p.age >= (MV.ASPIRATIONS.find((a) => a.id === id).minAge || 0);
+
   const legacy = {
     yearly(g) {
       const p = g.p;
       if (p.age === 14 && !p.aspiration) {
-        MV.EV.push(g, 'elegir_aspiracion', { opts: U.shuffle(MV.ASPIRATIONS.map((a) => a.id)).slice(0, 3) });
+        const opts = U.shuffle(MV.ASPIRATIONS.map((a) => a.id)).filter((id) => canAspire(p, id)).slice(0, 3);
+        MV.EV.push(g, 'elegir_aspiracion', { opts });
       }
       if (p.aspiration && !p.aspiration.done) {
         const A = MV.ASPIRATIONS.find((a) => a.id === p.aspiration.id);
@@ -296,6 +299,7 @@
     text: 'Una noche, mirando el techo, te preguntas qué quieres lograr antes de morir. Tu aspiración te dará una gran recompensa si la cumples.',
     choices: [0, 1, 2].map((i) => ({
       t: (g, ctx) => { const A = MV.ASPIRATIONS.find((a) => a.id === ctx.opts[i]); return `${A.icon} ${A.name}: ${A.desc}`; },
+      when: (g, ctx) => canAspire(g.p, ctx.opts[i]),
       eff: (g, ctx) => { const A = MV.ASPIRATIONS.find((a) => a.id === ctx.opts[i]); g.p.aspiration = { id: A.id, done: false }; return `Tu aspiración de vida: ${A.name}.`; }
     })).concat([{ t: '🤷 No necesito metas', eff: { happy: 3, msg: 'Decidiste vivir sin metas. Muy zen. O muy vago.' } }])
   });

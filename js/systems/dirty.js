@@ -6,7 +6,7 @@
 
   const METHODS = {
     negocio: { icon: '🏪', label: 'Pasarlo por tu negocio', fee: 0.10, risk: 0.05, cap: 50000 },
-    casino: { icon: '🎰', label: 'Lavar en el casino', fee: 0.25, risk: 0.10, cap: Infinity },
+    casino: { minAge: 18, icon: '🎰', label: 'Lavar en el casino', fee: 0.25, risk: 0.10, cap: Infinity },
     contador: { icon: '🧮', label: 'Contador "creativo"', fee: 0.20, risk: 0.15, cap: 200000 },
     inmueble: { icon: '🏘️', label: 'Comprar y vender un inmueble', fee: 0.15, risk: 0.20, cap: 500000 }
   };
@@ -32,6 +32,7 @@
     why(g, method) {
       const p = g.p;
       if (!METHODS[method]) return 'Ese método no existe.';
+      if (p.age < (METHODS[method].minAge || 0)) return 'Al casino se entra desde los 18.';
       if (p.prison) return 'Desde la cárcel no se lava nada. Bueno, la ropa sí.';
       if (!(p.dirty > 0)) return 'No tienes dinero sucio para lavar.';
       if (dirty.limit(g, method) <= 0) return 'Necesitas un negocio o una empresa propia para pasar el dinero por ahí.';
@@ -58,7 +59,7 @@
     pending(g) { return g.queue.some((q) => q.id === 'investigacion_lavado'); },
 
     actions(g) {
-      return Object.keys(METHODS).map((k) => {
+      return Object.keys(METHODS).filter((k) => g.p.age >= (METHODS[k].minAge || 0)).map((k) => {
         const M = METHODS[k];
         const cap = k === 'negocio' ? `hasta ${U.money(M.cap)} por negocio` : M.cap === Infinity ? 'todo de una vez' : `hasta ${U.money(M.cap)}`;
         return { id: 'lavar_' + k, icon: M.icon, label: M.label, sub: `${cap} · comisión ${pct(M.fee)} · riesgo ${pct(M.risk)}`, limit: 1,

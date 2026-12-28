@@ -518,3 +518,80 @@ test('robos con el gato solo desde los 18', () => {
     }
   }
 });
+
+/* ——— El delito no premia a un menor ——— */
+test('un menor no puede intentar fugarse', () => {
+  const { MV, g } = game(25, 16);
+  MV.sys.crime.jail(g, 3, 'Hurto');
+  assert.ok(!MV.sys.crime.prisonActions(g).some((a) => a.id === 'fuga'));
+  g.p.age = 18;
+  assert.ok(MV.sys.crime.prisonActions(g).some((a) => a.id === 'fuga'));
+});
+
+test('el ascenso en la mafia estresa a un menor, no lo alegra', () => {
+  const { MV, g } = game(26, 17);
+  MV.sys.career.hire(g, MV.jobById('mafia'));
+  g.p.stats.happy = 50; g.p.stats.stress = 30; g.queue = [];
+  assert.ok(MV.sys.career.promote(g));
+  assert.ok(g.p.stats.happy <= 50 && g.p.stats.stress > 30);
+  const text = g.queue.find((q) => q.info).info.text;
+  assert.match(text, /nervios|miedo|dormir/);
+});
+
+test('el dopaje es cosa de adultos', () => {
+  const { MV, g } = game(27, 17);
+  MV.sys.career.hire(g, MV.jobById('sport_futbol'));
+  assert.equal(MV.EV.eligible(g, MV.EV.byId.dopaje), null);
+  assert.equal(pushView(MV, g, 'dopaje'), null);
+  g.p.age = 18;
+  assert.ok(MV.EV.eligible(g, MV.EV.byId.dopaje));
+});
+
+test('la muerte de un enemigo no alegra si hay un menor', () => {
+  for (const [mine, theirs] of [[30, 12], [16, 40], [15, 15]]) {
+    const { MV, g } = game(28, mine);
+    const x = person(MV, g, theirs, 'enemigo', 5);
+    g.p.stats.happy = 50;
+    MV.sys.people.die(g, x.n, 'una gripe');
+    assert.equal(g.p.stats.happy, 50);
+    assert.ok(!/sonreíste/.test(logText(g)));
+  }
+});
+
+test('un menor recapturado vuelve al centro de menores, 3 años como mucho', () => {
+  let caught = 0;
+  for (let s = 0; s < 200; s++) {
+    const { MV, g } = game(s, 16);
+    g.p.wanted = 6; g.queue = [];
+    MV.sys.crime.yearly(g);
+    if (!g.p.prison) continue;
+    caught++;
+    assert.ok(g.p.prison.left <= 3, String(g.p.prison.left));
+    const t = g.queue[0].info.text;
+    assert.ok(/centro de menores/.test(t) && !/cárcel/.test(t), t);
+  }
+  assert.ok(caught > 0);
+});
+
+test('«Ser el capo» no se ofrece antes de los 18', () => {
+  for (let s = 0; s < 150; s++) {
+    const { MV, g } = game(s, 14);
+    g.queue = [];
+    MV.sys.legacy.yearly(g);
+    const q = g.queue.find((x) => x.id === 'elegir_aspiracion');
+    assert.ok(q.ctx.opts.length === 3 && !q.ctx.opts.includes('capo'), q.ctx.opts.join());
+    // Cola de una partida vieja.
+    g.queue = [{ id: 'elegir_aspiracion', ctx: { opts: ['capo', 'rico', 'famoso'] } }];
+    assert.ok(!MV.EV.view(g).choices.some((c) => /capo/.test(c.label)));
+  }
+});
+
+test('lavar en el casino, desde los 18', () => {
+  const { MV, g } = game(29, 16);
+  g.p.dirty = 50000;
+  assert.ok(!MV.sys.dirty.actions(g).some((a) => a.id === 'lavar_casino'));
+  MV.sys.dirty.launder(g, 'casino');
+  assert.equal(g.p.dirty, 50000);
+  g.p.age = 18;
+  assert.ok(MV.sys.dirty.actions(g).some((a) => a.id === 'lavar_casino'));
+});

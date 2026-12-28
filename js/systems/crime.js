@@ -94,9 +94,10 @@
       const p = g.p;
       if (p.wanted > 0 && !p.prison) {
         if (U.chance(0.18)) {
-          const yrs = p.wanted + U.int(2, 5);
-          crime.jail(g, yrs, 'Fuga de prisión');
-          MV.EV.info(g, { title: 'Te atraparon', text: `La policía te encontró. Vuelves a la cárcel por ${yrs} años.`, icon: '🚨', scene: 'carcel' });
+          const kid = p.age < 18;
+          const yrs = Math.min(p.wanted + U.int(2, 5), kid ? 3 : Infinity);
+          crime.jail(g, yrs, kid ? 'Fuga del centro' : 'Fuga de prisión');
+          MV.EV.info(g, { title: 'Te atraparon', text: `La policía te encontró. Vuelves ${kid ? 'al centro de menores' : 'a la cárcel'} por ${yrs} años.`, icon: '🚨', scene: 'carcel' });
         } else MV.fx.stat(g, 'stress', 8);
         return;
       }
@@ -163,7 +164,6 @@
               return { cuchara: 'Tras meses cavando con una cuchara, saliste por una alcantarilla. Eres libre (y buscado).', disfraz: 'Saliste por la puerta principal disfrazado de guardia. Hasta te saludaron.', basura: 'Te escondiste entre la basura y el camión te sacó de la cárcel. Libre y apestoso.', soborno: 'El guardia "se olvidó" de cerrar una puerta. Eres libre.' }[opt] || 'Te fugaste.';
             }
             pr.left += U.int(1, 4); pr.total = Math.max(pr.total, pr.left); pr.behavior = U.clamp(pr.behavior - 25, 0, 100);
-            if (kid) return 'Te encontraron antes de llegar al portón. Más tiempo en el centro y una charla muy larga.';
             return 'Te atraparon en pleno intento de fuga. Más años y celda de aislamiento.';
           } },
         { id: 'apelar', icon: '⚖️', label: 'Apelar la condena', sub: 'Abogado: $8.000', limit: 1,
@@ -175,8 +175,8 @@
             return 'Apelación rechazada. El juez ni levantó la vista.';
           } }
       ];
-      // En el centro de menores no hay pandillas, peleas ni motines.
-      return kid ? list.filter((a) => !['pandilla', 'pelear', 'motin'].includes(a.id)) : list;
+      // En el centro de menores no hay pandillas, peleas, motines ni fugas.
+      return kid ? list.filter((a) => !['pandilla', 'pelear', 'motin', 'fuga'].includes(a.id)) : list;
     },
 
     /** Intento de asesinato a un NPC con relación. */

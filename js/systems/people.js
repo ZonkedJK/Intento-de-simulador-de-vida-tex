@@ -111,8 +111,11 @@
         return;
       }
       if (r.type === 'enemigo' || r.type === 'ex') {
-        MV.log(g, `Tu ${label} ${MV.fullName(n)} murió por ${cause}. ${r.type === 'enemigo' ? 'No vas a mentir: sonreíste un poquito.' : 'Fue raro enterarte por redes sociales.'}`, '🕯️');
-        if (r.type === 'enemigo') MV.fx.stat(g, 'happy', 3);
+        // La muerte de un enemigo nunca alegra si alguno de los dos es menor.
+        const gloat = r.type === 'enemigo' && g.p.age >= 18 && n.age >= 18;
+        const line = gloat ? ' No vas a mentir: sonreíste un poquito.' : r.type === 'ex' ? ' Fue raro enterarte por redes sociales.' : '';
+        MV.log(g, `Tu ${label} ${MV.fullName(n)} murió por ${cause}.${line}`, '🕯️');
+        if (gloat) MV.fx.stat(g, 'happy', 3);
         return;
       }
       MV.fx.stat(g, 'happy', -Math.round((close ? 8 : 3) + (close ? 18 : 6) * love));

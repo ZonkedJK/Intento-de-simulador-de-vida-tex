@@ -54,7 +54,7 @@
       { t: 'Pasársela a un compañero', when: team, eff: { skills: { carisma: 2 }, p: 0.5, ok: { happy: 8, fame: 2, msg: 'Tu compañero anotó. Te llevaste el mérito de la asistencia y un abrazo eterno.' }, ko: { happy: -5, msg: 'Tu compañero falló. Todos te miran a ti por no animarte.' } } },
       { t: 'Simular una falta', eff: { karma: -5, p: 0.4, ok: { fame: 3, happy: 5, msg: 'Te tiraste como en una telenovela. El árbitro compró la actuación. Ganaron.' }, ko: { fame: 4, happy: -6, msg: 'La repetición mostró que no te tocaron. Eres meme mundial por tu actuación.' } } }
     ] });
-  ev({ id: 'dopaje', age: [16, 55], when: pro, icon: '💉', scene: 'hospital', title: 'Un médico "creativo"',
+  ev({ id: 'dopaje', age: [18, 55], when: pro, icon: '💉', scene: 'hospital', title: 'Un médico "creativo"',
     text: 'Un médico del circuito te ofrece una sustancia "que no detectan los controles".',
     choices: [
       { t: 'Aceptarla', eff: (g) => {

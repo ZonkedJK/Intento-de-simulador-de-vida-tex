@@ -92,13 +92,15 @@
       const base = J.pay[p.job.level];
       p.job.salary = Math.max(Math.round(base * U.float(0.92, 1.12)), Math.round(p.job.salary * 1.1));
       p.job.perf = U.clamp(p.job.perf - 15, 30, 100);
-      MV.fx.stat(g, 'happy', 10);
+      // Subir en el delito no es un premio para un menor.
+      const scared = J.type === 'crime' && p.age < 18;
+      if (scared) MV.fx.stat(g, 'stress', 12); else MV.fx.stat(g, 'happy', 10);
       const t = career.title(p);
       if (p.job.id === 'gerente' && p.job.level === J.titles.length - 1) MV.ach.unlock(g, 'ceo');
       if (J.type === 'fame' && p.job.level === J.titles.length - 1 && p.job.id !== 'politico') MV.ach.unlock(g, 'estrella');
       if (p.job.id === 'mafia' && p.job.level === J.titles.length - 1) MV.ach.unlock(g, 'jefe_mafia');
       if (p.job.id === 'politico' && p.job.level === J.titles.length - 1) { MV.ach.unlock(g, 'presidente'); if (p.flags.presidenteEdad == null) p.flags.presidenteEdad = p.age; }
-      MV.EV.info(g, { title: '¡Ascenso!', text: `Te ascendieron a ${t}. Nuevo sueldo: ${U.money(p.job.salary)} al año.`, icon: '📈', scene: 'trabajo' });
+      MV.EV.info(g, { title: '¡Ascenso!', text: `Te ascendieron a ${t}. Nuevo sueldo: ${U.money(p.job.salary)} al año.${scared ? ' Más responsabilidad en algo así: esa noche los nervios no te dejaron dormir.' : ''}`, icon: '📈', scene: 'trabajo' });
       return true;
     },
 
