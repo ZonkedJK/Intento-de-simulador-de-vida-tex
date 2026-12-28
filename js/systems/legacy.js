@@ -27,13 +27,17 @@
     }
   };
 
+  /** Lo que recibe un heredero si dejaste todo a la mascota. */
+  const PET_SHARE = 0.2;
   const canAspire = (p, id) => p.age >= (MV.ASPIRATIONS.find((a) => a.id === id).minAge || 0);
 
   const legacy = {
     yearly(g) {
       const p = g.p;
-      if (p.age === 14 && !p.aspiration) {
-        const opts = U.shuffle(MV.ASPIRATIONS.map((a) => a.id)).filter((id) => canAspire(p, id)).slice(0, 3);
+      // Desde los 14, una vez por vida: también quien continúa con un heredero más grande.
+      if (p.age >= 14 && !p.aspiration && !g.evDone.elegir_aspiracion) {
+        // Sin las que ya están cumplidas (un heredero puede empezar con la fortuna hecha).
+        const opts = U.shuffle(MV.ASPIRATIONS.map((a) => a.id)).filter((id) => canAspire(p, id) && !MV.ASPIRATIONS.find((a) => a.id === id).check(g)).slice(0, 3);
         MV.EV.push(g, 'elegir_aspiracion', { opts });
       }
       if (p.aspiration && !p.aspiration.done) {
@@ -58,7 +62,7 @@
         [(p.counters.asesinatos || 0) > 0, `Nadie se atrevió a hablar mal de ${el} en el funeral.`],
         [p.flags.muerteAbsurda, 'Su muerte será un meme durante generaciones.'],
         [p.fame >= 80, 'Su nombre seguirá apareciendo en programas de chismes.'],
-        [nw >= 1e7, 'Murió rico. Sus herederos ya están peleando.'],
+        [nw >= 1e7, `Murió ${U.gw(p.gender, 'rico', 'rica')}. Sus herederos ya están peleando.`],
         [nw <= -10000, 'Se llevó sus deudas a la tumba. El banco sigue llamando.'],
         [p.karma >= 60, 'Hizo del mundo un lugar un poco mejor.'],
         [p.karma <= -60, 'El mundo respira un poco más tranquilo.'],
@@ -109,15 +113,21 @@
         lifeIns: (p.insurance && p.insurance.vida) || 0
       };
       g.summary = summary;
-      MV.log(g, `Moriste a los ${p.age} años por ${cause}.`, '🪦', 'bad');
+      MV.log(g, `Moriste a los ${p.age} años por ${legacy.causeText(cause)}.`, '🪦', 'bad');
       const glob = MV.global();
+      // La misma vida vuelta a cargar de una ranura reemplaza su tumba y no cuenta dos veces.
+      const same = glob.graveyard.findIndex((s) => s.id === summary.id && s.born === summary.born && s.name === summary.name);
+      if (same >= 0) glob.graveyard.splice(same, 1);
+      else glob.lives = (glob.lives || 0) + 1;
       glob.graveyard.unshift(summary);
       if (glob.graveyard.length > 200) glob.graveyard.length = 200;
-      glob.lives = (glob.lives || 0) + 1;
       MV.saveGlobal();
       if (glob.lives >= 10) MV.ach.unlock(g, 'reencarnacion');
       return summary;
     },
+
+    /** La causa como complemento de "por"; las tumbas viejas guardaban la frase entera. */
+    causeText(cause) { return MV.OLD_DEATHS[cause] || cause; },
 
     /** Resumen en texto para copiar o compartir (requiere g.summary, es decir, la vida terminada). */
     summaryText(g) {
@@ -129,7 +139,7 @@
       const achs = (s.ach || []).map((id) => MV.ach.def(id)).filter(Boolean);
       const lines = [
         `🪦 ${s.name} (${s.born}–${s.died}), ${plural(s.age, 'año', 'años')}`,
-        `${C.flag} ${s.city ? s.city + ', ' : ''}${C.name}. Murió por ${s.cause}.`,
+        `${C.flag} ${s.city ? s.city + ', ' : ''}${C.name}. Murió por ${legacy.causeText(s.cause)}.`,
         `💼 ${s.job} · 🎓 ${s.edu} · 💰 ${U.money(s.worth)}`,
         `👪 ${U.cap(fam)} · ☯️ karma ${s.karma} · ⭐ fama ${s.fame}`,
         s.works && s.works.length ? `🏆 Éxitos: ${s.works.map((t) => `"${t}"`).join(', ')}` : null,
@@ -141,8 +151,12 @@
       return lines.filter(Boolean).join('\n');
     },
 
-    /** Qué recibe un heredero: la casa familiar siempre (donde vivías o tu casa más valiosa) y, si es el
-        único o el nombrado, todos los bienes. Su valor se descuenta de su parte (patrimonio × 0,9 × porcentaje). */
+    /**
+     * Qué recibe un heredero: la casa familiar (donde vivías o tu casa más valiosa) y, si es el único o el
+     * nombrado, todos los bienes, cada uno con su hipoteca. Su valor neto se descuenta de su parte (patrimonio ×
+     * 0,9 × porcentaje). Si las deudas se comen lo que valen, se venden bienes hasta cubrirlas (`sold`): nadie
+     * recibe más que el patrimonio que dejaste ni hereda deudas sin un bien detrás.
+     */
     estateFor(g, heirId) {
       const old = g.p, pool = legacy.heirs(g);
       const n = Math.max(1, pool.length);
@@ -153,20 +167,77 @@
       const worth = Math.max(0, g.summary ? g.summary.worth : MV.netWorth(g));
       // El seguro de vida se cobra aparte: no paga impuesto de herencia.
       const life = g.summary ? (g.summary.lifeIns || 0) : ((old.insurance && old.insurance.vida) || 0);
-      const total = Math.round(worth * 0.9 * share) + Math.round(life * share);
+      const pet = !!old.flags.herenciaMascota && MV.rels(g, 'mascota').length > 0;
+      const total = Math.round((Math.round(worth * 0.9 * share) + Math.round(life * share)) * (pet ? PET_SHARE : 1));
       const houses = old.assets.filter((a) => a.type === 'casa');
       const home = houses.find((a) => a.id === old.home) || houses.slice().sort((a, b) => b.value - a.value)[0] || null;
       // Un menor no puede administrar ni vender bienes: recibe la casa y el resto en dinero.
       const minor = ((g.people[heirId] || {}).age || 0) < 18;
       const all = (n === 1 || named === heirId) && !minor;
-      const assets = all ? old.assets.slice() : home ? [home] : [];
-      return { assets, home, total, cash: Math.max(0, total - U.sum(assets, (a) => a.value)) };
+      let assets = all ? old.assets.slice() : home ? [home] : [];
+      // Lo que vale cada bien menos lo que se debe por él (una obra cuenta también lo ya gastado).
+      const equity = (a) => a.value + (a.building ? a.building.cost : 0) - U.sum(old.loans.filter((l) => l.assetId === a.id), (l) => l.left);
+      // Con la mascota de por medio, los bienes tienen que entrar en el 20 %.
+      const cap = pet ? total : worth;
+      const sold = [];
+      while (U.sum(assets, equity) > cap) {
+        const worthIt = assets.filter((a) => equity(a) > 0).sort((a, b) => (a === home) - (b === home) || equity(a) - equity(b));
+        const excess = U.sum(assets, equity) - cap;
+        const pick = worthIt.find((a) => a !== home && equity(a) >= excess) || worthIt[0];
+        sold.push(pick);
+        assets = assets.filter((a) => a !== pick);
+      }
+      // Sin nada que heredar, un bien que debe más de lo que vale tampoco pasa.
+      if (!worth) assets = assets.filter((a) => equity(a) >= 0);
+      return { assets, home: assets.includes(home) ? home : null, total, sold, pet, cash: Math.max(0, total - U.sum(assets, equity)) };
     },
 
     /** Herederos: los hijos vivos; si no queda ninguno, los nietos vivos. */
     heirs(g) {
       const kids = MV.rels(g, 'hijo').map((x) => x.n);
       return kids.length ? kids : MV.rels(g, 'nieto').map((x) => x.n);
+    },
+
+    /**
+     * Quien se hace cargo de un heredero menor sin madre ni padre vivo: un abuelo, tío o hermano mayor de edad
+     * que ya exista; si no hay, una tía o un tío. Para el motor es `padre`; en pantalla se lee "Tutor".
+     */
+    guardianFor(g, ng, c) {
+      const p = ng.p, old = g.p;
+      const adults = (list) => list.map((x) => x.n).filter((n) => n.alive && n.age >= 18 && n.species === 'humano');
+      const grand = (MV.relOf(g, c.id) || {}).type === 'nieto';
+      // Vistos desde el heredero: abuelos (los padres del jugador anterior, o su pareja si es nieto), tíos y hermanos.
+      const grandparents = adults(MV.rels(g, grand ? ['conyuge'] : ['padre']));
+      const uncles = adults(grand ? MV.rels(g, 'hijo').filter((x) => x.n.id !== c.parentId) : MV.rels(g, 'hermano'));
+      const siblings = adults(MV.rels(ng, 'hermano'));
+      const found = grandparents[0] || uncles[0] || siblings[0];
+      let n;
+      if (found) n = ng.people[found.id] || (ng.people[found.id] = U.deepClone(found));
+      else n = MV.newNPC(ng, { age: Math.max(25, c.age + U.int(18, 35)), last: p.last, country: p.country });
+      n.tutor = true;
+      const r = MV.relOf(ng, n.id);
+      if (r) r.type = 'padre';
+      else p.rels.push({ id: n.id, type: 'padre', rel: U.int(50, 80), since: c.age });
+      return n;
+    },
+
+    /** El trabajo que se le vio en familia, si es un empleo del juego; si no se le vio ninguno, uno al azar. */
+    keepJob(ng, c) {
+      const p = ng.p, seen = c.job && c.job !== '-' ? c.job : null;
+      if (c.age >= 65) { p.retired = true; p.pension = U.int(9000, 25000); return; }
+      if (seen && /^(Desemplead|Am[oa] de casa|Estudiante)/.test(seen)) return;
+      let J = null, level = 0;
+      if (seen) MV.JOBS.some((x) => { const i = x.titles.findIndex((t) => MV.gt(t, c.gender) === seen); if (i < 0) return false; J = x; level = i; return true; });
+      if (J) {
+        // Si el puesto pide título, lo tiene.
+        const req = J.req || {};
+        if (req.major && !MV.hasDegree(p, 'universidad', req.major)) { if (!p.edu.done.includes('universidad')) p.edu.done.push('universidad'); p.edu.degrees.push({ kind: 'universidad', major: req.major[0] }); }
+        if (req.tech && !req.tech.some((t) => MV.hasDegree(p, 'tecnica', t))) p.edu.degrees.push({ kind: 'tecnica', major: req.tech[0] });
+      } else {
+        J = U.pick(MV.JOBS.filter((x) => MV.sys.career.meets(ng, x).ok));
+        if (J) level = U.clamp(Math.floor((c.age - 20) / 9), 0, J.titles.length - 1);
+      }
+      if (J) { MV.sys.career.hire(ng, J, level); p.job.start = Math.max(18, c.age - 3); }
     },
 
     /** Crea una nueva partida jugando como uno de los hijos. */
@@ -213,6 +284,7 @@
       }
       const siblings = grand ? MV.rels(g, 'nieto').filter((x) => x.n.id !== kidId && x.n.parentId === c.parentId) : MV.rels(g, 'hijo').filter((x) => x.n.id !== kidId);
       siblings.forEach(({ n }) => { copy(n); p.rels.push({ id: n.id, type: 'hermano', rel: U.int(35, 85), since: 0 }); });
+      const guardian = c.age < 18 && !MV.rels(ng, 'padre').length ? legacy.guardianFor(g, ng, c) : null;
       // El gato que habla era de quien murió: no pasa al heredero.
       const talker = c.age < 30 ? MV.rels(g, 'mascota').map((x) => x.n).find((n) => n.talk) : null;
       p.counters.gatosRescatados = 0; // los rescates son de cada vida: los gatos heredados no cuentan
@@ -224,6 +296,10 @@
       // Las marcas de edad (veraneo, desalojo, cambio de precio…) eran del padre: con otra edad no significan nada.
       copies.forEach((a) => { delete a.summer; delete a.market; if (a.rent) ['vacant', 'changed', 'unpaid', 'broke'].forEach((k) => delete a.rent[k]); });
       copies.forEach((a) => p.assets.push(a));
+      // Cada bien llega con su hipoteca; se paga con la edad del heredero (y ningún menor paga antes de los 19).
+      est.assets.forEach((a, i) => old.loans.filter((l) => l.assetId === a.id && l.left > 0).forEach((l) => {
+        p.loans.push(Object.assign({}, l, { id: U.uid('l'), assetId: copies[i].id, start: c.age >= 18 ? c.age : 19 }));
+      }));
       const cash = est.cash;
       const homeCopy = est.home ? copies[est.assets.indexOf(est.home)] : null;
       if (homeCopy && c.age >= 18) { p.housing = 'propia'; p.home = homeCopy.id; p.rent = null; homeCopy.rented = false; delete homeCopy.rent; }
@@ -239,17 +315,14 @@
           const major = U.pick(Object.keys(MV.EDU.majors).filter((k) => MV.EDU.majors[k].smarts <= c.smarts));
           if (major) { p.edu.done.push('universidad'); p.edu.degrees.push({ kind: 'universidad', major }); }
         }
-        if (c.age < 65) {
-          const options = MV.JOBS.filter((J) => MV.sys.career.meets(ng, J).ok);
-          const J = U.pick(options);
-          if (J) { MV.sys.career.hire(ng, J, U.clamp(Math.floor((c.age - 20) / 9), 0, J.titles.length - 1)); p.job.start = Math.max(18, c.age - 3); }
-        } else { p.retired = true; p.pension = U.int(9000, 25000); }
+        legacy.keepJob(ng, c);
         if (p.housing !== 'propia') { p.housing = 'alquiler'; p.rent = MV.RENTALS[1]; }
         /** La edad del jugador en la boda: los dos ya tenían 18. */
         const married = (age, sp) => Math.max(age, 18, c.age - sp.age + 18);
         const ownKids = grand ? [] : MV.sys.people.grandkidsOf(g, kidId).filter((x) => x.n.alive);
-        if (!grand && (c.spouseName || ownKids.length)) {
+        if (!grand) {
           // Su familia real: la pareja con la que se casó y sus hijos (los nietos del jugador anterior).
+          // A quien estaba soltero y sin hijos no se le inventa nada.
           let sp = null;
           if (c.spouseName) {
             const [first, ...rest] = c.spouseName.split(' ');
@@ -266,6 +339,7 @@
             p.rels.push({ id: k.id, type: 'hijo', rel: U.clamp(r.rel + 15, 40, 100), since: Math.max(0, c.age - k.age) });
           });
         } else if (c.age >= 25 && U.chance(0.55)) {
+          // Un nieto que casi no aparecía: su vida se completa ahora.
           const sp = MV.sys.rels.candidate(ng);
           p.rels.push({ id: sp.id, type: 'conyuge', rel: U.int(45, 85), since: married(c.age - U.int(1, Math.max(1, c.age - 22)), sp) });
           p.counters.bodas = 1;
@@ -284,6 +358,9 @@
       ng.log.push({ age: c.age, year: ng.year, items: [] });
       MV.log(ng, `Ahora eres ${MV.fullName(p)}, ${grand ? U.gw(p.gender, 'nieto', 'nieta') : U.gw(p.gender, 'hijo', 'hija')} de ${MV.fullName(old)}. Generación ${ng.generation} de la dinastía ${ng.dynasty.name}.`, '🌳');
       MV.log(ng, cash > 0 || houseTxt ? `Heredaste ${U.money(cash)}${houseTxt}.` : 'No heredaste nada. Ni el reloj del abuelo.', '📜');
+      if (est.sold.length) MV.log(ng, `Para saldar las deudas de la herencia se vendieron estos bienes: ${est.sold.map((a) => a.name).join(', ')}.`, '🏦');
+      if (est.pet) MV.log(ng, `El testamento le dejaba casi todo a la mascota: te tocó apenas el ${Math.round(PET_SHARE * 100)} %.`, '🐾');
+      if (guardian) MV.log(ng, `${MV.fullName(guardian)} es ahora tu ${U.gw(guardian.gender, 'tutor', 'tutora')}: te cuida y administra la herencia hasta que cumplas 18. El dinero está; las decisiones grandes pasan por ${U.gw(guardian.gender, 'él', 'ella')}.`, '🫂');
       if (p.job) MV.log(ng, `Trabajas como ${MV.sys.career.title(p)}.`, '💼');
       if (talker) MV.log(ng, `${talker.first}, ${U.gw(talker.gender, 'el gato', 'la gata')} de tu ${grand ? U.gw(old.gender, 'abuelo', 'abuela') : U.gw(old.gender, 'padre', 'madre')}, se fue el día del funeral. Los vecinos juran que ${U.gw(talker.gender, 'lo', 'la')} oyeron despedirse.`, '🐈');
       MV.ach.unlock(ng, 'heredero');

@@ -214,7 +214,7 @@
     text: 'Una canción de tu vieja banda del garaje se volvió viral en internet. ¡Alguien la subió!',
     choices: [
       { t: 'Reunir a la banda para una gira', eff: (g) => { fx.stat(g, 'fame', U.int(8, 18)); const amt = U.int(5000, 80000); fx.money(g, amt); fx.skill(g, 'musica', 4); return `Hicieron una gira nostálgica. Ganaste ${U.money(amt)} y lloraste en cada concierto.`; } },
-      { t: 'Negar que eras tú', eff: { happy: -1, msg: 'Negaste ser la voz de esa canción. Tu madre te delató en los comentarios.' } }
+      { t: 'Negar que eras tú', eff: { happy: -1, msg: (g) => `Negaste ser la voz de esa canción. ${MV.kin.mom(g) ? 'Tu madre' : 'Un ex compañero'} te delató en los comentarios.` } }
     ] });
   ev({ id: 'cazatalentos', manual: true, icon: '🔭', title: 'Cazatalentos',
     text: (g) => `Un cazatalentos te vio entrenar ${g.p.club ? MV.SPORTS[g.p.club].name.toLowerCase() : 'en la plaza'} y quiere hacerte una prueba para el deporte profesional.`,
@@ -228,8 +228,9 @@
       } },
       { t: 'No me interesa', eff: { msg: 'Lo rechazaste. Seguirás jugando los domingos con tus amigos.' } }
     ] });
-  ev({ id: 'documento_falso_cae', manual: true, icon: '🚔', text: 'La policía te encontró el documento falso en un control. Multa de {amount} y una llamada a tus padres.', auto: { money: [-300, -100], happy: -6, then: (g) => { MV.rels(g, 'padre').forEach((x) => { x.r.rel = U.clamp(x.r.rel - 10, 0, 100); }); } } });
-  ev({ id: 'amigo_devuelve', manual: true, icon: '🤝', text: (g, ctx) => { const n = H.t(g, ctx); return n && n.alive ? `${n.first} te devolvió el préstamo. ¡Existen los milagros!` : 'Nunca te devolvieron aquel préstamo.'; }, auto: (g, ctx) => { const n = H.t(g, ctx); if (n && n.alive && U.chance(0.6)) { fx.money(g, 1000); H.bump(g, ctx, 6); const lr = MV.relOf(g, n.id); (lr && lr.mem || []).forEach((m) => { if (m.k === 'prestamo') m.done = true; }); return '+$1.000.'; } H.bump(g, ctx, -15); return 'Bueno... en realidad no. Inventó una excusa con su abuela. Otra vez.'; } });
+  ev({ id: 'documento_falso_cae', manual: true, icon: '🚔', text: (g) => MV.kin.say(g, 'La policía te encontró el documento falso en un control. Multa de {amount} y una llamada a tus padres.', 'La policía te encontró el documento falso en un control. Multa de {amount} y una llamada a {q}.', 'La policía te encontró el documento falso en un control. Multa de {amount} y un sermón.'), auto: { money: [-300, -100], happy: -6, then: (g) => { MV.rels(g, 'padre').forEach((x) => { x.r.rel = U.clamp(x.r.rel - 10, 0, 100); }); } } });
+  const goneDebt = (g, ctx) => { const n = H.t(g, ctx); return !n ? 'Aquel préstamo quedó en el aire. Lo dejas ir.' : n.alive ? `El préstamo que le hiciste a ${n.first} quedó en el aire: ya no forma parte de tu vida. Lo dejas ir.` : `Te acordaste del préstamo que le hiciste a ${n.first}. Ya no está, y esa deuda se fue con ${U.gw(n.gender, 'él', 'ella')}.`; };
+  ev({ id: 'amigo_devuelve', manual: true, keepGone: true, icon: '🤝', text: (g, ctx) => (MV.EV.around(g, ctx.target) ? `${H.t(g, ctx).first} te devolvió el préstamo. ¡Existen los milagros!` : goneDebt(g, ctx)), auto: (g, ctx) => { if (!MV.EV.around(g, ctx.target)) return ''; const n = H.t(g, ctx); if (U.chance(0.6)) { fx.money(g, 1000); H.bump(g, ctx, 6); const lr = MV.relOf(g, n.id); (lr && lr.mem || []).forEach((m) => { if (m.k === 'prestamo') m.done = true; }); return '+$1.000.'; } H.bump(g, ctx, -15); return 'Bueno... en realidad no. Inventó una excusa con su abuela. Otra vez.'; } });
   ev({ id: 'venganza_mafia', manual: true, icon: '🐟', title: 'Un mensaje',
     text: 'Encontraste un pescado envuelto en papel de diario en tu puerta. La familia no olvida.',
     choices: [

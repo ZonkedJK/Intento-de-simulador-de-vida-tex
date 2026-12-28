@@ -3,6 +3,8 @@
   'use strict';
   const U = MV.U, ev = MV.ev, fx = MV.fx, H = MV.EVH;
   const parents = (g) => MV.rels(g, 'padre');
+  const K = MV.kin;
+  const say = (both, one, none) => (g) => K.say(g, both, one, none);
   const bumpParents = (g, d) => parents(g).forEach((x) => { x.r.rel = U.clamp(x.r.rel + d, 0, 100); });
 
   ev({ id: 'primer_beso', age: [14, 17], once: true, when: (g) => !MV.partner(g), icon: '💋', scene: 'fiesta', title: 'Momento incómodo',
@@ -22,7 +24,7 @@
       { t: 'Ir y portarme bien', eff: { happy: 4, skills: { carisma: 2 }, msg: 'Fuiste, bailaste y volviste a hora. Aburrido pero impecable.' } },
       { t: 'Ir y probar el alcohol', when: (g) => g.p.age >= 16, eff: (g) => {
         fx.addic(g, 'alcohol', 8); fx.stat(g, 'health', -3); fx.stat(g, 'happy', -5); fx.stat(g, 'stress', 6); bumpParents(g, -10);
-        const home = parents(g).length ? 'Tus padres se enteraron: te esperaban con cara de sermón.' : 'En casa se enteraron y te esperaban con cara de sermón.';
+        const home = K.say(g, 'Tus padres se enteraron: te esperaban con cara de sermón.', '{Q} se enteró y te esperaba con cara de sermón.', 'En casa se enteraron y te esperaban con cara de sermón.');
         return U.pick(['Volviste caminando en zigzag.', 'Vomitaste en un macetero delante de todos y ya hay video.']) + ' Al otro día la cabeza te latía como un tambor. ' + home;
       } },
       { t: 'Quedarme en casa', eff: { happy: -2, smarts: 1, msg: 'Te quedaste en casa. Al día siguiente todos hablaban de la fiesta. Tú no entendías nada.' } },
@@ -62,11 +64,11 @@
       { t: 'Nah, el verano es para dormir', eff: { happy: 5, stress: -10, msg: 'Dormiste hasta el mediodía todo el verano. Impecable.' } }
     ] });
   ev({ id: 'castigo_sabado', age: [13, 17], when: (g) => parents(g).length > 0, icon: '🚪', title: 'No sales el sábado',
-    text: 'Tus padres dicen que este sábado no sales. Todos tus amigos van al cumpleaños del año.',
+    text: say('Tus padres dicen que este sábado no sales. Todos tus amigos van al cumpleaños del año.', '{Q} dice que este sábado no sales. Todos tus amigos van al cumpleaños del año.', 'Este sábado no te dejan salir. Todos tus amigos van al cumpleaños del año.'),
     choices: [
       { t: 'Escaparte por la ventana', eff: (g) => { if (U.chance(0.5)) { fx.stat(g, 'happy', 7); return 'Te escapaste por la ventana y volviste a las 5 a.m. Nadie lo notó. Agente secreto.'; } bumpParents(g, -12); fx.stat(g, 'happy', -6); return 'Te atraparon con una pierna en la ventana. Castigado hasta los 30.'; } },
       { t: 'Negociar como un abogado', eff: { p: (g) => 0.3 + g.p.skills.carisma / 100, ok: { happy: 5, skills: { carisma: 3 }, msg: 'Presentaste argumentos sólidos y un PowerPoint. Te dejaron ir hasta las 12.' }, ko: { happy: -3, msg: 'Tus argumentos no convencieron. "Porque lo digo yo" ganó otra vez.' } } },
-      { t: 'Aceptarlo', eff: { happy: -3, karma: 1, then: (g) => { bumpParents(g, 4); return 'Te quedaste en casa. Tus padres te miraron con orgullo y un poco de sospecha.'; } } }
+      { t: 'Aceptarlo', eff: { happy: -3, karma: 1, then: (g) => { bumpParents(g, 4); return K.say(g, 'Te quedaste en casa. Tus padres te miraron con orgullo y un poco de sospecha.', 'Te quedaste en casa. {Q} te miró con orgullo y un poco de sospecha.', 'Te quedaste en casa.'); } } }
     ] });
   ev({ id: 'banda_rock', age: [13, 17], once: true, icon: '🎸', title: 'La banda',
     text: 'Unos amigos quieren formar una banda de rock en el garaje.',
@@ -112,7 +114,7 @@
   ev({ id: 'crisis_identidad', age: [14, 17], icon: '🌀', title: '¿Quién soy?',
     text: 'Tienes una crisis existencial. Nada tiene sentido. Ni siquiera el álgebra.',
     choices: [
-      { t: 'Teñirme el pelo', eff: (g) => { g.p.look.hair = U.pick(['#2f7dd1', '#d13f8a', '#3cbf6a', '#9b59ff', '#f2f2f2']); fx.stat(g, 'happy', 4); return 'Te teñiste el pelo de un color que no existe en la naturaleza. Tu madre gritó.'; } },
+      { t: 'Teñirme el pelo', eff: (g) => { g.p.look.hair = U.pick(['#2f7dd1', '#d13f8a', '#3cbf6a', '#9b59ff', '#f2f2f2']); fx.stat(g, 'happy', 4); return `Te teñiste el pelo de un color que no existe en la naturaleza. ${K.mom(g) ? 'Tu madre gritó' : 'El espejo casi grita'}.`; } },
       { t: 'Hacerme vegano', eff: { health: 2, karma: 3, msg: 'Te hiciste vegano. Lo mencionas en cada conversación.' } },
       { t: 'Escribir poesía oscura', eff: { skills: { arte: 4 }, happy: 2, msg: 'Escribiste 40 poemas sobre la oscuridad del alma. Uno rimaba "existencia" con "paciencia".' } },
       { t: 'Hablar con alguien', eff: { stress: -10, happy: 3, msg: 'Hablaste con alguien de confianza. Resulta que es normal sentirse así. Qué alivio.' } }
@@ -121,7 +123,7 @@
     text: 'Una cuenta anónima te manda mensajes horribles todos los días.',
     choices: [
       { t: 'Bloquear y seguir', eff: { happy: -2, smarts: 1, msg: 'Bloqueaste la cuenta. Aparecieron dos más. Bloqueaste también.' } },
-      { t: 'Contárselo a tus padres', eff: { happy: 2, stress: -5, msg: 'Tus padres hablaron con la escuela. Descubrieron quién era. Justicia.' } },
+      { t: say('Contárselo a tus padres', 'Contárselo a {q}', 'Contárselo a un adulto'), eff: { happy: 2, stress: -5, msg: say('Tus padres hablaron con la escuela. Descubrieron quién era. Justicia.', '{Q} habló con la escuela. Descubrieron quién era. Justicia.', 'Un adulto habló con la escuela. Descubrieron quién era. Justicia.') } },
       { t: 'Investigar quién es', eff: { p: (g) => 0.3 + g.p.skills.programacion / 100, ok: { skills: { programacion: 3 }, happy: 6, msg: 'Rastreaste la cuenta: era tu "mejor amigo". Ahora lo sabe toda la escuela.' }, ko: { happy: -5, msg: 'No lograste saber quién era. La paranoia te acompaña.' } } }
     ] });
   ev({ id: 'olimpiada', age: [13, 17], when: (g) => g.p.stats.smarts >= 70 && H.school(g), icon: '🧮', scene: 'escuela', title: 'Olimpiada de matemáticas',
@@ -169,7 +171,7 @@
     text: 'Un amigo que bebió toda la noche te ofrece llevarte a casa en el auto de su padre.',
     choices: [
       { t: 'Subir', eff: (g) => { if (U.chance(0.25)) { fx.stat(g, 'health', -U.int(15, 35)); MV.sys.health.add(g, 'fractura'); return 'Chocaron contra un poste. Sobreviviste de milagro. Nunca más.'; } fx.stat(g, 'stress', 6); return 'Llegaste a casa. No sabes cómo. Rezaste todo el camino.'; } },
-      { t: 'Llamar a tus padres', eff: { happy: -2, karma: 2, msg: 'Llamaste a tu madre a las 3 a.m. Vino en pijama y te dio un sermón. Llegaste viv{o}.' } },
+      { t: say('Llamar a tus padres', 'Llamar a {q}', 'Llamar a un adulto de confianza'), eff: { happy: -2, karma: 2, msg: say('Llamaste a casa a las 3 a.m. Vinieron en pijama y te dieron un sermón. Llegaste viv{o}.', 'Llamaste a {q} a las 3 a.m. Apareció en pijama y te dio un sermón. Llegaste viv{o}.', 'Llamaste a un adulto a las 3 a.m. Apareció en pijama y te dio un sermón. Llegaste viv{o}.') } },
       { t: 'Quitarle las llaves', eff: { karma: 4, skills: { carisma: 1 }, msg: 'Le quitaste las llaves y pidieron un taxi. Le salvaste la vida (y el auto de su padre).' } }
     ] });
   ev({ id: 'primera_cita', romance: true, age: [14, 17], when: H.has('pareja'), target: H.rel('pareja'), icon: '🌹', title: 'Primera cita',
@@ -193,7 +195,7 @@
       { t: 'Esconderle el cargador', eff: { rel: -6, happy: 3, msg: 'Le escondiste el cargador del celular a {t}. Venganza fría y efectiva.' } },
       { t: 'Gritar hasta que se entere la cuadra', eff: { rel: -8, stress: 3, msg: 'Gritaste tanto que un vecino preguntó si todo estaba bien.' } }
     ] });
-  ev({ id: 'diario_leido', age: [13, 17], when: (g) => parents(g).length > 0, icon: '📔', text: 'Descubriste que tu madre leyó tu diario íntimo. Ella descubrió que la llamas "la dictadora".', auto: { happy: -4, then: (g) => bumpParents(g, -5) } });
+  ev({ id: 'diario_leido', age: [13, 17], when: (g) => !!K.mom(g), icon: '📔', text: 'Descubriste que tu madre leyó tu diario íntimo. Ella descubrió que la llamas "la dictadora".', auto: { happy: -4, then: (g) => bumpParents(g, -5) } });
   ev({ id: 'voz_cambio', age: [12, 15], once: true, icon: '🎙️', text: 'Tu voz cambió de golpe a la mitad de una presentación oral. Sonó como un pato en una licuadora.', auto: { happy: -2, looks: 1 } });
   ev({ id: 'nerd_amigo', age: [13, 17], when: H.school, icon: '🤓', title: 'Proyecto en grupo',
     ctx: (g) => { const x = MV.sys.school.active(g.p) && U.pick(MV.sys.school.mates(g).filter((y) => y.m.role === 'comun' || y.m.role === 'payaso')); return x ? { mate: x.n.id } : {}; },

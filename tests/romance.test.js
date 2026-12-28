@@ -117,3 +117,80 @@ test('pasar la noche con tu pareja también pregunta por protección', () => {
   pick(MV, g, /Sin protección/);
   assert.ok(!g.queue.some((q) => q.id === 'despues_noche'), 'con tu pareja no se pregunta qué son');
 });
+
+// — El amante que queda sin pareja —
+
+function lover(seed, age, loverAge) {
+  const MV = load({ seed });
+  const g = MV.newGame({ seed, gender: 'm' }); g.p.age = age; g.p.money = 10000; g.queue = [];
+  const n = MV.newNPC(g, { age: loverAge, gender: 'f' });
+  const r = MV.addRel(g, n, 'amante', 70);
+  const wife = MV.newNPC(g, { age: 30, gender: 'f' });
+  const w = MV.addRel(g, wife, 'conyuge', 70);
+  return { MV, g, n, r, wife, w, ids: () => MV.sys.rels.actions(g, r, n).map((a) => a.id) };
+}
+const asked = (g) => g.queue.filter((q) => q.id === 'amante_oficial').length;
+
+test('sin pareja, el amante no pasa solo a pareja: se decide al año siguiente, una sola vez', () => {
+  const t = lover(200, 30, 29);
+  t.MV.sys.rels.loverChoice(t.g);
+  assert.equal(asked(t.g), 0, 'con pareja no se pregunta');
+  assert.ok(!t.ids().includes('oficial'));
+  t.wife.alive = false;
+  t.MV.sys.rels.loverChoice(t.g);
+  assert.equal(asked(t.g), 1);
+  assert.equal(t.r.type, 'amante');
+  const v = t.MV.EV.view(t.g);
+  assert.equal(v.title, '¿Lo hacen oficial?');
+  assert.equal(v.choices.length, 3);
+  t.MV.EV.choose(t.g, v.choices.find((c) => /Seguir igual/.test(c.label)).i);
+  t.MV.sys.rels.loverChoice(t.g);
+  assert.equal(asked(t.g), 0, 'no insiste');
+  assert.ok(t.ids().includes('oficial'), 'la ficha permite hacerlo oficial');
+  t.MV.sys.rels.actions(t.g, t.r, t.n).find((a) => a.id === 'oficial').run(t.g);
+  assert.equal(t.r.type, 'pareja');
+});
+
+test('las tres salidas de "¿Lo hacen oficial?" y el aviso llega con el año', () => {
+  for (const [label, type] of [[/Ser pareja/, 'pareja'], [/Seguir igual/, 'amante'], [/Terminar/, 'ex']]) {
+    const t = lover(201, 30, 29);
+    t.MV.sys.rels.breakUp(t.g, t.wife);
+    t.g.queue = [];
+    t.MV.ageUp(t.g);
+    const q = t.g.queue.find((x) => x.id === 'amante_oficial');
+    assert.ok(q, 'el año siguiente sale la decisión');
+    t.g.queue = [q];
+    const v = t.MV.EV.view(t.g);
+    t.MV.EV.choose(t.g, v.choices.find((c) => label.test(c.label)).i);
+    assert.equal(t.r.type, type);
+  }
+});
+
+test('nada de esto entre un adulto y un menor', () => {
+  for (const [age, other] of [[17, 17], [30, 16]]) {
+    const t = lover(202, age, other);
+    t.wife.alive = false;
+    t.MV.sys.rels.loverChoice(t.g);
+    assert.equal(asked(t.g), 0);
+    assert.ok(!t.ids().includes('oficial'));
+  }
+});
+
+test('tras una noche, "Siguen juntos" solo si son pareja o cónyuge', () => {
+  for (const type of ['pareja', 'amigo', null]) {
+    let seen = 0;
+    for (let i = 0; i < 40; i++) {
+      const MV = load({ seed: 300 + i });
+      const g = adult(MV, 300 + i);
+      const n = opposite(MV, g);
+      if (type) MV.addRel(g, n, type, 60);
+      g.queue = [];
+      MV.EV.push(g, 'embarazo_sorpresa', { target: n.id }, true);
+      const msg = pick(MV, g, /Decidirlo/).msg;
+      if (!/no era el momento/.test(msg)) continue;
+      seen++;
+      assert.equal(/Siguen juntos/.test(msg), type === 'pareja', msg);
+    }
+    assert.ok(seen > 5);
+  }
+});

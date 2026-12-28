@@ -15,6 +15,7 @@
      *  ctx(g)->{datos extra del contexto}, choices:[{t, eff, when}]  ó  auto: efecto,
      *  modal (mostrar ventana aunque sea automático),
      *  pushOnly (nunca sale al azar: solo lo encolan los sistemas, pero se revalida con when),
+     *  keepGone (programado con `later`: ocurre igual si la persona murió o ya no está),
      *  romance (true: las edades con ctx.target tienen que cerrar; 'adult': además, los dos con 18 o más).
      */
     def(d) {
@@ -75,6 +76,9 @@
         due.forEach((l) => {
           const d = EV.byId[l.id];
           if (!d) return;
+          // Quien murió o salió de tu vida se lleva sus consecuencias, salvo que el evento diga lo contrario.
+          const who = l.ctx && l.ctx.target;
+          if (who && !d.keepGone && !EV.around(g, who)) return;
           if (d.prison !== 'any' && !!d.prison !== !!p.prison) {
             // Aplazar mientras la situación no encaje (p. ej. estás en la cárcel).
             l.tries = (l.tries || 0) + 1;
@@ -147,6 +151,12 @@
     info(g, o, noLog) {
       if (!noLog) MV.log(g, o.text, o.icon, o.tone);
       g.queue.push({ info: { title: o.title || '', text: o.text, icon: o.icon || '📖', scene: o.scene || 'hogar' } });
+    },
+
+    /** La persona sigue viva y entre tus relaciones. */
+    around(g, id) {
+      const t = MV.person(g, id);
+      return !!t && t.alive && !!MV.relOf(g, id);
     },
 
     /** Prepara la vista del primer elemento de la cola. */

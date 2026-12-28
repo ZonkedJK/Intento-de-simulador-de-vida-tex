@@ -247,6 +247,29 @@
         `${p.gender === 'f' ? 'Diste a luz a' : (partner ? `${partner.first} dio a luz a` : 'Nació')} ${names}.`;
     },
 
+    /**
+     * Quien sigue como amante cuando ya no hay pareja no pasa a serlo por las suyas: al año siguiente se decide.
+     * Corre al empezar el año, antes de las muertes y rupturas de este.
+     */
+    loverChoice(g) {
+      const p = g.p;
+      const lovers = MV.rels(g, 'amante');
+      if (MV.partner(g)) { lovers.forEach(({ r }) => { delete r.asked; }); return; }
+      if (p.age < 18 || p.prison) return;
+      const x = lovers.filter(({ r, n }) => !r.asked && n.age >= 18).sort((a, b) => b.r.rel - a.r.rel)[0];
+      if (!x) return;
+      x.r.asked = true;
+      MV.EV.push(g, 'amante_oficial', { target: x.n.id });
+    },
+
+    goOfficial(g, n) {
+      const r = MV.relOf(g, n.id);
+      if (!r || MV.partner(g) || !rels.romanceOk(g.p, n)) return `Al final, tú y ${n.first} dejaron las cosas como estaban.`;
+      r.type = 'pareja'; delete r.asked;
+      MV.fx.stat(g, 'happy', 8);
+      return `Tú y ${n.first} lo hicieron oficial. Se acabaron los mensajes a escondidas.`;
+    },
+
     yearly(g) {
       const p = g.p;
       p.rels.forEach((r) => { r.acts = {}; });
@@ -389,7 +412,7 @@
         A({ id: 'dar_dinero', icon: '💵', label: 'Darle dinero', sub: 'Ayuda económica', limit: 1,
           opts: () => [{ id: 50, icon: '🪙', label: '$50' }, { id: 1000, icon: '💵', label: '$1.000' }, { id: 20000, icon: '💰', label: '$20.000' }].filter((o) => p.money >= o.id),
           run: (g, amt) => { amt = +amt || 50; MV.fx.money(g, -amt); n.money += amt; MV.sys.memory.remember(g, n.id, 'dinero', amt); r.rel = U.clamp(r.rel + Math.round(3 + Math.log10(amt) * 2), 0, 100); return `Le diste ${U.money(amt)} a ${n.first}.`; } });
-        A({ id: 'heredero', icon: '📜', label: p.heirId === n.id ? 'Ya es tu heredero' : 'Nombrar heredero', sub: 'Heredará casi todo', limit: 1, run: (g) => { p.heirId = n.id; r.rel = U.clamp(r.rel + 5, 0, 100); return `Nombraste a ${n.first} como heredero principal en tu testamento. Tus otros hijos aún no lo saben.`; } });
+        A({ id: 'heredero', icon: '📜', label: p.heirId === n.id ? 'Ya es tu heredero' : 'Nombrar heredero', sub: 'Heredará casi todo', limit: 1, run: (g) => { p.heirId = n.id; delete p.flags.herenciaMascota; r.rel = U.clamp(r.rel + 5, 0, 100); return `Nombraste a ${n.first} como heredero principal en tu testamento. Tus otros hijos aún no lo saben.`; } });
       }
       if (t === 'padre' && p.age >= 4 && p.age <= 12) A({ id: 'pedir_mascota', icon: '🐶', label: 'Pedir una mascota', sub: 'Insistir mucho', limit: 1,
         run: (g) => { if (U.chance(r.rel / 180)) { const sp = U.pick(['perro', 'gato', 'hamster', 'pez', 'conejo']); const pet = MV.newPet(g, sp); MV.addRel(g, pet, 'mascota', U.int(70, 95)); MV.fx.stat(g, 'happy', 12); return `¡${n.first} dijo que sí! Ahora tienes un ${MV.SPECIES[sp].name.toLowerCase()} llamado ${pet.first}.`; } MV.fx.stat(g, 'happy', -3); return `${n.first} dijo: "Ya veremos". Que significa "no".`; } });
@@ -415,7 +438,8 @@
           } });
         if (t === 'conyuge') A({ id: 'terapia', icon: '🛋️', label: 'Terapia de pareja', sub: '$1.500', limit: 1, run: (g) => { MV.fx.money(g, -1500); r.rel = U.clamp(r.rel + U.int(8, 20), 0, 100); return `Fueron a terapia de pareja. Descubrieron que el problema era la forma de colgar el papel higiénico.`; } });
         if (t === 'conyuge') A({ id: 'divorcio', icon: '⚖️', label: 'Pedir el divorcio', sub: 'Te puede costar caro', limit: 1, confirm: '¿Pedir el divorcio?', run: (g) => rels.divorce(g, n) });
-        else A({ id: 'romper', icon: '💔', label: 'Terminar la relación', sub: '', limit: 1, confirm: '¿Terminar la relación?', run: (g) => rels.breakUp(g, n) });
+        if (t === 'amante' && !MV.partner(g) && adult && n.age >= 18) A({ id: 'oficial', icon: '💑', label: 'Hacerlo oficial', sub: 'Pasar a ser pareja', limit: 1, run: (g) => rels.goOfficial(g, n) });
+        if (t !== 'conyuge') A({ id: 'romper', icon: '💔', label: 'Terminar la relación', sub: '', limit: 1, confirm: '¿Terminar la relación?', run: (g) => rels.breakUp(g, n) });
       }
       if (['amigo', 'curso', 'companero', 'ex', 'enemigo'].includes(t) && rels.canRomance(g, n, r)) A({ id: 'coquetear', icon: '😏', label: t === 'ex' ? 'Intentar volver' : 'Coquetear', sub: 'Podría salir bien...', limit: 1,
         run: (g) => {
@@ -596,7 +620,7 @@
     choices: [
       { t: '👶 Tener al bebé', eff: (g, ctx) => rels.birth(g, MV.person(g, ctx.target)) },
       { t: '🏃 Huir del país (moralmente dudoso)', when: (g) => g.p.gender === 'm', eff: (g, ctx) => { const r = MV.relOf(g, ctx.target); if (r) { rels.makeEx(g, r); r.rel = 0; } MV.fx.stat(g, 'karma', -25); return 'Desapareciste. Cambiaste de número. Tu karma tomó nota.'; } },
-      { t: '🤝 Decidirlo juntos con calma', eff: (g, ctx) => { if (U.chance(0.5)) return rels.birth(g, MV.person(g, ctx.target)); return 'Lo hablaron con calma y decidieron que no era el momento. Siguen juntos.'; } }
+      { t: '🤝 Decidirlo juntos con calma', eff: (g, ctx) => { if (U.chance(0.5)) return rels.birth(g, MV.person(g, ctx.target)); const r = MV.relOf(g, ctx.target); return `Lo hablaron con calma y decidieron que no era el momento. ${r && (r.type === 'pareja' || r.type === 'conyuge') ? 'Siguen juntos.' : 'Cada uno siguió su camino.'}`; } }
     ]
   });
 
@@ -617,6 +641,17 @@
       { t: '🤫 Seguir viéndose en secreto', when: (g) => !!MV.partner(g), eff: (g, ctx) => { const n = MV.person(g, ctx.target); MV.addRel(g, n, 'amante', U.int(45, 70)); MV.fx.stat(g, 'karma', -3); return `${n.first} y tú acordaron seguir viéndose. En secreto. ${MV.partner(g).n.first} no sabe nada... todavía.`; } },
       { t: '🤝 Quedar como amigos', eff: (g, ctx) => { const n = MV.person(g, ctx.target); MV.addRel(g, n, 'amigo', U.int(40, 65)); return `Quedaron como amigos con ${n.first}. Raro, pero funciona.`; } },
       { t: '👋 Solo fue una noche', eff: (g, ctx) => { const n = MV.person(g, ctx.target); if (U.chance(0.06) && MV.sys.memory.makeStalker(g, n, 'noche')) return `Se despidieron con un abrazo. ${n.first} no se lo tomó como una despedida.`; return `Se despidieron con un abrazo. ${n.first} será un buen recuerdo (o una anécdota).`; } }
+    ]
+  });
+
+  MV.ev({
+    id: 'amante_oficial', manual: true, romance: 'adult', icon: '💑', scene: 'hogar', title: '¿Lo hacen oficial?',
+    when: (g, ctx) => !MV.partner(g) && !!ctx && (MV.relOf(g, ctx.target) || {}).type === 'amante',
+    text: 'Ya no hay nadie a quien esconderle nada. {t} te mira y pregunta: «¿Y nosotros qué somos?»',
+    choices: [
+      { t: '💑 Ser pareja', eff: (g, ctx) => rels.goOfficial(g, MV.person(g, ctx.target)) },
+      { t: '🤫 Seguir igual', eff: { msg: 'Quedaron como estaban: sin nombre, sin planes y sin preguntas. Por ahora.' } },
+      { t: '💔 Terminar', eff: (g, ctx) => rels.breakUp(g, MV.person(g, ctx.target)) }
     ]
   });
 

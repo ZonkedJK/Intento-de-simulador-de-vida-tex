@@ -124,7 +124,8 @@
     deathCheck(g) {
       const p = g.p;
       const S = p.stats;
-      const worst = p.conds.map((c) => MV.CONDITIONS[c.id]).filter(Boolean)
+      // Solo una enfermedad grave figura como causa: nadie muere de piojos.
+      const worst = p.conds.map((c) => MV.CONDITIONS[c.id]).filter((C) => C && C.grave)
         .sort((a, b) => b.drain[1] - a.drain[1])[0];
       if (S.health <= 0) return worst ? `complicaciones por ${worst.name.toLowerCase()}` : 'un colapso total del organismo';
       if (p.addic.drogas > 75 && U.chance(0.04)) return 'una sobredosis';
@@ -134,7 +135,10 @@
       if (!U.chance(rate)) return null;
       if (worst && U.chance(0.6)) return worst.name.toLowerCase();
       if (p.age >= 70) return U.pick(['causas naturales', 'vejez, mientras dormía', 'un infarto fulminante', 'neumonía']);
-      if (U.chance(0.5)) { g.p.flags.muerteAbsurda = true; return U.pick(MV.ABSURD_DEATHS); }
+      if (p.age >= 3 && U.chance(0.5)) { // un bebé no muere de forma ridícula
+        g.p.flags.muerteAbsurda = true;
+        return U.pick(p.age < 13 ? MV.ABSURD_DEATHS.filter((c) => !MV.ABSURD_GROWN.includes(c)) : MV.ABSURD_DEATHS);
+      }
       return U.pick(['un accidente de tránsito', 'un paro cardíaco', 'un aneurisma', 'un accidente doméstico']);
     }
   };

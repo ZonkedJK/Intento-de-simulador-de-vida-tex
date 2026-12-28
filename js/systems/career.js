@@ -368,7 +368,7 @@
           return `¡Lo lograste! Empiezas como ${career.title(p)}.`;
         }
         MV.fx.stat(g, 'happy', -7);
-        return U.pick(['Te dijeron que "no tienes el perfil". ¿Qué perfil?', 'No quedaste. Tu madre dice que se lo perdieron ellos.', 'Te rechazaron con una sonrisa falsa y un caramelo.']);
+        return U.pick(['Te dijeron que "no tienes el perfil". ¿Qué perfil?', MV.kin.mom(g) ? 'No quedaste. Tu madre dice que se lo perdieron ellos.' : 'No quedaste. Se lo perdieron ellos.', 'Te rechazaron con una sonrisa falsa y un caramelo.']);
       }
     }))
   });

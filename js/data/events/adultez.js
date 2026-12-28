@@ -6,9 +6,9 @@
 
   // — Vivienda y vida adulta —
   ev({ id: 'mudanza', age: [19, 32], cd: 4, when: (g) => g.p.housing === 'padres' && MV.rels(g, 'padre').length > 0, icon: '📦', title: 'La indirecta',
-    text: 'Tus padres dejan folletos de alquileres "olvidados" sobre tu cama.',
+    text: (g) => MV.kin.say(g, 'Tus padres dejan folletos de alquileres "olvidados" sobre tu cama.', '{Q} deja folletos de alquileres "olvidados" sobre tu cama.', ''),
     choices: [
-      { t: 'Alquilar un monoambiente', eff: (g) => MV.sys.money.rent(g, 'mono') + ' Tu madre lloró. De alegría.' },
+      { t: 'Alquilar un monoambiente', eff: (g) => MV.sys.money.rent(g, 'mono') + (MV.kin.mom(g) ? ' Tu madre lloró. De alegría.' : ' En casa lloraron. De alegría.') },
       { t: 'Mudarme a una pensión con desconocidos', eff: (g) => MV.sys.money.rent(g, 'pieza') + ' Tu compañero de cuarto toca la flauta a las 6 a.m.' },
       { t: 'Hacerme el que no entiendo', eff: { happy: -2, then: (g) => { MV.rels(g, 'padre').forEach((x) => { x.r.rel = U.clamp(x.r.rel - 6, 0, 100); }); return 'Fingiste no entender. Ahora te cobran "alquiler simbólico" en forma de tareas domésticas.'; } } }
     ] });

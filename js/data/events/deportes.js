@@ -16,9 +16,9 @@
     choices: [
       { t: 'Darlo todo', eff: (g) => { exp(g, 1); fx.skill(g, sport(g).skill || 'deporte', U.int(2, 4)); if (U.chance(0.35 + SP().rating(g, g.p.club) / 200)) { fx.stat(g, 'happy', 10); fx.stat(g, 'fame', 2); return '¡Ganaron la final! Te llevaron en andas y saliste en el diario del barrio.'; } fx.stat(g, 'happy', -4); return 'Perdieron por poco. Lloraste en el vestuario, pero el entrenador te felicitó.'; } },
       { t: 'Dejar que juegue el suplente', eff: { karma: 3, skills: { carisma: 2 }, msg: 'Le cediste tu lugar al suplente, que nunca había jugado. Metió el punto del triunfo. Todos te aman.' } },
-      { t: 'Hacer trampa', eff: { karma: -4, p: 0.5, ok: { happy: 6, msg: 'Hiciste trampa y ganaron. El trofeo pesa un poco más de lo normal.' }, ko: { happy: -8, msg: 'El árbitro te vio. Expulsado y descalificado. Tu madre se tapó la cara.' } } }
+      { t: 'Hacer trampa', eff: { karma: -4, p: 0.5, ok: { happy: 6, msg: 'Hiciste trampa y ganaron. El trofeo pesa un poco más de lo normal.' }, ko: { happy: -8, msg: (g) => `El árbitro te vio. Expulsado y descalificado. ${MV.kin.mom(g) ? 'Tu madre' : 'Toda la tribuna'} se tapó la cara.` } } }
     ] });
-  ev({ id: 'entrenador_talento', age: [9, 18], when: inClub, icon: '📣', text: (g) => `El entrenador de ${sport(g).club.toLowerCase()} le dijo a tus padres que tienes "algo especial".`, auto: { happy: 4, then: (g) => { exp(g, 1); fx.skill(g, sport(g).skill || 'deporte', 3); } } });
+  ev({ id: 'entrenador_talento', age: [9, 18], when: inClub, icon: '📣', text: (g) => `El entrenador de ${sport(g).club.toLowerCase()} ${MV.kin.say(g, 'le dijo a tus padres que tienes', 'le dijo a {q} que tienes', 'te dijo que tienes')} "algo especial".`, auto: { happy: 4, then: (g) => { exp(g, 1); fx.skill(g, sport(g).skill || 'deporte', 3); } } });
   ev({ id: 'seleccion_juvenil', age: [13, 19], once: true, when: (g) => inClub(g) && SP().rating(g, g.p.club) >= 45, icon: '🎽', scene: 'escenario', title: 'Convocatoria',
     text: (g) => `¡Te convocaron a la selección juvenil de ${sport(g).name.toLowerCase()}! Hay un torneo internacional durante la época de exámenes.`,
     choices: [
@@ -26,7 +26,7 @@
       { t: 'Quedarme a rendir exámenes', eff: (g) => { if (g.p.edu.stage) g.p.edu.perf = U.clamp(g.p.edu.perf + 8, 0, 100); fx.stat(g, 'happy', -4); return 'Te quedaste estudiando. Viste los partidos por internet con un nudo en la garganta.'; } }
     ] });
   ev({ id: 'padres_deporte', age: [8, 16], when: (g) => inClub(g) && MV.rels(g, 'padre').length > 0 && !!g.p.edu.stage && g.p.edu.perf < 55, icon: '📚', title: 'O las notas o el deporte',
-    text: (g) => `Tus padres dicen que dejes ${sport(g).club.toLowerCase()} porque tus notas están bajando.`,
+    text: (g) => `${MV.kin.say(g, 'Tus padres dicen', '{Q} dice', 'En casa dicen')} que dejes ${sport(g).club.toLowerCase()} porque tus notas están bajando.`,
     choices: [
       { t: 'Obedecer y dejarlo', eff: (g) => { SP().leaveClub(g); g.p.edu.perf = U.clamp(g.p.edu.perf + 10, 0, 100); fx.stat(g, 'happy', -8); return 'Dejaste el club. Las notas mejoraron. Tu alma, no.'; } },
       { t: 'Convencerlos', eff: { p: (g) => 0.3 + g.p.skills.carisma / 120, ok: { skills: { carisma: 3 }, msg: 'Prometiste estudiar más y aceptaron. Ahora entrenas y estudias. Duermes poco.' }, ko: { happy: -5, then: (g) => { SP().leaveClub(g); return 'No los convenciste. Te sacaron del club.'; } } } },

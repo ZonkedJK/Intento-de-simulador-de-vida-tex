@@ -132,7 +132,8 @@
       h('div', { class: 'dates' }, `${s.born} – ${s.died} · ${s.age} año${s.age === 1 ? '' : 's'}`),
       UI.avatar({ id: s.id, age: s.age, gender: s.gender, look: s.look, alive: false }, 62)));
     root.append(h('div', { class: 'grass', 'aria-hidden': 'true' }));
-    root.append(h('p', { class: 'cause' }, 'Murió por ', UI.hl(s.cause, 'pink'), /[.!?…]$/.test(s.cause) ? '' : '.'));
+    const cause = MV.sys.legacy.causeText(s.cause);
+    root.append(h('p', { class: 'cause' }, 'Murió por ', UI.hl(cause, 'pink'), /[.!?…]$/.test(cause) ? '' : '.'));
     root.append(h('p', { class: 'epitaph' }, `«${s.epitaph}»`));
     root.append(h('div', { class: 'box verdict' }, h('span', { class: 'e', 'aria-hidden': 'true' }, s.verdict.icon), h('div', null, h('b', null, s.verdict.name), h('p', { style: { margin: 0 } }, s.verdict.text))));
     // Gráficos de la vida
@@ -347,7 +348,7 @@
         const gy = MV.global().graveyard;
         if (!gy.length) { body.append(h('p', { class: 'empty' }, 'Todavía no murió nadie. Dale tiempo.')); return; }
         const l = h('div', { class: 'list' });
-        gy.forEach((s) => l.append(UI.row(UI.avatar({ id: s.id, age: s.age, gender: s.gender, look: s.look, alive: false }, 40), s.name, `${s.born}–${s.died}, ${s.age} años. ${s.cause}. «${s.epitaph}»`, s.verdict ? s.verdict.icon : '')));
+        gy.forEach((s) => l.append(UI.row(UI.avatar({ id: s.id, age: s.age, gender: s.gender, look: s.look, alive: false }, 40), s.name, `${s.born}–${s.died}, ${s.age} años. Murió por ${MV.sys.legacy.causeText(s.cause)}. «${s.epitaph}»`, s.verdict ? s.verdict.icon : '')));
         body.append(l);
       }
     });

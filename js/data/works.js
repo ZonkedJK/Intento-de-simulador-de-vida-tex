@@ -49,7 +49,7 @@
   /** Citas de la crítica por estrellas (1 a 5). */
   MV.WORK_REVIEWS = {
     1: ['"Una obra que nos recuerda que no todo el mundo debería expresarse."', '"Lo terminé por obligación profesional. Pido aumento."', '"El autor tiene un gran futuro en otra cosa."', '"Hubo silencio en la sala. Del incómodo."'],
-    2: ['"Tiene momentos. Pocos. Cortos."', '"Se nota el esfuerzo. Lamentablemente, se nota mucho."', '"Correcta, olvidable y un poco larga."', '"A tu madre le encantó, y eso ya es algo."'],
+    2: ['"Tiene momentos. Pocos. Cortos."', '"Se nota el esfuerzo. Lamentablemente, se nota mucho."', '"Correcta, olvidable y un poco larga."', '"A tu vecina le encantó, y eso ya es algo."'],
     3: ['"Prolija y entretenida. No cambiará tu vida, pero tampoco la arruina."', '"Hay talento ahí, escondido detrás de los clichés."', '"Una propuesta honesta. Esperamos la próxima."', '"Cumple. Como un buen sándwich."'],
     4: ['"Una sorpresa refrescante. Hay que seguirle la pista."', '"Inteligente, emotiva y con mucho oficio."', '"De lo mejor que vimos este año."', '"Te deja pensando un rato largo."'],
     5: ['"Una obra maestra. Lloramos en la redacción."', '"Así se hace. Nadie va a hablar de otra cosa."', '"Brillante de principio a fin. Envidia pura."', '"Un antes y un después. Lo dijimos primero."']

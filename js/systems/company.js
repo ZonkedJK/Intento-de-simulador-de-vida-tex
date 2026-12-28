@@ -36,7 +36,7 @@
       if (company.hooks[type] && company.hooks[type].init) company.hooks[type].init(c);
       list(p).push(c);
       MV.fx.stat(g, 'stress', 8);
-      return `Fundaste ${nm} (${kindName(K)}) y pusiste ${U.money(K.cost)} en su caja. ${U.pick(['Ya tienes tarjetas con tu nombre y "CEO" abajo.', 'Tu madre ya le contó a todo el barrio.', 'La oficina es tu cocina, por ahora.'])}`;
+      return `Fundaste ${nm} (${kindName(K)}) y pusiste ${U.money(K.cost)} en su caja. ${U.pick(['Ya tienes tarjetas con tu nombre y "CEO" abajo.', MV.kin.mom(g) ? 'Tu madre ya le contó a todo el barrio.' : 'El barrio entero ya lo sabe.', 'La oficina es tu cocina, por ahora.'])}`;
     },
 
     /** Tres candidatos por puesto, fijos durante el año. */

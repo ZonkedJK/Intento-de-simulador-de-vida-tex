@@ -65,7 +65,7 @@
       const e = p.edu;
       body.append(title('Estudios'), h('div', { class: 'box' },
         kv('Dónde', MV.sys.edu.stageName(e)), kv('Año', `${e.year + 1} de ${MV.sys.edu.yearsOf(e)}`), kv('Promedio', MV.grade(e.perf) + ' / 10'),
-        e.payer && e.cost ? kv('Pago', { padres: 'Tus padres', prestamo: 'Préstamo estudiantil', propio: 'Tu dinero' }[e.payer] || '-') : null,
+        e.payer && e.cost ? kv('Pago', { padres: MV.kin.say(g, 'Tus padres', '{Q}', 'Tu familia'), prestamo: 'Préstamo estudiantil', propio: 'Tu dinero' }[e.payer] || '-') : null,
         MV.sys.school.active(p) ? h('div', { class: 'kv' }, h('span', null, 'Popularidad'), h('span', { style: { width: '120px' } }, UI.bar(e.pop == null ? MV.sys.school.basePop(p) : e.pop))) : null),
       MV.sys.school.active(p) ? classStaff(g) : '',
       UI.actionList(MV.sys.edu.actions(g)));
@@ -264,7 +264,7 @@
   // ——————————————————— BIENES ———————————————————
   UI.showAssets = function () { UI.sheet({ title: 'Bienes y dinero', icon: '🏠', render: renderAssets }); };
 
-  const HOUSING = { padres: 'En casa de tus padres', alquiler: 'Alquilando', propia: 'En tu propia casa', calle: 'En la calle' };
+  const HOUSING = { padres: 'En casa de la familia', alquiler: 'Alquilando', propia: 'En tu propia casa', calle: 'En la calle' };
 
   function renderAssets(body) {
     const g = UI.g, p = g.p;
@@ -299,7 +299,7 @@
       render: (b2) => { const l = h('div', { class: 'list' }); MV.RENTALS.forEach((r) => l.append(UI.row('🏢', r.name, U.money(r.cost) + ' al año', null, () => { UI.popSheet(); UI.runSystem('🔑', () => MV.sys.money.rent(g, r.id)); }))); b2.append(l); }
     })));
     const parents = MV.rels(g, 'padre').filter((x) => x.r.rel >= 30);
-    if (p.housing !== 'padres' && parents.length) hl.append(UI.row('🏡', 'Volver a casa de tus padres', 'Ahorras, pero pierdes dignidad', null, () => UI.runSystem('🏡', () => { p.housing = 'padres'; p.rent = null; p.home = null; MV.fx.stat(g, 'happy', -4); return `Volviste a casa de tus padres. ${parents[0].n.first} ya te reorganizó el cuarto como en 2005.`; })));
+    if (p.housing !== 'padres' && parents.length) hl.append(UI.row('🏡', MV.kin.say(g, 'Volver a casa de tus padres', 'Volver a casa de {q}', 'Volver a casa de tus padres'), 'Ahorras, pero pierdes dignidad', null, () => UI.runSystem('🏡', () => { p.housing = 'padres'; p.rent = null; p.home = null; MV.fx.stat(g, 'happy', -4); return `${MV.kin.say(g, 'Volviste a casa de tus padres', 'Volviste a casa de {q}', 'Volviste a casa')}. ${parents[0].n.first} ya te reorganizó el cuarto como en 2005.`; })));
     body.append(hl);
     // Bienes propios
     body.append(title('Tus bienes'));
@@ -587,7 +587,7 @@
         if (dead.length) {
           body.append(title('Recuerdos'));
           const l = h('div', { class: 'list' });
-          dead.forEach(({ r, n }) => l.append(UI.row(UI.avatar(n, 40), MV.fullName(n), `${MV.relLabel(r.type, n)}, murió a los ${n.deathAge || n.age}${n.cause ? ' por ' + n.cause : ''}`)));
+          dead.forEach(({ r, n }) => l.append(UI.row(UI.avatar(n, 40), MV.fullName(n), `${MV.relLabel(r.type, n)}, murió a los ${n.deathAge || n.age}${n.cause ? ' por ' + MV.sys.legacy.causeText(n.cause) : ''}`)));
           body.append(l);
         }
       }

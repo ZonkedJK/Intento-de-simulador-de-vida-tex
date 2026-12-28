@@ -33,16 +33,16 @@
   A({ id: 'dibujos', cat: 'infancia', icon: '📺', label: 'Ver dibujos animados', sub: '+felicidad', limit: 2,
     run: (g) => { fx.stat(g, 'happy', U.int(2, 4)); return U.pick(['Viste dibujos toda la mañana en pijama. Vida perfecta.', 'Viste el mismo episodio 14 veces. Te lo sabes de memoria.', 'Los dibujos te enseñaron una lección de amistad. Y una canción pegadiza.']); } });
   A({ id: 'travesura', cat: 'infancia', icon: '😈', label: 'Hacer una travesura', sub: 'Elige tu caos', limit: 2,
-    opts: () => [{ id: 'pared', icon: '🖍️', label: 'Dibujar en la pared' }, { id: 'llaves', icon: '🔑', label: 'Esconder las llaves de tus padres' }, { id: 'gato', icon: '✂️', label: 'Cortarle el pelo al gato (o a tu hermano)' }, { id: 'timbre', icon: '🔔', label: 'Tocar timbres y salir corriendo' }],
+    opts: (g) => [{ id: 'pared', icon: '🖍️', label: 'Dibujar en la pared' }, { id: 'llaves', icon: '🔑', label: MV.kin.say(g, 'Esconder las llaves de tus padres', 'Esconder las llaves de {q}', 'Esconder las llaves de casa') }, { id: 'gato', icon: '✂️', label: 'Cortarle el pelo al gato (o a tu hermano)' }, { id: 'timbre', icon: '🔔', label: 'Tocar timbres y salir corriendo' }],
     run: (g, o) => { fx.stat(g, 'karma', -1); fx.stat(g, 'happy', U.int(2, 5)); const caught = U.chance(0.5); if (caught) MV.rels(g, 'padre').forEach((x) => { x.r.rel = U.clamp(x.r.rel - 5, 0, 100); });
-      const t = { pared: 'Dibujaste un mural en la pared del living. Tu madre no apreció el arte.', llaves: 'Escondiste las llaves. Tus padres llegaron tarde al trabajo. Nunca lo supieron.', gato: 'Le cortaste el flequillo a tu hermano. Parece un hongo.', timbre: 'Tocaste todos los timbres de la cuadra y huiste. Adrenalina pura.' }[o];
+      const t = { pared: `Dibujaste un mural en la pared del living. ${MV.kin.mom(g) ? 'Tu madre no apreció' : 'Nadie en casa apreció'} el arte.`, llaves: MV.kin.say(g, 'Escondiste las llaves. Tus padres llegaron tarde al trabajo. Nunca lo supieron.', 'Escondiste las llaves. {Q} llegó tarde al trabajo. Nunca lo supo.', 'Escondiste las llaves. Medio edificio llegó tarde al trabajo. Nunca lo supieron.'), gato: 'Le cortaste el flequillo a tu hermano. Parece un hongo.', timbre: 'Tocaste todos los timbres de la cuadra y huiste. Adrenalina pura.' }[o];
       return t + (caught ? ' Te atraparon y te castigaron.' : ''); } });
   A({ id: 'leer_cuentos', cat: 'infancia', icon: '📕', label: 'Leer un libro de cuentos', sub: '+inteligencia', limit: 2,
     run: (g) => { fx.stat(g, 'smarts', U.int(1, 3)); return U.pick(['Leíste un libro de dragones. Ahora quieres uno.', 'Leíste un libro de piratas y te pusiste un parche todo el día.', 'Leíste una enciclopedia de dinosaurios. Sabes más que tu maestra.']); } });
   A({ id: 'golosinas', cat: 'infancia', icon: '🍭', label: 'Pedir golosinas a los abuelos', sub: 'Siempre dicen que sí', limit: 1, when: (g) => MV.rels(g, 'abuelo').length > 0,
     run: (g) => { const ab = U.pick(MV.rels(g, 'abuelo')); const amt = U.int(5, 60); fx.money(g, amt); fx.stat(g, 'happy', 4); ab.r.rel = U.clamp(ab.r.rel + 4, 0, 100); return `${ab.n.first} te dio ${U.money(amt)} "para golosinas" y te pellizcó el cachete.`; } });
   A({ id: 'puesto_limonada', cat: 'infancia', icon: '🍋', label: 'Montar un puesto de limonada', sub: 'Tu primer negocio', minAge: 6, limit: 1,
-    run: (g) => { const amt = U.int(0, 40) + Math.round(g.p.skills.carisma / 4); fx.money(g, amt); fx.skill(g, 'carisma', 2); return amt > 20 ? `Vendiste limonada y ganaste ${U.money(amt)}. Futuro magnate.` : `Vendiste dos vasos. Uno a tu madre. Ganaste ${U.money(amt)}.`; } });
+    run: (g) => { const amt = U.int(0, 40) + Math.round(g.p.skills.carisma / 4); fx.money(g, amt); fx.skill(g, 'carisma', 2); return amt > 20 ? `Vendiste limonada y ganaste ${U.money(amt)}. Futuro magnate.` : `Vendiste dos vasos. Uno a ${MV.kin.mom(g) ? 'tu madre' : 'un vecino'}. Ganaste ${U.money(amt)}.`; } });
 
   // ——— Mente y cuerpo ———
   A({ id: 'hobby', cat: 'mente', icon: '🎨', label: 'Practicar un hobby', sub: 'Cada año seguido suma racha y baja más el estrés', minAge: 8, limit: 2,
@@ -100,7 +100,7 @@
           const T = MV.sys.health.TIERS[t];
           const ins = MV.sys.insurance.healthFactor(g) < 1;
           const cost = g.p.age < 18 ? 0 : Math.round(C.cost * T.cost * MV.sys.insurance.healthFactor(g));
-          out.push({ id: c.id + '|' + t, icon: C.icon, label: `${C.name}: ${T.name}`, sub: g.p.age < 18 ? 'Pagan tus padres' : `${U.money(cost)}${ins ? ' (con seguro)' : ''}` });
+          out.push({ id: c.id + '|' + t, icon: C.icon, label: `${C.name}: ${T.name}`, sub: g.p.age < 18 ? MV.kin.say(g, 'Pagan tus padres', 'Paga {q}', 'Sin costo para ti') : `${U.money(cost)}${ins ? ' (con seguro)' : ''}` });
         });
       });
       return out;
@@ -112,7 +112,7 @@
     run: (g) => { if (g.p.age >= 18) fx.money(g, -600); fx.stat(g, 'stress', -U.int(8, 15)); fx.stat(g, 'happy', U.int(2, 6));
       const emo = g.p.conds.find((c) => ['depresion', 'ansiedad', 'insomnio'].includes(c.id));
       if (emo && U.chance(0.4)) { MV.sys.health.remove(g, emo.id); return `La terapia funcionó: superaste tu ${MV.CONDITIONS[emo.id].name.toLowerCase()}.`; }
-      return U.pick(['Hablaste de tu infancia durante una hora. Todo es culpa de tu madre, al parecer.', 'Tu psicólogo te dijo "¿y eso cómo te hace sentir?" 12 veces. Funcionó.', 'Lloraste en terapia. Saliste más liviano.']); } });
+      return U.pick([`Hablaste de tu infancia durante una hora. Todo es culpa de ${MV.kin.mom(g) ? 'tu madre' : 'tu infancia'}, al parecer.`, 'Tu psicólogo te dijo "¿y eso cómo te hace sentir?" 12 veces. Funcionó.', 'Lloraste en terapia. Saliste más liviano.']); } });
   A({ id: 'cirugia', cat: 'salud', icon: '💉', label: 'Cirugía estética', sub: 'Riesgosa', minAge: 18, limit: 1,
     opts: (g) => [{ id: 'nariz', icon: '👃', label: 'Rinoplastia ($6.000)', c: 6000 }, { id: 'botox', icon: '💉', label: 'Bótox ($1.500)', c: 1500 }, { id: 'lipo', icon: '🩱', label: 'Liposucción ($9.000)', c: 9000 }, { id: 'total', icon: '✨', label: 'Rejuvenecimiento total ($40.000)', c: 40000 }].filter((o) => g.p.money >= o.c),
     run: (g, o) => {
@@ -265,7 +265,7 @@
     opts: () => Object.keys(MV.STRAY_AGES).map((k) => ({ id: k, icon: MV.STRAY_AGES[k].icon, label: MV.STRAY_AGES[k].label, sub: MV.STRAY_AGES[k].sub })),
     run: (g, k) => {
       const p = g.p, parents = p.housing === 'padres' && MV.rels(g, 'padre').length > 0;
-      if (parents && U.chance(0.4)) { fx.stat(g, 'happy', -3); return `Llegaste a casa con un gato en brazos. Tus padres dijeron que no. El gato también parecía decepcionado.`; }
+      if (parents && U.chance(0.4)) { fx.stat(g, 'happy', -3); return `Llegaste a casa con un gato en brazos. ${MV.kin.say(g, 'Tus padres dijeron', '{Q} dijo', 'En casa dijeron')} que no. El gato también parecía decepcionado.`; }
       const vet = U.int(50, 150), pays = p.age >= 18 && p.money >= vet;
       if (pays) fx.money(g, -vet);
       const pet = MV.sys.mythic.strayCat(g, k);
@@ -274,7 +274,7 @@
       fx.stat(g, 'karma', k === 'anciano' ? 6 : 3); fx.stat(g, 'happy', U.int(4, 8));
       MV.ach.check(g);
       const age = pet.age === 0 ? 'meses' : `${pet.age} año${pet.age === 1 ? '' : 's'}`;
-      const bill = pays ? `El veterinario te cobró ${U.money(vet)}.` : parents ? 'Tus padres pagaron el veterinario (y te lo van a recordar).' : 'El veterinario del barrio no te cobró: dijo que ya le pagarías con fotos del gato.';
+      const bill = pays ? `El veterinario te cobró ${U.money(vet)}.` : parents ? MV.kin.say(g, 'Tus padres pagaron el veterinario (y te lo van a recordar).', '{Q} pagó el veterinario (y te lo va a recordar).', 'En casa pagaron el veterinario.') : 'El veterinario del barrio no te cobró: dijo que ya le pagarías con fotos del gato.';
       return `Recogiste a ${U.gw(pet.gender, 'un gato', 'una gata')} de ${age} que ${pet.street} y le pusiste ${pet.first}. ${bill}${k === 'anciano' ? ' Nadie adopta a los viejitos. Tú sí.' : ''}`;
     } });
   A({ id: 'templo', cat: 'ocio', icon: '⛪', label: 'Ir a un templo', sub: '+karma, +paz', minAge: 6, limit: 1,
@@ -290,7 +290,7 @@
   A({ id: 'fumar', cat: 'ocio', icon: '🚬', label: 'Fumar un cigarrillo', sub: 'Mala idea', minAge: 16, limit: 3,
     run: (g) => { fx.addic(g, 'tabaco', U.int(4, 8));
       if (g.p.age < 18) { fx.stat(g, 'stress', 4); fx.stat(g, 'health', -2); return U.pick(['Fumaste a escondidas. Tosiste media hora y la ropa quedó apestando.', 'Fumaste para parecer mayor. Terminaste con náuseas y con miedo de que te olieran.', 'Fumaste uno. En casa lo olieron apenas abriste la puerta y hubo sermón.']); }
-      fx.stat(g, 'stress', -3); fx.stat(g, 'health', -1); return U.pick(['Fumaste a escondidas. Tosiste como abuelo.', 'Fumaste para parecer cool. No funcionó.', 'Fumaste uno. Después otro. Tu madre lo olió desde otro país.']); } });
+      fx.stat(g, 'stress', -3); fx.stat(g, 'health', -1); return U.pick(['Fumaste a escondidas. Tosiste como abuelo.', 'Fumaste para parecer cool. No funcionó.', `Fumaste uno. Después otro. ${MV.kin.mom(g) ? 'Tu madre lo olió' : 'Se olía'} desde otro país.`]); } });
   A({ id: 'tatuaje', cat: 'ocio', icon: '🖋️', label: 'Hacerte un tatuaje', sub: 'Minijuego: dibuja tu diseño', minAge: 18, limit: 1, ui: 'tattoo',
     check: (g, o) => (o && o.design ? MV.sys.tattoo.refusal(g, o.design, o.cover) : null),
     run: (g, o) => (o && o.design ? MV.sys.tattoo.apply(g, o.design, o.artist, o.place, { cover: o.cover })

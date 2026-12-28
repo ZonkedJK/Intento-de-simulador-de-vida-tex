@@ -131,7 +131,7 @@
         if (e.payer === 'propio') out += e.cost;
         else if (e.payer === 'padres') {
           const pp = MV.sys.edu.payingParent(g, e.cost);
-          if (pp) pp.n.money -= e.cost; else { e.payer = 'prestamo'; MV.log(g, 'Tus padres ya no pueden pagar tus estudios. Pasaste a préstamo estudiantil.', '💸', 'bad'); }
+          if (pp) pp.n.money -= e.cost; else { e.payer = 'prestamo'; MV.log(g, MV.kin.say(g, 'Tus padres ya no pueden pagar tus estudios. Pasaste a préstamo estudiantil.', '{Q} ya no puede pagar tus estudios. Pasaste a préstamo estudiantil.', 'Ya no hay quien pague tus estudios. Pasaste a préstamo estudiantil.'), '💸', 'bad'); }
         }
         if (e.payer === 'prestamo') {
           let l = p.loans.find((x) => x.name === 'Préstamo estudiantil');
@@ -289,7 +289,7 @@
 
     buy(g, item, mortgage) {
       const p = g.p;
-      if (p.age < 18) return 'Eres menor de edad. El vendedor llamó a tus padres.';
+      if (p.age < 18) return MV.kin.say(g, 'Eres menor de edad. El vendedor llamó a tus padres.', 'Eres menor de edad. El vendedor llamó a {q}.', 'Eres menor de edad. El vendedor no te tomó en serio.');
       const down = mortgage ? Math.round(item.value * 0.2) : item.value;
       if (p.money < down) return `No te alcanza. Necesitas ${U.money(down)}.`;
       if (mortgage) {
@@ -315,7 +315,7 @@
     buyCar(g, modelId, colorId) {
       const p = g.p, m = MV.CAR_CATALOG.find((x) => x.id === modelId);
       if (!m) return 'Ese modelo no existe (todavía).';
-      if (p.age < 18) return 'Eres menor de edad. El vendedor llamó a tus padres.';
+      if (p.age < 18) return MV.kin.say(g, 'Eres menor de edad. El vendedor llamó a tus padres.', 'Eres menor de edad. El vendedor llamó a {q}.', 'Eres menor de edad. El vendedor no te tomó en serio.');
       if (p.money < m.price) return `No te alcanza. Necesitas ${U.money(m.price)}.`;
       const C = MV.CAR_COLORS.find((c) => c.id === colorId) || MV.CAR_COLORS[0], cat = MV.CAR_CATS[m.cat];
       MV.fx.money(g, -m.price);

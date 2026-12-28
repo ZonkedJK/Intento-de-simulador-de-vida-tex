@@ -191,7 +191,7 @@
   // 10. Citación a tus padres
   esc({ id: 'esc_citacion', age: [6, 17], who: 'teacher', icon: '📨', title: 'Citación',
     fresh: (g) => { const e = g.p.edu; return (e.susp || 0) > 0 || (e.lastBully != null && e.lastBully >= g.p.age - 1); },
-    text: (g) => { const e = g.p.edu, par = MV.rels(g, 'padre').length ? 'tus padres' : 'tu familia'; return `${cap(tutor(g))} citó a ${par} a la escuela ${(e.susp || 0) > 0 ? 'por tu suspensión' : 'por cómo te portaste con tus compañeros'}. En casa ya se huele la tormenta.`; },
+    text: (g) => { const e = g.p.edu, par = MV.kin.say(g, 'tus padres', '{q}', 'tu familia'); return `${cap(tutor(g))} citó a ${par} a la escuela ${(e.susp || 0) > 0 ? 'por tu suspensión' : 'por cómo te portaste con tus compañeros'}. En casa ya se huele la tormenta.`; },
     choices: [
       { t: 'Admitir lo que hiciste', eff: (g) => { fx.stat(g, 'karma', 2); fx.stat(g, 'stress', 4); bumpParents(g, -3); return 'Dijiste la verdad, sin adornos. En casa suspiraron, pero te apretaron la mano al salir. Menos mal.'; } },
       { t: 'Poner cara de ángel', eff: { p: (g) => clamp(0.35 + g.p.skills.carisma / 200, 0.2, 0.8),

@@ -27,8 +27,8 @@
   ev({ id: 'pelea_herencia', age: [68, 110], when: (g) => MV.rels(g, 'hijo').length >= 2 && g.p.money > 10000, icon: '📜', title: 'Buitres familiares',
     text: 'Tus hijos ya discuten tu herencia en la mesa del domingo. Y tú sigues ahí, comiendo.',
     choices: [
-      { t: 'Elegir heredero al más cariñoso', eff: (g) => { const best = MV.rels(g, 'hijo').sort((a, b) => b.r.rel - a.r.rel)[0]; g.p.heirId = best.n.id; best.r.rel = U.clamp(best.r.rel + 10, 0, 100); MV.rels(g, 'hijo').forEach((x) => { if (x !== best) x.r.rel = U.clamp(x.r.rel - 10, 0, 100); }); return `Nombraste heredero a ${best.n.first}. Los demás ya no te traen facturas los domingos.`; } },
-      { t: 'Dejarle todo a la mascota', when: H.has('mascota'), eff: (g) => { MV.rels(g, 'hijo').forEach((x) => { x.r.rel = U.clamp(x.r.rel - 15, 0, 100); }); g.p.heirId = null; fx.stat(g, 'happy', 6); return 'Anunciaste que le dejas todo a tu mascota. Tus hijos ahora la tratan como a la realeza.'; } },
+      { t: 'Elegir heredero al más cariñoso', eff: (g) => { const best = MV.rels(g, 'hijo').sort((a, b) => b.r.rel - a.r.rel)[0]; g.p.heirId = best.n.id; delete g.p.flags.herenciaMascota; best.r.rel = U.clamp(best.r.rel + 10, 0, 100); MV.rels(g, 'hijo').forEach((x) => { if (x !== best) x.r.rel = U.clamp(x.r.rel - 10, 0, 100); }); return `Nombraste heredero a ${best.n.first}. Los demás ya no te traen facturas los domingos.`; } },
+      { t: 'Dejarle todo a la mascota', when: H.has('mascota'), eff: (g) => { MV.rels(g, 'hijo').forEach((x) => { x.r.rel = U.clamp(x.r.rel - 15, 0, 100); }); g.p.heirId = null; g.p.flags.herenciaMascota = true; fx.stat(g, 'happy', 6); return 'Anunciaste que le dejas todo a tu mascota. Tus hijos ahora la tratan como a la realeza.'; } },
       { t: 'Gastarlo todo en vida', eff: (g) => { const amt = Math.round(g.p.money * 0.3); fx.money(g, -amt); fx.stat(g, 'happy', 15); g.p.counters.viajes = (g.p.counters.viajes || 0) + 1; return `Te gastaste ${U.money(amt)} en un crucero de lujo. "La herencia es la experiencia", les dijiste.`; } }
     ] });
   ev({ id: 'tablet', age: [65, 110], once: true, icon: '📲', title: 'Regalo tecnológico',

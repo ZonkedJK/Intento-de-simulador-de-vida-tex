@@ -56,7 +56,7 @@
       } else {
         earned = Math.round(Math.pow(st, 3) * U.int(8, 40) * (1 + p.fame / 40));
         MV.fx.stat(g, 'happy', st >= 3 ? 3 : -2);
-        extra = earned > 1500 ? `Te dejó ${U.money(earned)}.` : st <= 2 ? `${K.pron} compraron tu madre y dos primos.` : `Te dejó ${U.money(earned)}. Para un café y medio.`;
+        extra = earned > 1500 ? `Te dejó ${U.money(earned)}.` : st <= 2 ? `${K.pron} compraron ${MV.kin.mom(g) ? 'tu madre' : 'una vecina'} y dos primos.` : `Te dejó ${U.money(earned)}. Para un café y medio.`;
       }
       MV.fx.money(g, earned);
       p.works = (p.works || []).concat([{ id: U.uid('w'), kind, title: name, genre: Gn.id, age: p.age, stars: st, hit, earned, royalty: hit ? Math.round(earned * K.royalty) : 0 }]).slice(-MAX_WORKS);

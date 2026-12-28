@@ -48,6 +48,7 @@
   MV.FAMILY = ['padre', 'hermano', 'abuelo', 'hijo', 'nieto'];
 
   MV.relLabel = function (type, person) {
+    if (type === 'padre' && person && person.tutor) return person.gender === 'f' ? 'Tutora' : 'Tutor';
     if (type === 'mascota' && person) return MV.SPECIES[person.species] ? MV.SPECIES[person.species].name : 'Mascota';
     const l = REL_LABEL[type] || ['Conocido', 'Conocida'];
     return person && person.gender === 'f' ? l[1] : l[0];
@@ -178,6 +179,26 @@
   };
   MV.removeRel = function (g, id) { g.p.rels = g.p.rels.filter((r) => r.id !== id); };
 
+  /**
+   * La familia que cría. `padre` incluye a quien ejerce de tutor (`n.tutor`); "tu madre" y "tu padre" en un texto
+   * piden que esa persona exista y viva.
+   */
+  MV.kin = {
+    elders: (g) => MV.rels(g, 'padre'),
+    parents: (g) => MV.rels(g, 'padre').filter((x) => !x.n.tutor),
+    mom: (g) => MV.kin.parents(g).find((x) => x.n.gender === 'f'),
+    dad: (g) => MV.kin.parents(g).find((x) => x.n.gender === 'm'),
+    /** `both` con madre y padre; `one` con uno solo o tutor ({q} → "tu madre", {Q} en mayúscula); si no queda nadie, `none`. */
+    say(g, both, one, none) {
+      const ps = MV.kin.parents(g);
+      if (ps.length >= 2) return both;
+      const x = ps[0] || MV.kin.elders(g)[0];
+      if (!x) return none;
+      const q = x.n.tutor ? U.gw(x.n.gender, 'tu tutor', 'tu tutora') : U.gw(x.n.gender, 'tu padre', 'tu madre');
+      return one.replace(/\{q\}/g, q).replace(/\{Q\}/g, U.cap(q));
+    }
+  };
+
   MV.partner = function (g) {
     const x = MV.rels(g, ['conyuge', 'pareja'])[0];
     return x || null;
@@ -292,7 +313,7 @@
     if (sibs === 1) {
       const s = MV.rels(g, 'hermano')[0].n;
       MV.log(g, `Tienes ${U.gw(s.gender, 'un hermano mayor', 'una hermana mayor')}, ${s.first}, que ya te mira con desconfianza.`, '🧒');
-    } else if (sibs > 1) MV.log(g, `Tienes ${sibs} hermanos mayores. Serás el último en elegir el postre.`, '🧒');
+    } else if (sibs > 1) MV.log(g, `Tienes ${sibs} hermanos mayores. Serás ${U.gw(gender, 'el último', 'la última')} en elegir el postre.`, '🧒');
     MV.sys.challenge.start(g, opts.challenge);
     MV.sys.history.record(g);
     g.rng = MV.rng.getState();

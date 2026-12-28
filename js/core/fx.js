@@ -93,7 +93,7 @@
       if (eff.p != null) {
         const prob = typeof eff.p === 'function' ? eff.p(g, ctx) : eff.p;
         const branch = U.chance(prob) ? eff.ok : eff.ko;
-        const head = eff.msg ? fx.tpl(g, eff.msg, ctx) + ' ' : '';
+        const head = eff.msg ? fx.tpl(g, typeof eff.msg === 'function' ? eff.msg(g, ctx) : eff.msg, ctx) + ' ' : '';
         return (head + fx.apply(g, branch, ctx)).trim();
       }
       Object.keys(RANGE).forEach((k) => {
@@ -122,7 +122,8 @@
       if (eff.unflag) delete g.p.flags[eff.unflag];
       if (eff.count) g.p.counters[eff.count] = (g.p.counters[eff.count] || 0) + 1;
       if (eff.ach && MV.ach) MV.ach.unlock(g, eff.ach);
-      let msg = eff.msg ? fx.tpl(g, Array.isArray(eff.msg) ? U.pick(eff.msg) : eff.msg, ctx) : '';
+      const said = typeof eff.msg === 'function' ? eff.msg(g, ctx) : Array.isArray(eff.msg) ? U.pick(eff.msg) : eff.msg;
+      let msg = said ? fx.tpl(g, said, ctx) : '';
       if (eff.then) {
         const extra = eff.then(g, ctx);
         if (typeof extra === 'string' && extra) msg = (msg ? msg + ' ' : '') + fx.tpl(g, extra, ctx);

@@ -138,14 +138,14 @@
       if (higher) MV.sys.school.clearProf(g);
       MV.sys.school.cleanup(g);
       MV.ach.unlock(g, 'abandono');
-      return `Abandonaste ${name}. ${U.pick(['Libertad.', 'Tu madre no te habla.', 'Grandes genios también lo hicieron. Algunos.'])}`;
+      return `Abandonaste ${name}. ${U.pick(['Libertad.', MV.kin.mom(g) ? 'Tu madre no te habla.' : 'El silencio en casa es largo.', 'Grandes genios también lo hicieron. Algunos.'])}`;
     },
 
     /** Inscripción a la universidad tras elegir carrera y forma de pago. */
     enrollUni(g, major, payer) {
       const M = E.majors[major];
       edu.start(g, 'universidad', { major, payer, cost: payer === 'publica' || payer === 'beca' ? 0 : M.cost });
-      return `Empezaste ${M.name}. ${payer === 'padres' ? 'Tus padres pagan (y te lo van a recordar siempre).' :
+      return `Empezaste ${M.name}. ${payer === 'padres' ? MV.kin.say(g, 'Tus padres pagan (y te lo van a recordar siempre).', '{Q} paga (y te lo va a recordar siempre).', 'La cuota la paga tu familia.') :
         payer === 'prestamo' ? 'Con un préstamo estudiantil que pagarás hasta los 50.' : payer === 'beca' ? '¡Con beca completa!' :
           payer === 'publica' ? 'En la universidad pública, gratis y con paros.' : 'Pagando de tu bolsillo.'}`;
     },
@@ -300,7 +300,7 @@
           run: (g) => {
             if (U.chance(0.55 + p.skills.crimen / 200 + (K().cheat || 0))) { e.perf = U.clamp(e.perf + 12, 0, 100); MV.fx.stat(g, 'karma', -3); MV.fx.skill(g, 'crimen', 1); return 'Copiaste del de al lado. Sacaste mejor nota que él.'; }
             e.perf = U.clamp(e.perf - 15, 0, 100); MV.fx.stat(g, 'happy', -8); pop(-4);
-            return 'Te atraparon con un machete escrito en el brazo. Cero y citación a tus padres.';
+            return `Te atraparon con un machete escrito en el brazo. Cero y ${MV.kin.say(g, 'citación a tus padres', 'citación a {q}', 'una nota en tu legajo')}.`;
           } },
         { id: 'club', icon: '🏅', label: higher ? 'Unirte a un equipo o club' : 'Unirte a un club o taller', sub: `Hasta ${MAX_CLUBS} a la vez (deportes y talleres)`, limit: MAX_CLUBS,
           opts: () => {
@@ -428,7 +428,7 @@
         const T = E.tech[k];
         const parent = g.p.age < 23 ? edu.payingParent(g, T.cost * 2) : null;
         edu.start(g, 'tecnica', { major: k, payer: parent ? 'padres' : 'propio', cost: T.cost });
-        return `Empezaste ${T.name}.${parent ? ' Tus padres pagan la cuota.' : ''}`;
+        return `Empezaste ${T.name}.${parent ? MV.kin.say(g, ' Tus padres pagan la cuota.', ' {Q} paga la cuota.', ' Te pagan la cuota.') : ''}`;
       }
     })).concat([{ t: '❌ Mejor no', eff: { msg: 'Mejor no.' } }])
   });

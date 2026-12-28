@@ -13,6 +13,7 @@
     p.lastActs = p.yearActs || {}; // lo hecho en el año que termina, para los cierres anuales
     p.yearActs = {};
     g.log.push({ age: p.age, year: g.year, items: [] });
+    MV.sys.rels.loverChoice(g); // mira la pareja con la que empieza el año
     MV.sys.world.yearly(g);
     MV.sys.people.yearly(g);
     MV.sys.rels.closeMismatched(g); // todos ya cumplieron años y todavía no hay eventos

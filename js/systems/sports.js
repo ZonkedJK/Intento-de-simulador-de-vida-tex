@@ -174,7 +174,7 @@
         if (p.age >= 18 && !MV.sys.edu.inHigher(p)) MV.fx.money(g, -(S.clubCost || 300));
         else if (S.clubCost && p.age < 18) {
           const parent = MV.rels(g, 'padre').find((x) => x.n.money >= S.clubCost);
-          if (parent) parent.n.money -= S.clubCost; else { MV.log(g, `Tus padres ya no pueden pagar ${S.club.toLowerCase()}. Lo dejaste.`, S.icon, 'bad'); MV.sys.edu.leaveClub(g, 'sport:' + k); return; }
+          if (parent) parent.n.money -= S.clubCost; else { MV.log(g, `${MV.kin.say(g, 'Tus padres ya no pueden', '{Q} ya no puede', 'En casa ya no pueden')} pagar ${S.club.toLowerCase()}. Lo dejaste.`, S.icon, 'bad'); MV.sys.edu.leaveClub(g, 'sport:' + k); return; }
         }
         p.sportsExp[k] = (p.sportsExp[k] || 0) + 1;
         MV.fx.skill(g, S.skill || 'deporte', U.int(1, 3));
@@ -293,7 +293,7 @@
         { id: 'entrevista', icon: '🎙️', label: 'Dar una entrevista', sub: '+carisma, +fama', limit: 2,
           run: (g) => { MV.fx.skill(g, 'carisma', U.int(2, 3)); MV.fx.stat(g, 'fame', U.int(1, 4));
             if (U.chance(0.15)) { MV.fx.stat(g, 'fame', 3); MV.fx.stat(g, 'karma', -2); return 'Dijiste algo polémico sobre el árbitro. Eres tendencia por las razones equivocadas.'; }
-            return U.pick(['Dijiste "el partido dura 90 minutos" con mucha convicción. Los periodistas lo anotaron.', 'Diste una entrevista sincera y emocionante. Tu madre la compartió 40 veces.', 'Respondiste en otro idioma para practicar. Nadie entendió, pero sonó elegante.']); } },
+            return U.pick(['Dijiste "el partido dura 90 minutos" con mucha convicción. Los periodistas lo anotaron.', `Diste una entrevista sincera y emocionante. ${MV.kin.mom(g) ? 'Tu madre' : 'Un fan'} la compartió 40 veces.`, 'Respondiste en otro idioma para practicar. Nadie entendió, pero sonó elegante.']); } },
         { id: 'fans', icon: '✍️', label: 'Firmar autógrafos', sub: '+carisma, +felicidad', limit: 1,
           run: (g) => { MV.fx.skill(g, 'carisma', 2); MV.fx.stat(g, 'happy', 3); MV.fx.stat(g, 'karma', 1); p.followers += U.int(200, 3000) * (job.level + 1); return U.pick(['Firmaste camisetas durante dos horas. Un niño lloró de emoción.', 'Te sacaste fotos con todos. Uno te pidió que firmaras su yeso.']); } }
       ];

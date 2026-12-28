@@ -777,14 +777,14 @@ test('se despide al morir', () => {
     assert.equal(info.info.title, 'Últimas palabras');
     assert.equal(info.info.text, T(MV).say(n, MV.CAT_VOICES[kind].farewell(T(MV).ctx(g, n))));
     assert.ok(info.info.text.includes(n.first) && !BAD_TEXT.test(info.info.text));
-    assert.ok(!g.queue.some((q) => q.info && /Adiós, compañero/.test(q.info.title)), 'no repite el aviso común');
+    assert.ok(!g.queue.some((q) => q.info && /Adiós, compañer[oa]/.test(q.info.title)), 'no repite el aviso común');
     assert.ok(g.achLife.includes('ultimas_palabras'));
     // Duele igual que perder a cualquier mascota con esa relación.
     const h = calm(MV, 600 + i, kind); h.g.p.stats.happy = 80;
     const common = cat(MV, h.g, 90);
     MV.sys.people.die(h.g, common.n, 'vejez');
     assert.equal(g.p.stats.happy, h.g.p.stats.happy);
-    assert.ok(h.g.queue.some((q) => q.info && /Adiós, compañero/.test(q.info.title)));
+    assert.ok(h.g.queue.some((q) => q.info && /Adiós, compañer[oa]/.test(q.info.title)));
     assert.ok(!(h.g.achLife || []).includes('ultimas_palabras'), 'un gato común no da el logro');
     return info.info.text.replace(n.first, 'X');
   });
