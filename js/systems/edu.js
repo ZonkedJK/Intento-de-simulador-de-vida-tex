@@ -335,10 +335,13 @@
           if (ab) { ab.r.rel = U.clamp(ab.r.rel - 5, 0, 100); return `Enfrentaste a ${name}... y perdiste. Te robó la merienda y la dignidad.`; }
           return 'Enfrentaste al abusón... y perdiste. Te robó la merienda y la dignidad.';
         } });
-      if (higher && p.age >= 18) list.push({ id: 'fiesta_uni', icon: '🍻', label: 'Ir a una fiesta universitaria', sub: '+felicidad, -notas', limit: 2,
+      if (higher) list.push({ id: 'fiesta_uni', icon: '🍻', label: 'Ir a una fiesta universitaria', sub: '+felicidad, -notas', limit: 2,
         run: (g) => {
-          MV.fx.stat(g, 'happy', U.int(4, 9)); MV.fx.addic(g, 'alcohol', 4); e.perf = U.clamp(e.perf - 3, 0, 100);
-          if (U.chance(0.25)) { const f = MV.newNPC(g, { age: p.age + U.int(-2, 2), country: p.country, money: 0, job: 'Estudiante universitario' }); MV.addRel(g, f, 'amigo', U.int(40, 70)); return `Fiesta épica. Conociste a ${f.first} bailando sobre una mesa.`; }
+          // Siendo menor: sin alcohol, y a quien conoces también es menor. De adulto, solo gente adulta.
+          const kid = p.age < 18;
+          MV.fx.stat(g, 'happy', U.int(4, 9)); if (!kid) MV.fx.addic(g, 'alcohol', 4); e.perf = U.clamp(e.perf - 3, 0, 100);
+          if (U.chance(0.25)) { const f = MV.newNPC(g, { age: U.clamp(p.age + U.int(-2, 2), kid ? 14 : 18, kid ? 17 : 120), country: p.country, money: 0, job: 'Estudiante universitario' }); MV.addRel(g, f, 'amigo', U.int(40, 70)); return `Fiesta épica. Conociste a ${f.first} bailando sobre una mesa.`; }
+          if (kid) return U.pick(['Fiesta con jugo y música fuerte. Bailaste hasta que te dolieron los pies.', 'La fiesta estuvo aburrida, pero la pizza compensó.']);
           return U.pick(['Fiesta épica. No recuerdas cómo llegaste a casa con un cono de tránsito.', 'La fiesta estuvo aburrida, pero la pizza fría del día siguiente compensó.']);
         } });
       if ((e.stage === 'secundaria' && p.age >= 16) || higher || e.adult) list.push({ id: 'abandonar', icon: '🚪', label: 'Abandonar los estudios', sub: 'Sin vuelta atrás (por ahora)', limit: 1, confirm: '¿Seguro que quieres abandonar?',

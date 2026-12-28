@@ -265,15 +265,22 @@
     },
 
     /** Regalos que puedes pagar. */
-    giftOptions(g, relId) { const n = g.people[relId]; return MV.GIFTS.filter((x) => x.price <= g.p.money && relId && rels.giftAllowed(g.p, n, x)); },
+    giftOptions(g, relId) { const n = g.people[relId]; return MV.GIFTS.filter((x) => x.price <= g.p.money && relId && rels.giftAllowed(g.p, n, x, MV.relOf(g, relId))); },
 
-    /** El alcohol y los anillos solo se regalan entre adultos. */
-    giftAllowed(p, n, gift) { return !gift.adults || (p.age >= 18 && !!n && n.age >= 18); },
+    /**
+     * El alcohol y los anillos solo se regalan entre adultos. Los regalos con aire romántico (`intimate`) no los hace
+     * un adulto a un menor que no es de la familia.
+     */
+    giftAllowed(p, n, gift, r) {
+      if (!n) return false;
+      if (gift.adults && (p.age < 18 || n.age < 18)) return false;
+      return !(gift.intimate && p.age >= 18 && n.age < 18 && !(r && MV.FAMILY.includes(r.type)));
+    },
 
     /** Hace un regalo y devuelve el texto del resultado. */
     giveGift(g, relId, giftId) {
       const n = g.people[relId], r = MV.relOf(g, relId), gift = MV.GIFTS.find((x) => x.id === giftId);
-      if (!n || !r || !gift || !rels.giftAllowed(g.p, n, gift)) return 'Ese regalo no está disponible.';
+      if (!n || !r || !gift || !rels.giftAllowed(g.p, n, gift, r)) return 'Ese regalo no está disponible.';
       if (g.p.money < gift.price) return `No te alcanza para ${gift.name.toLowerCase()}.`;
       MV.fx.money(g, -gift.price);
       const react = MV.giftReaction(n, gift, r.type);

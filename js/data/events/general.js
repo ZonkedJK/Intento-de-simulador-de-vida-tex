@@ -61,7 +61,7 @@
       { t: 'Romperle la cámara', eff: (g) => { fx.stat(g, 'fame', 4); fx.stat(g, 'karma', -3); const fine = U.int(2000, 15000); fx.money(g, -fine); return `Le rompiste la cámara. Te demandó: pagaste ${U.money(fine)}. Titular: "Celebridad violenta".`; } },
       { t: 'Disfrazarte para salir', eff: { happy: -1, msg: 'Saliste con bigote falso y sombrero. Te reconocieron igual. Ahora hay fotos tuyas disfrazado.' } }
     ] });
-  ev({ id: 'fan_obsesivo', age: [16, 110], when: (g) => g.p.fame >= 35, icon: '💌', title: 'Fan número uno',
+  ev({ id: 'fan_obsesivo', age: [18, 110], when: (g) => g.p.fame >= 35, icon: '💌', title: 'Fan número uno',
     text: 'Un fan te manda cartas todos los días. La última incluía un mechón de pelo.',
     choices: [
       { t: 'Responderle con amabilidad', eff: (g) => {

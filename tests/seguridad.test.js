@@ -412,7 +412,9 @@ test('fiestas con alcohol y bodega: solo desde los 18', () => {
   MV.sys.career.hire(g, MV.jobById('sport_futbol'));
   assert.ok(!MV.sys.career.actions(g).some((a) => a.id === 'fiesta_equipo'));
   g.p.edu.stage = 'universidad'; g.p.edu.major = 'informatica';
-  assert.ok(!MV.sys.edu.actions(g).some((a) => a.id === 'fiesta_uni'));
+  const drunk = g.p.addic.alcohol; // en la universidad, el menor va a una fiesta sin alcohol
+  MV.sys.edu.actions(g).find((a) => a.id === 'fiesta_uni').run(g);
+  assert.equal(g.p.addic.alcohol, drunk);
   g.p.assets.push({ id: 'h1', type: 'casa', kind: 'Casa familiar', icon: '🏡', name: 'Casa', value: 2e5, cond: 90, upgrades: [{ id: 'bodega', added: 0 }] });
   g.p.home = 'h1'; g.p.housing = 'propia';
   const before = [g.p.addic.alcohol, g.p.stats.happy];
@@ -650,4 +652,57 @@ test('perder contra el abusón o en el patio no quita salud', () => {
     }
   }
   assert.ok(lost > 10, String(lost));
+});
+
+/* ——— Fiestas, fans, viajes y regalos ——— */
+test('el fan obsesivo, desde los 18', () => {
+  const { MV, g } = game(33, 17);
+  g.p.fame = 60;
+  assert.equal(MV.EV.eligible(g, MV.EV.byId.fan_obsesivo), null);
+  assert.equal(pushView(MV, g, 'fan_obsesivo'), null);
+});
+
+test('en una fiesta universitaria: adultos con adultos, y un menor sin alcohol', () => {
+  for (const age of [17, 18, 19]) {
+    let met = 0;
+    for (let s = 0; s < 150; s++) {
+      const { MV, g } = game(s, age);
+      g.p.edu.stage = 'universidad'; g.p.edu.major = 'informatica';
+      const before = new Set(g.p.rels.map((r) => r.id));
+      const alcohol = g.p.addic.alcohol;
+      const msg = MV.sys.edu.actions(g).find((a) => a.id === 'fiesta_uni').run(g);
+      const nw = g.p.rels.find((r) => !before.has(r.id));
+      if (nw) { met++; assert.equal(g.people[nw.id].age >= 18, age >= 18, `${age}: ${g.people[nw.id].age}`); }
+      if (age < 18) assert.ok(g.p.addic.alcohol === alcohol && !BAD_TEXT.test(msg) && !/cerveza|trago|alcohol|cono de tránsito/i.test(msg), msg);
+    }
+    assert.ok(met > 0);
+  }
+});
+
+test('un adulto no se lleva de vacaciones a un amigo menor; a la familia sí', () => {
+  const { MV, g } = game(34, 40);
+  g.p.money = 1e6;
+  const friend = person(MV, g, 16, 'amigo');
+  const kid = person(MV, g, 16, 'hijo');
+  const a = MV.actsFor(g, 'ocio').find((x) => x.id === 'vacaciones');
+  const opts = a.opts2(g, 'vegas').map((o) => o.id);
+  assert.ok(!opts.includes(friend.n.id) && opts.includes(kid.n.id), opts.join());
+  const msg = a.run(g, 'vegas', friend.n.id);
+  assert.ok(!msg.includes('con ' + friend.n.first + ' ('), msg);
+});
+
+test('regalos con aire romántico: no de un adulto a un menor que no es familia', () => {
+  const NO = ['flores', 'perfume', 'joyas', 'spa', 'cena', 'anillo', 'viaje', 'viaje_lujo'];
+  const opts = (mine, theirs, type) => {
+    const { MV, g } = game(35, mine);
+    g.p.money = 1e7;
+    const x = person(MV, g, theirs, type);
+    const list = acts(MV, g, x).find((a) => a.id === 'regalo').opts(g).map((o) => o.id);
+    NO.forEach((id) => { if (!list.includes(id)) { MV.sys.rels.giveGift(g, x.n.id, id); assert.equal(g.p.money, 1e7, id); } });
+    return NO.filter((id) => list.includes(id));
+  };
+  assert.deepEqual(opts(35, 15, 'amigo'), []);
+  assert.deepEqual(opts(35, 15, 'companero'), []);
+  assert.equal(opts(35, 15, 'hijo').length, NO.length - 1); // el anillo, nunca
+  assert.equal(opts(35, 30, 'amigo').length, NO.length);
 });

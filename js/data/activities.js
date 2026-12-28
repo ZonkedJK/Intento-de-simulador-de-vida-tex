@@ -22,6 +22,9 @@
   const betAmt = (g, o) => (o === 'todo' ? Math.max(0, g.p.money) : +o);
   const gamble = (g, amt) => { fx.addic(g, 'apuestas', amt >= 10000 ? 8 : 4); g.p.counters.apuestas = (g.p.counters.apuestas || 0) + 1; };
 
+  /** ¿Puede ir contigo de viaje? Los amigos, desde los 16, y un adulto no se lleva a un amigo menor. La familia sí. */
+  const canTravel = (p, r, n) => r.type !== 'amigo' || (n.age >= 16 && !(p.age >= 18 && n.age < 18));
+
   // ——— Cosas de niños ———
   A({ id: 'jugar_afuera', cat: 'infancia', icon: '🌳', label: 'Jugar afuera', sub: '+salud, +felicidad', limit: 3,
     run: (g) => { fx.stat(g, 'health', U.int(1, 3)); fx.stat(g, 'happy', U.int(2, 5)); fx.skill(g, 'deporte', 1); return U.pick(['Jugaste a la pelota hasta que se hizo de noche.', 'Trepaste un árbol. Bajar fue otra historia.', 'Encontraste un bicho rarísimo y lo adoptaste por 10 minutos.', 'Jugaste a la mancha con los vecinos. Hiciste trampa.']); } });
@@ -175,7 +178,7 @@
       const out = [{ id: 'solo', icon: '🎒', label: 'Ir sol' + U.gw(g.p.gender, 'o', 'a'), sub: `${U.money(D.cost)}. Más chances de conocer gente` }];
       if (g.p.money < D.cost * 2) return out;
       MV.rels(g, ['conyuge', 'pareja', 'amante', 'hijo', 'padre', 'hermano', 'abuelo', 'amigo']).forEach(({ r, n }) => {
-        if (n.species !== 'humano' || (r.type === 'amigo' && n.age < 16) || (r.type === 'hijo' && n.age < 3)) return;
+        if (n.species !== 'humano' || !canTravel(g.p, r, n) || (r.type === 'hijo' && n.age < 3)) return;
         out.push({ id: n.id, icon: '🧳', label: `Con ${n.first}`, sub: `${MV.relLabel(r.type, n)}. Pagas los dos pasajes: ${U.money(D.cost * 2)}` });
       });
       return out;
@@ -184,7 +187,7 @@
       const D = MV.DESTINATIONS.find((d) => d.id === id); const p = g.p;
       const mate = withId && withId !== 'solo' ? MV.person(g, withId) : null;
       const mr = mate && mate.alive ? MV.relOf(g, mate.id) : null;
-      const comp = mr && p.money >= D.cost * 2 ? mate : null;
+      const comp = mr && p.money >= D.cost * 2 && canTravel(p, mr, mate) ? mate : null;
       fx.money(g, -D.cost * (comp ? 2 : 1)); fx.stat(g, 'happy', U.int(6, 14)); fx.stat(g, 'stress', -U.int(10, 25)); fx.skill(g, 'idiomas', 2);
       p.counters.viajes = (p.counters.viajes || 0) + 1;
       if (id !== 'espacio' && !MV.sys.mythic.has(g, 'dragon') && U.chance(0.05)) MV.EV.push(g, 'mercader', {});
