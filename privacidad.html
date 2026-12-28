@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fffdf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1e2a26" media="(prefers-color-scheme: dark)">
+  <title>Privacidad · Mil Vidas</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Mismo tema y tamaño de letra que en el juego.
+    try {
+      var s = (JSON.parse(localStorage.getItem('milvidas.global')) || {}).settings || {};
+      if (s.theme === 'light' || s.theme === 'dark') document.documentElement.setAttribute('data-theme', s.theme);
+      if (s.font === 'grande' || s.font === 'muy_grande') document.documentElement.setAttribute('data-font', s.font);
+    } catch (e) { /* sin ajustes guardados */ }
+  </script>
+</head>
+<body>
+  <main class="legal">
+    <h1>Política de privacidad</h1>
+    <div class="box">
+      <h2>En pocas palabras</h2>
+      <p>Mil Vidas no tiene cuentas, anuncios, compras ni analíticas. El juego no pide tus datos y no manda tu partida a ningún servidor.</p>
+    </div>
+    <div class="box">
+      <h2>Qué se guarda y dónde</h2>
+      <p>La partida, las ranuras, los logros, el cementerio y los ajustes se guardan solo en este dispositivo, en el almacenamiento del navegador o de la app. Los nombres que escribes para tus personajes, tus obras o tus empresas quedan ahí, con el resto de la partida.</p>
+    </div>
+    <div class="box">
+      <h2>Lo que sale del dispositivo, porque tú lo decides</h2>
+      <p>Exportar una partida crea un archivo que tú guardas o envías. Copiar o compartir el resumen de una vida usa el portapapeles o el menú para compartir de tu teléfono. Nada de eso ocurre si no tocas el botón.</p>
+    </div>
+    <div class="box">
+      <h2>La versión web</h2>
+      <p>Si juegas desde una página de internet, el navegador descarga los archivos del juego de un servicio de alojamiento que, como cualquier sitio web, puede registrar datos técnicos de la visita (por ejemplo, la dirección IP). El juego no recibe ni usa esos registros. Los tipos de letra vienen con el juego: no se piden a terceros.</p>
+    </div>
+    <div class="box">
+      <h2>Cómo borrar tus datos</h2>
+      <p>En el menú está "Borrar todo el progreso", que elimina la partida en curso, los logros y el cementerio; las ranuras se borran una por una desde "Partidas guardadas". Borrar los datos del sitio o desinstalar la app elimina todo. Los archivos que hayas exportado los borras tú.</p>
+    </div>
+    <div class="box">
+      <h2>Contacto</h2>
+      <p>Para consultas sobre privacidad, escribe desde la ficha del juego en la tienda.</p>
+    </div>
+    <p><a class="btn block" id="volver" href="./">Volver al juego</a></p>
+  </main>
+  <script>
+    document.getElementById('volver').addEventListener('click', function (e) {
+      if (history.length > 1) { e.preventDefault(); history.back(); }
+    });
+  </script>
+</body>
+</html>
