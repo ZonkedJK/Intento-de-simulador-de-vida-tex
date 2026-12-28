@@ -112,6 +112,7 @@
       const p = g.p, n = talkcat.cat(g);
       if (!n) return 'Tu gato te mira en silencio. Hoy no hay travesuras.';
       const r = MV.relOf(g, n.id), who = n.first;
+      if (p.age < 18 && kind !== 'espiar') return `${who} propuso un plan, lo pensó mejor y se durmió encima de tu tarea.`;
       if (kind === 'pescaderia') {
         if (U.chance(0.65)) {
           MV.fx.stat(g, 'happy', 6); r.rel = U.clamp(r.rel + 3, 0, 100);
@@ -119,7 +120,7 @@
             `Entraron, salieron y nadie vio nada. ${who} dice que fue un trabajo limpio; el olor a pescado de tu mochila dice otra cosa.`]);
         }
         MV.fx.stat(g, 'karma', -1);
-        if (p.age >= 18 && p.money >= 300) {
+        if (p.money >= 300) {
           MV.fx.money(g, -300);
           return `El pescadero los atrapó con las manos en la merluza. ${who} huyó por la ventana y a ti te tocó pagar una multa de ${U.money(300)}.`;
         }
@@ -162,11 +163,11 @@
       return [
         { id: 'gato_consejo', icon: '🗨️', label: 'Pedirle consejo', sub: 'Te dice qué anda mal en tu vida', limit: 1, run: (gg) => talkcat.advise(gg) },
         { id: 'gato_travesura', icon: '😼', label: U.gw(n.gender, 'Planear algo con tu gato', 'Planear algo con tu gata'), sub: 'Una vez por año. Puede salir mal', limit: 1,
-          when: (gg) => gg.p.age >= 12 && !gg.p.prison,
-          opts: (gg) => [
+          when: (gg) => gg.p.age >= 12 && !gg.p.prison && (gg.p.age >= 18 || talkcat.spyable(gg).length > 0),
+          opts: (gg) => (gg.p.age < 18 ? [] : [
             { id: 'pescaderia', icon: '🐟', label: 'Asaltar la pescadería', sub: `Pescado gratis… o una multa de ${U.money(300)}` },
             { id: 'vecino', icon: '🏚️', label: 'Desordenarle la casa al vecino', sub: 'Muy divertido, pero baja tu karma' }
-          ].concat(talkcat.spyable(gg).map((x) => ({ id: 'espiar:' + x.n.id, icon: '🕵️', label: `Espiar a ${x.n.first}`, sub: `${MV.relLabel(x.r.type, x.n)}. Puedes enterarte de algo bueno, de algo feo, o que te descubran` }))),
+          ]).concat(talkcat.spyable(gg).map((x) => ({ id: 'espiar:' + x.n.id, icon: '🕵️', label: `Espiar a ${x.n.first}`, sub: `${MV.relLabel(x.r.type, x.n)}. Puedes enterarte de algo bueno, de algo feo, o que te descubran` }))),
           run: (gg, o) => { const [kind, id] = String(o).split(':'); return talkcat.prank(gg, kind, id); } }
       ];
     },

@@ -21,7 +21,7 @@
   });
 
   // ——— Celos de tu pareja ———
-  ev(Object.assign(base('gato_celos', (g) => !!MV.partner(g)), {
+  ev(Object.assign(base('gato_celos', (g) => g.p.age >= 18 && !!MV.partner(g)), {
     title: (g, ctx) => `${catOf(g, ctx).first} tiene celos`,
     text: (g, ctx) => {
       const n = catOf(g, ctx), x = MV.partner(g), who = x ? x.n.first : 'tu pareja';

@@ -487,8 +487,9 @@ test('asaltar la pescadería', () => {
 test('la multa nunca deja el dinero en negativo', () => {
   const MV = load({ seed: 41 });
   let fails = 0;
-  [{ money: 100 }, { money: 1000, age: 15 }].forEach((o) => {
-    for (let s = 0; s < 120; s++) {
+  // Los menores ya no asaltan la pescadería (seguridad.test.js): solo queda el caso sin plata.
+  [{ money: 100 }].forEach((o) => {
+    for (let s = 0; s < 240; s++) {
       const { g } = mischief(MV, 4100 + s, o);
       T(MV).prank(g, 'pescaderia');
       if (g.p.stats.happy === 56) continue;

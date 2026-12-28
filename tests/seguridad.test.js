@@ -468,3 +468,53 @@ test('un menor nunca ve una infidelidad, tampoco al cargar', () => {
   g.p.age = 25; a.n.age = 25;
   assert.ok(pushView(MV, g, 'infiel_descubierto', { target: a.n.id, lover: 'Sam' }));
 });
+
+/* ——— El gato que habla, con un menor ——— */
+function talker(seed, age, kind) {
+  const { MV, g } = game(seed, age);
+  const cat = MV.newPet(g, 'gato', { age: 3 });
+  const r = MV.addRel(g, cat, 'mascota', 90);
+  cat.talk = { kind: kind || 'diva', since: 12, how: 'karma' };
+  g.p.flags.gatoHabla = cat.id;
+  return { MV, g, cat, r };
+}
+
+test('el gato no pone a la pareja de un menor en su cama', () => {
+  for (const kind of ['filosofo', 'diva', 'aristocrata']) {
+    const { MV, g, cat } = talker(22, 15, kind);
+    person(MV, g, 15, 'pareja', 20);
+    assert.equal(MV.EV.eligible(g, MV.EV.byId.gato_celos), null);
+    assert.equal(pushView(MV, g, 'gato_celos', { target: cat.id }), null);
+    g.queue = [];
+    const msg = MV.sys.talkcat.advise(g);
+    assert.ok(!/portazo|valijas|dejarte|romántic|sillón/i.test(msg) && !BAD_TEXT.test(msg), msg);
+  }
+});
+
+test('el gato a un preso menor le habla del centro', () => {
+  for (const kind of ['filosofo', 'diva', 'aristocrata']) {
+    const { MV, g } = talker(23, 15, kind);
+    MV.sys.crime.jail(g, 2, 'Hurto');
+    const msg = MV.sys.talkcat.advise(g);
+    assert.ok(!/condena|motines|apela|ahí adentro|presos/i.test(msg) && !BAD_TEXT.test(msg), msg);
+    const fact = MV.CAT_VOICES[kind].facts.carcel(MV.sys.talkcat.ctx(g, MV.sys.talkcat.cat(g)));
+    assert.ok(!/cárcel|presidio|bandeja/i.test(fact), fact);
+  }
+});
+
+test('robos con el gato solo desde los 18', () => {
+  for (const age of [12, 17, 18]) {
+    const { MV, g, cat, r } = talker(24, age);
+    person(MV, g, 40, 'padre');
+    const a = MV.sys.rels.actions(g, r, cat).find((x) => x.id === 'gato_travesura');
+    const opts = a.opts(g).map((o) => o.id);
+    assert.equal(opts.includes('pescaderia'), age >= 18, `${age}: ${opts}`);
+    assert.equal(opts.includes('vecino'), age >= 18, `${age}: ${opts}`);
+    assert.ok(opts.some((o) => o.startsWith('espiar:')), opts.join());
+    if (age < 18) for (const kind of ['pescaderia', 'vecino']) {
+      g.p.stats.happy = 50;
+      const msg = MV.sys.talkcat.prank(g, kind);
+      assert.ok(g.p.stats.happy === 50 && !/merluza|azucarero|repisa|pescadero/i.test(msg), msg);
+    }
+  }
+});

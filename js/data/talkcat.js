@@ -17,13 +17,15 @@
       farewell: (c) => `Me voy ${gn(c, 'tranquilo', 'tranquila')}. Fuiste mejor compañía de lo que dije, y dije bastante. Recuerda el último refrán: ${gn(c, 'gato que se va querido', 'gata que se va querida')}, no se va del todo.`,
       adopted: (c) => `Así que me regalas. Está bien. Pero escucha el último refrán: quien suelta a su ${gn(c, 'gato', 'gata')}, se queda hablando ${gp(c, 'solo', 'sola')}.`,
       advice: {
-        preso: (c) => `Te faltan ${yrs(c)} ahí adentro. Pórtate bien, lee en la biblioteca y no te metas en motines: preso que hace buena letra sale antes de la cena.`,
+        preso: (c) => (c.p.age < 18 ? `Te faltan ${yrs(c)} en el centro. Anótate en un taller, habla con quien te escuche y escribe a casa. Paso corto también es paso.`
+          : `Te faltan ${yrs(c)} ahí adentro. Pórtate bien, lee en la biblioteca y no te metas en motines: preso que hace buena letra sale antes de la cena.`),
         profugo: (c) => `Te buscan y tú paseando. Tienes ${yrs(c)} pendientes y cada año afuera es una moneda al aire. No llames la atención: gato escondido no sale en la foto.`,
         salud: (c) => (c.d.cond ? `Lo de tu ${c.d.cond} no se cura mirando el techo. Hazte tratar este año: quien deja la salud para mañana amanece en el veterinario.`
           : `Estás ${gp(c, 'hecho', 'hecha')} un trapo. Médico, gimnasio o siesta, pero haz algo por tu salud antes de que sea tarde.`),
         deudas: (c) => `Las cuentas no cierran: debes ${$(c)} este año y en la billetera no hay con qué. Vende algo o gasta menos. Bolsillo roto no guarda sardinas.`,
         sucio: (c) => `Tienes ${$(c)} que no puedes explicar. Lávalos de a poco o un fiscal va a venir a preguntar. Plata sucia, sueño corto.`,
-        pareja: (c) => `${c.d.name} está a un portazo de irse. Un regalo, tiempo juntos y una disculpa aunque tengas razón. Amor descuidado, sillón para uno.`,
+        pareja: (c) => (c.p.age < 18 ? `${c.d.name} anda con cara larga. Charlen un rato y compartan algo rico. Enojo con galletitas dura poco.`
+          : `${c.d.name} está a un portazo de irse. Un regalo, tiempo juntos y una disculpa aunque tengas razón. Amor descuidado, sillón para uno.`),
         trabajo: (c) => `Como ${c.d.title} rindes tan poco que hasta yo lo noto, y yo duermo dieciséis horas. Esfuérzate o te echan.`,
         estres: (c) => `Tienes los nervios como cable pelado. Descansa, medita o tómate vacaciones. Quien no duerme la siesta, la paga con intereses.`,
         seguro: (c) => `A tu edad y sin seguro de salud. Un tratamiento serio te deja en la calle. Contrátalo en Bienes, y de paso me compras atún.`
@@ -35,7 +37,8 @@
         (c) => `Vas bien. No te agrandes: ${gn(c, 'gato', 'gata')} que presume, se cae del techo.`
       ],
       facts: {
-        carcel: (c) => `Así que la cárcel. Te lo advertí durante años sin decir una palabra. Quien mal anda, termina comiendo en bandeja de lata.`,
+        carcel: (c) => (c.p.age < 18 ? `Así que al centro de menores. Ojalá me hubieras escuchado. Igual te guardo el lugar en la cama: se vuelve y se empieza de nuevo.`
+          : `Así que la cárcel. Te lo advertí durante años sin decir una palabra. Quien mal anda, termina comiendo en bandeja de lata.`),
         muerte: (c) => `Se fue tu ${c.d.label} ${c.d.name}. No sé consolar, pero me voy a quedar a tu lado toda la tarde. La pena compartida pesa la mitad.`,
         boda: (c) => `Te casaste${c.d.name ? ` con ${c.d.name}` : ''}. Bien. Recuerda el refrán: casa de dos, sillón de tres, y el tercero soy yo.`,
         divorcio: (c) => `Divorcio. Ya está, ya pasó. Corazón roto come igual: sírvete algo y sírveme algo.`,
@@ -60,13 +63,15 @@
       farewell: (c) => `No llores... Bueno, sí, llora, y bastante, que me lo merezco. Fuiste mi mejor público. Que nadie ocupe mi sillón.`,
       adopted: (c) => `¿Me entregas? ¿A MÍ? Voy a contar esta historia en cada casa donde viva, y tú no quedas nada bien.`,
       advice: {
-        preso: (c) => `¡${yrs(c)} más ahí adentro! ¿Y a mí quién me abre las latas? Pórtate como un ángel y apela si puedes, que este drama ya duró demasiados capítulos.`,
+        preso: (c) => (c.p.age < 18 ? `¡${yrs(c)} en el centro! ¿Y a mí quién me abre las latas? Pórtate como un ángel, anótate en algo y escríbeme. A mí primero.`
+          : `¡${yrs(c)} más ahí adentro! ¿Y a mí quién me abre las latas? Pórtate como un ángel y apela si puedes, que este drama ya duró demasiados capítulos.`),
         profugo: (c) => `¡Vivo con ${gp(c, 'un prófugo', 'una prófuga')}! Te buscan por ${yrs(c)} y yo sin arreglar para la foto del diario. No llames la atención, te lo ruego.`,
         salud: (c) => (c.d.cond ? `¡Tu ${c.d.cond} me tiene con el corazón en la boca! Hazte tratar YA. No pienso quedar ${gn(c, 'huérfano', 'huérfana')} en mitad de temporada.`
           : `¡Mírate! Tienes peor cara que yo después del baño. Descansa, cuídate, ve al médico. Hazlo por mí.`),
         deudas: (c) => `¡Estamos en la ruina! Debes ${$(c)} este año y no los tienes. Vende algo, lo que sea, menos mi rascador.`,
         sucio: (c) => `Hay ${$(c)} escondidos que huelen peor que mi arenero. Lávalos antes de que lleguen las cámaras, y yo sin peinar.`,
-        pareja: (c) => `${c.d.name} te mira como yo miro al veterinario. Haz algo romántico hoy mismo o este capítulo termina con valijas en la puerta.`,
+        pareja: (c) => (c.p.age < 18 ? `${c.d.name} te mira con cara de capítulo triste. Siéntense a conversar antes de que esto se vuelva novela.`
+          : `${c.d.name} te mira como yo miro al veterinario. Haz algo romántico hoy mismo o este capítulo termina con valijas en la puerta.`),
         trabajo: (c) => `Me contaron que como ${c.d.title} eres el hazmerreír del lugar. ¡Qué vergüenza para esta familia! Esfuérzate, que yo tengo una reputación.`,
         estres: (c) => `Estás insoportable de ${gp(c, 'nervioso', 'nerviosa')}, y aquí ${gn(c, 'el único', 'la única')} con derecho a un ataque soy yo. Tómate un descanso, por el bien de los dos.`,
         seguro: (c) => `¿Sin seguro de salud a tu edad? ¡Qué suspenso innecesario! Contrátalo en Bienes, que los finales trágicos no me favorecen.`
@@ -78,7 +83,8 @@
         (c) => `Sin novedades. Si quieres drama, mira mi plato: se le ve el fondo.`
       ],
       facts: {
-        carcel: (c) => `¡${gp(c, 'Preso', 'Presa')}! ¡En mi propia familia! ¿Tienes idea de lo que van a decir en el barrio? Voy a tener que cambiar de vereda.`,
+        carcel: (c) => (c.p.age < 18 ? `¡Al centro de menores! ¡Qué disgusto! Lloraré en tu almohada hasta que vuelvas. Vuelve pronto, que solo no sé actuar.`
+          : `¡${gp(c, 'Preso', 'Presa')}! ¡En mi propia familia! ¿Tienes idea de lo que van a decir en el barrio? Voy a tener que cambiar de vereda.`),
         muerte: (c) => `${c.d.name} ya no está... No puedo hablar. Bueno, sí puedo, pero hoy no va a ser sobre mí. Ven aquí.`,
         boda: (c) => `¡Una boda!${c.d.name ? ` Y con ${c.d.name}.` : ''} Nadie me consultó, nadie me puso moño, pero lloré igual. De emoción, que conste.`,
         divorcio: (c) => `¡Lo sabía! Lo vi venir desde el primer capítulo. ${gp(c, 'Tranquilo', 'Tranquila')}, corazón: me tienes a mí, que valgo por tres.`,
@@ -103,13 +109,15 @@
       farewell: (c) => `Ha sido un honor, aunque no lo dije nunca. En mi próxima vida volveré a ser ${gn(c, 'conde', 'condesa')}; te guardaré un lugar en la corte.`,
       adopted: (c) => `Me retiro. No es la primera vez que pierdo un palacio. De ti esperaba un poco más de clase.`,
       advice: {
-        preso: (c) => `Te quedan ${yrs(c)} de condena. En mi familia también hubo presos, pero en torres con vista. Compórtate y saldrás antes; yo te espero, aunque no lo diré en público.`,
+        preso: (c) => (c.p.age < 18 ? `Te quedan ${yrs(c)} en el centro. Modales, taller y una carta a casa de vez en cuando. Yo te espero, aunque no lo diré en público.`
+          : `Te quedan ${yrs(c)} de condena. En mi familia también hubo presos, pero en torres con vista. Compórtate y saldrás antes; yo te espero, aunque no lo diré en público.`),
         profugo: (c) => `Te buscan y tienes ${yrs(c)} por cumplir. Un noble no huye: se retira con elegancia. Tú huyes, así que al menos no llames la atención.`,
         salud: (c) => (c.d.cond ? `Lo de tu ${c.d.cond} es impropio de esta casa. Hazte ver por un médico de verdad, no por el curandero del barrio.`
           : `Tu salud es una vergüenza para el apellido. Médico y reposo, y que no tenga que repetirlo.`),
         deudas: (c) => `Debes ${$(c)} este año y no los tienes. Mi familia perdió un castillo así. Vende algo antes de que vengan a tasar mis cosas.`,
         sucio: (c) => `Guardas ${$(c)} de procedencia dudosa. La nobleza siempre tuvo dinero raro, pero lo lavaba con discreción. Imítala.`,
-        pareja: (c) => `${c.d.name} está a punto de dejarte. Un regalo, una cena, una disculpa: lo mínimo que se espera de alguien que vive conmigo.`,
+        pareja: (c) => (c.p.age < 18 ? `${c.d.name} anda con mala cara. Una charla amable y un chocolate: así se arreglaban las cosas en palacio.`
+          : `${c.d.name} está a punto de dejarte. Un regalo, una cena, una disculpa: lo mínimo que se espera de alguien que vive conmigo.`),
         trabajo: (c) => `Tu desempeño como ${c.d.title} es lamentable. En mi otra vida te habría despedido yo. Esfuérzate antes de que lo haga otro.`,
         estres: (c) => `Te veo ${gp(c, 'alterado', 'alterada')}. Qué vulgar. La gente de clase descansa: tómate unos días y vuelve presentable.`,
         seguro: (c) => `A tu edad y sin seguro de salud. Hasta mis antepasados tenían médico de cabecera. Contrátalo en Bienes.`
@@ -121,7 +129,8 @@
         (c) => `Sin novedad. Sigue así y quizá algún día merezcas mi compañía.`
       ],
       facts: {
-        carcel: (c) => `Presidio. Qué deshonra. Aun así diré que estás de viaje, que es lo que decíamos en mi familia.`,
+        carcel: (c) => (c.p.age < 18 ? `El centro de menores. Diré que estás en un internado, que suena mejor. Vuelve con buenos modales.`
+          : `Presidio. Qué deshonra. Aun así diré que estás de viaje, que es lo que decíamos en mi familia.`),
         muerte: (c) => `Mis condolencias por ${c.d.name}. En mi otra vida habríamos guardado un año de luto. Hoy te cedo mi lado del sillón.`,
         boda: (c) => `Te casaste${c.d.name ? ` con ${c.d.name}` : ''}. Una unión aceptable. Espero que quede claro cuál es mi lugar en la mesa.`,
         divorcio: (c) => `Un divorcio. En mi época esto se resolvía con un duelo. Lo de ahora es más civilizado y bastante más caro.`,
