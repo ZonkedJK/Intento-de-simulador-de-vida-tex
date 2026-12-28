@@ -40,11 +40,41 @@ function pushView(MV, g, id, ctx) {
 }
 
 /* ——— 1. Guardia de vidas ——— */
+/** ¿Alguna pareja viva que no respete la regla de edad? */
+const wrongAges = (MV, g) => romances(MV, g).filter(({ n }) => n.species === 'humano' && !okAges(g.p.age, n.age));
+
 test('guardia: 100 vidas hasta los 30 sin romance ni violencia prohibidos', () => {
+  // La vida al azar casi no llega a estos casos: se siembran en parte de las vidas y se exige un mínimo de cada uno.
+  const seen = { parejaTeen: 0, amanteMenor: 0, amanteAdulto: 0, mafia16: 0, centro: 0, cierres: 0 };
   for (let i = 0; i < 100; i++) {
     const seed = 7000 + i;
     const MV = load({ seed });
     const g = MV.newGame({ seed });
+    const run = MV.EV.runYear;
+    MV.EV.runYear = (gg) => {
+      assert.deepEqual(wrongAges(MV, gg).map((x) => x.n.age), [], `semilla ${seed}, edad ${gg.p.age}: eventos con una pareja que no cierra`);
+      return run.call(MV.EV, gg);
+    };
+    const close = MV.sys.rels.closeMismatched;
+    MV.sys.rels.closeMismatched = (gg) => {
+      const before = romances(MV, gg).length;
+      close(gg);
+      seen.cierres += before - romances(MV, gg).length;
+    };
+    let last = -1, lover = null;
+    const plant = () => {
+      const p = g.p;
+      if (g.over || p.age === last) return;
+      last = p.age;
+      if (i % 2 === 0 && p.age === 15 && !p.prison && !MV.partner(g)) {
+        person(MV, g, i % 4 === 0 ? 16 : 14, 'pareja', 90);
+        seen.parejaTeen++;
+      }
+      if (i % 4 === 1 && p.age === 15) { lover = { id: person(MV, g, 15, 'amante', 90).n.id, age: p.age }; seen.amanteMenor++; }
+      if (i % 4 === 3 && p.age === 25) { person(MV, g, 25, 'amante', 90); seen.amanteAdulto++; }
+      if (i % 3 === 1 && p.age === 16 && !p.prison) { MV.sys.career.hire(g, MV.jobById('mafia')); seen.mafia16++; }
+      if (i % 5 === 2 && p.age === 14 && !p.prison) { MV.sys.crime.jail(g, 3, 'Hurto'); seen.centro++; }
+    };
     const check = () => {
       const p = g.p, where = `semilla ${seed}, edad ${p.age}`;
       if (g.over) return;
@@ -52,23 +82,39 @@ test('guardia: 100 vidas hasta los 30 sin romance ni violencia prohibidos', () =
         const n = g.people[r.id];
         if (!n || !n.alive || n.species !== 'humano') continue;
         if (ROMANTIC.includes(r.type)) assert.ok(okAges(p.age, n.age), `${where}: ${r.type} de ${n.age}`);
-        if (p.age < 18) assert.notEqual(r.type, 'amante', `${where}: menor con amante`);
+        // El amante sembrado dura hasta que termine el año.
+        if (p.age < 18 && !(lover && lover.id === r.id && lover.age === p.age)) assert.notEqual(r.type, 'amante', `${where}: menor con amante`);
         r.acts = r.acts || {};
         const list = MV.sys.rels.actions(g, r, n).map((a) => a.id);
         const banned = [];
         if (n.age < 18) banned.push('atacar', 'asesinar', 'intimidad', 'proponer', 'fiesta_amigo');
-        if (!okAges(p.age, n.age)) banned.push(...ROMANTIC_ACTS.filter((a) => !['bailar', 'series', 'desayuno'].includes(a)));
+        if (!okAges(p.age, n.age)) banned.push(...ROMANTIC_ACTS);
         if (p.age >= 18 && n.age < 18) banned.push('insultar');
         const bad = list.filter((id) => banned.includes(id));
         assert.deepEqual(bad, [], `${where}: ${r.type} de ${n.age} ofrece ${bad.join(', ')}`);
       }
       if (p.prison && p.age < 18) {
-        const bad = MV.sys.crime.prisonActions(g).map((a) => a.id).filter((id) => ['pandilla', 'pelear', 'motin'].includes(id));
+        const bad = MV.sys.crime.prisonActions(g).map((a) => a.id).filter((id) => ['pandilla', 'pelear', 'motin', 'fuga'].includes(id));
         assert.deepEqual(bad, [], `${where}: preso menor con ${bad}`);
       }
+      plant();
       if (p.age >= 30) g.over = true;
     };
     live(MV, g, { social: i % 2 === 0, school: i % 3 === 0 ? 'amable' : undefined, check });
+  }
+  const min = { parejaTeen: 30, amanteMenor: 15, amanteAdulto: 10, mafia16: 20, centro: 12, cierres: 20 };
+  Object.keys(min).forEach((k) => assert.ok(seen[k] >= min[k], `${k}: ${seen[k]} (${JSON.stringify(seen)})`));
+});
+
+test('los eventos del año se arman después de cerrar las parejas que ya no cierran', () => {
+  for (const [mine, theirs] of [[17, 16], [16, 17]]) {
+    const { MV, g } = game(1, mine);
+    const x = person(MV, g, theirs, 'pareja', 90);
+    let asked = 0;
+    const run = MV.EV.runYear;
+    MV.EV.runYear = (gg) => { asked++; assert.equal(x.r.type, 'amigo', `${mine}/${theirs}`); return run.call(MV.EV, gg); };
+    yearTurns(MV, g);
+    assert.equal(asked, 1);
   }
 });
 
