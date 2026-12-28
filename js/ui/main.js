@@ -111,12 +111,14 @@
     return { close: () => removeItem(item), item };
   };
 
-  UI.toast = function (icon, title, text, ms) {
+  /** keep: los demás avisos no lo desplazan. */
+  UI.toast = function (icon, title, text, ms, keep) {
     const box = document.getElementById('toasts');
-    const t = h('div', { class: 'toast', role: 'status' }, h('span', { class: 'e' }, icon), h('div', null, title ? h('b', null, title) : null, title && text ? h('br') : null, text || ''));
+    const t = h('div', { class: 'toast' + (keep ? ' keep' : ''), role: 'status' }, h('span', { class: 'e' }, icon), h('div', null, title ? h('b', null, title) : null, title && text ? h('br') : null, text || ''));
     t.addEventListener('click', () => t.remove());
     box.appendChild(t);
-    while (box.children.length > 2) box.removeChild(box.firstChild);
+    const loose = () => box.querySelector('.toast:not(.keep)');
+    while (box.children.length > 2 && loose()) box.removeChild(loose());
     setTimeout(() => { if (t.parentNode) t.parentNode.removeChild(t); }, ms || 3200);
   };
 

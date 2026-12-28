@@ -299,7 +299,7 @@
         l.append(UI.row('💾', 'Exportar partida', 'Crea un archivo para guardar o pasar a otro dispositivo', null, () => UI.exportFile()));
         l.append(UI.row('📂', 'Importar partida', 'Carga un archivo exportado', null, () => UI.importFile()));
         l.append(UI.row('👶', 'Empezar una vida nueva', 'Abandonas la vida actual', null, () => UI.confirm('Tu vida actual se perderá (no irá al cementerio).', () => { MV.deleteGame(); UI.showCreate(); }, 'Empezar de nuevo')));
-        l.append(UI.row('🗑️', 'Borrar todo el progreso', 'Partida, logros y cementerio', null, () => UI.confirm('Se borrará absolutamente todo: partida, logros y cementerio.', () => { MV.deleteGame(); MV.resetGlobal(); UI.g = null; UI.showCover(); }, 'Borrar todo')));
+        l.append(UI.row('🗑️', 'Borrar todo el progreso', 'Partida, logros y cementerio', null, () => UI.confirm('Se borrarán la partida en curso, los logros, el cementerio y los ajustes. Las ranuras guardadas no se tocan.', () => { MV.deleteGame(); MV.resetGlobal(); UI.g = null; UI.showCover(); }, 'Borrar todo')));
         body.append(l);
       }
     });
@@ -431,7 +431,12 @@
         body.append(title('Acerca de'));
         body.append(h('div', { class: 'list', id: 'about' },
           UI.row('📓', 'Mil Vidas', `Versión ${MV.GAME_VERSION}`),
-          h('a', { class: 'row', id: 'set-privacy', href: 'privacidad.html' }, h('span', { class: 'ri', 'aria-hidden': 'true' }, '🔒'),
+          h('a', { class: 'row', id: 'set-privacy', href: 'privacidad.html', onclick: (e) => {
+            // Con el guardado fallando, salir de la página borraría la copia en memoria.
+            if (!MV.store.unsaved()) return;
+            e.preventDefault();
+            UI.confirm('No se pudo guardar en este dispositivo: si abres la política ahora, se pierde lo que no se guardó. Puedes exportar tu partida antes.', () => { location.href = 'privacidad.html'; }, 'Abrir igual');
+          } }, h('span', { class: 'ri', 'aria-hidden': 'true' }, '🔒'),
             h('span', { class: 'rt' }, h('span', { class: 'rl' }, 'Política de privacidad'), h('span', { class: 'rs' }, 'Qué se guarda y dónde')), h('span', { class: 'rx' }, '›'))));
       }
     });

@@ -910,6 +910,13 @@ async function appBlock(browser, errors, SHOTS) {
   await page.click('#volver');
   await page.waitForSelector('.idcard', { timeout: 3000 }).catch(() => errors.push('Desde la privacidad no se vuelve al juego'));
 
+  // Entrando directo a la política, "Volver al juego" va al juego y no a la página anterior
+  await page.goto(url + 'manifest.webmanifest');
+  await page.goto(url + 'privacidad.html');
+  await page.click('#volver');
+  await page.waitForSelector('.idcard', { timeout: 3000 }).catch(() => errors.push('"Volver al juego" no lleva al juego si no se llegó desde él: ' + page.url()));
+  if (!(await page.$('.idcard'))) await page.goto(url);
+
   // La barra del sistema sigue al tema elegido
   const bar = await page.evaluate(() => { MV.global().settings.theme = 'dark'; MV.UI.applyTheme(); const v = [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content); delete MV.global().settings.theme; MV.UI.applyTheme(); return v.join(); });
   if (bar !== '#1e2a26,#1e2a26') errors.push('theme-color no sigue el tema oscuro: ' + bar);
@@ -933,7 +940,18 @@ async function appBlock(browser, errors, SHOTS) {
   });
   const warns = await page.$$eval('.toast', (els) => els.map((e) => e.textContent));
   if (warns.filter((t) => /No se pudo guardar en este dispositivo/.test(t)).length !== 1) errors.push('El guardado fallido no avisa una vez: ' + warns.join(' | '));
-  await page.click('.toast');
+  // Dos logros seguidos no sacan el aviso
+  await page.evaluate(() => { MV.UI.toast('🏆', 'Logro', 'uno'); MV.UI.toast('🏆', 'Logro', 'dos'); });
+  const after = await page.$$eval('.toast', (els) => els.map((e) => e.textContent));
+  if (!after.some((t) => /No se pudo guardar en este dispositivo/.test(t)) || after.length > 2 || !after.some((t) => /dos/.test(t))) errors.push('Otros avisos sacan el de guardado: ' + after.join(' | '));
+  // Salir a la política perdería lo que está solo en memoria: se pregunta
+  await page.evaluate(() => { document.getElementById('toasts').textContent = ''; MV.UI.closeAll(); MV.UI.showSettings(); });
+  await page.click('#set-privacy');
+  await page.waitForTimeout(250);
+  if (!(await page.$('#layer .card .btn.danger')) || (await page.$('.legal'))) errors.push('La política se abre sin avisar que se pierde lo no guardado');
+  else await page.click('#layer .card .btn:not(.danger)');
+  if (await page.$('.legal')) await page.goBack();
+  await page.evaluate(() => { MV.UI.closeAll(); document.getElementById('toasts').textContent = ''; MV.UI.showSlots(); });
   await page.click('#slot-save-0');
   const slotToast = await page.$eval('#toasts', (e) => e.textContent);
   if (/Guardada/.test(slotToast) || !/No se pudo guardar/.test(slotToast)) errors.push('La ranura dice que guardó: ' + slotToast);
@@ -949,7 +967,9 @@ async function appBlock(browser, errors, SHOTS) {
   await new Promise((ok) => server.close(ok));
   await page.reload();
   await page.waitForSelector('.title-mark', { timeout: 5000 }).catch(() => errors.push('Sin conexión no aparece la portada'));
-  const font = await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check("800 20px 'Shantell Sans'") && [...document.fonts].some((f) => f.status === 'loaded')));
+  // Una letra de cada subconjunto (latín y extendido), en las dos familias: cuatro archivos desde la copia.
+  const font = await page.evaluate(() => Promise.all(["800 20px 'Shantell Sans'", "700 20px 'Atkinson Hyperlegible'"].map((f) => document.fonts.load(f, 'ał')))
+    .then((r) => r.every((faces) => faces.length === 2 && faces.every((x) => x.status === 'loaded'))).catch(() => false));
   if (!font) errors.push('Sin conexión no cargan las fuentes propias');
   await shot('sin-conexion');
   await context.close();

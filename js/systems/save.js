@@ -29,6 +29,8 @@
         return false;
       }
     },
+    /** ¿Hay algo que solo está en memoria y se perdería al salir de la página? */
+    unsaved: () => Object.keys(store.mem).length > 0,
     del(k) {
       try { store.backend().removeItem(k); } catch (e) { /* sin almacenamiento */ }
       delete store.mem[k];

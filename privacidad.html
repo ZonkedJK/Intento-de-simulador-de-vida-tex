@@ -37,7 +37,7 @@
     </div>
     <div class="box">
       <h2>Cómo borrar tus datos</h2>
-      <p>En el menú está "Borrar todo el progreso", que elimina la partida en curso, los logros y el cementerio; las ranuras se borran una por una desde "Partidas guardadas". Borrar los datos del sitio o desinstalar la app elimina todo. Los archivos que hayas exportado los borras tú.</p>
+      <p>Para borrarlo todo, usa "Borrar todo el progreso" (en el menú ☰), que elimina la partida en curso, los logros, el cementerio y los ajustes, y borra las ranuras una por una en "Partidas guardadas". O borra los datos del sitio o de la app desde los ajustes del teléfono o del navegador. Desinstalar puede no bastar. Los archivos que hayas exportado los borras tú.</p>
     </div>
     <div class="box">
       <h2>Contacto</h2>
@@ -46,9 +46,17 @@
     <p><a class="btn block" id="volver" href="./">Volver al juego</a></p>
   </main>
   <script>
-    document.getElementById('volver').addEventListener('click', function (e) {
-      if (history.length > 1) { e.preventDefault(); history.back(); }
-    });
+    (function () {
+      var link = document.getElementById('volver');
+      // Abierto con doble clic, "./" mostraría la carpeta.
+      if (location.protocol === 'file:') link.setAttribute('href', 'index.html');
+      // Solo se vuelve atrás si se llegó desde el juego; si no, "atrás" podría salir de él.
+      var game = new URL('./', location.href).href;
+      var from = document.referrer.split(/[?#]/)[0];
+      link.addEventListener('click', function (e) {
+        if (history.length > 1 && (from === game || from === game + 'index.html')) { e.preventDefault(); history.back(); }
+      });
+    })();
   </script>
 </body>
 </html>

@@ -9,7 +9,7 @@
   MV.onSaveFail = () => {
     if (saveWarned) return;
     saveWarned = true;
-    UI.toast('⚠️', '', 'No se pudo guardar en este dispositivo. Exporta tu partida desde Ajustes.', 9000);
+    UI.toast('⚠️', '', 'No se pudo guardar en este dispositivo. Exporta tu partida desde Ajustes.', 9000, true);
   };
 
   function boot() {

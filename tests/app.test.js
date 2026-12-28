@@ -82,12 +82,27 @@ test('las fuentes van en el repositorio, con su licencia', () => {
   const css = read('css/styles.css');
   const faces = [...css.matchAll(/@font-face\s*{([^}]*)}/g)].map((m) => m[1]);
   const got = faces.map((f) => `${f.match(/font-family:\s*'([^']+)'/)[1]} ${f.match(/font-weight:\s*(\d+)/)[1]}`).sort();
-  assert.deepStrictEqual(got, ['Atkinson Hyperlegible 400', 'Atkinson Hyperlegible 700', 'Shantell Sans 400', 'Shantell Sans 500', 'Shantell Sans 700', 'Shantell Sans 800']);
+  // Cada peso, dos veces: latín y latín extendido.
+  const weights = ['Atkinson Hyperlegible 400', 'Atkinson Hyperlegible 700', 'Shantell Sans 400', 'Shantell Sans 500', 'Shantell Sans 700', 'Shantell Sans 800'];
+  assert.deepStrictEqual(got, weights.concat(weights).sort());
+  for (const f of faces) assert.match(f, /unicode-range:\s*U\+/);
   for (const f of faces) {
     assert.match(f, /font-display:\s*swap/);
     assert.ok(exists(path.join('css', f.match(/url\('([^']+)'\)/)[1])), f);
   }
   for (const n of ['LICENSE-shantell-sans.txt', 'LICENSE-atkinson-hyperlegible.txt']) assert.match(read('fonts/' + n), /Open Font License/i);
+});
+
+test('las letras polacas y turcas están en los dos tipos de letra', () => {
+  const faces = [...read('css/styles.css').matchAll(/@font-face\s*{([^}]*)}/g)].map((m) => m[1]);
+  for (const fam of ['Shantell Sans', 'Atkinson Hyperlegible']) {
+    const ranges = faces.filter((f) => f.includes(`'${fam}'`)).flatMap((f) => ((f.match(/unicode-range:\s*([^;]+);/) || [])[1] || '').split(',')
+      .filter((r) => r.trim()).map((r) => r.trim().slice(2).split('-').map((x) => parseInt(x, 16))));
+    for (const ch of 'ñáÉłŁśńźżąęşŞğı') {
+      const n = ch.codePointAt(0);
+      assert.ok(ranges.some(([a, b]) => n >= a && n <= (b || a)), `${fam} no cubre ${ch}`);
+    }
+  }
 });
 
 test('theme-color sigue el modo del sistema', () => {
@@ -102,6 +117,8 @@ test('privacidad.html dice dónde queda la partida y no nombra a nadie', () => {
   assert.match(t, /css\/styles\.css/);
   for (const re of [/solo en este dispositivo/, /no tiene cuentas/, /anuncios/, /compras/, /analíticas/, /ficha del juego en la tienda/]) assert.match(t, re);
   assert.doesNotMatch(t, /[\w.+-]+@[\w-]+\.\w+/);
+  assert.match(t, /Desinstalar puede no bastar/);
+  assert.doesNotMatch(t, /desinstalar la app elimina/i);
 });
 
 test('la versión del juego coincide con package.json', () => {
@@ -128,9 +145,11 @@ test('si no se puede guardar, se avisa y manda la copia en memoria', () => {
   const g = MV.newGame({ seed: 3 });
   g.p.age = 20;
   assert.strictEqual(MV.saveGame(g), true);
+  assert.strictEqual(MV.store.unsaved(), false);
   ls.full = true;
   g.p.age = 50;
   assert.strictEqual(MV.saveGame(g), false);
+  assert.strictEqual(MV.store.unsaved(), true);
   assert.strictEqual(MV.loadGame().p.age, 50, 'no debe volver a la copia vieja del disco');
   assert.strictEqual(MV.saveSlot(0, g), false);
   assert.strictEqual(MV.saveGlobal(), false);
