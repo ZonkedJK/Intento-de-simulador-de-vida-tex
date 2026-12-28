@@ -356,10 +356,52 @@
       return `Le regalaste ${gift.name.toLowerCase()} (${U.money(gift.price)}). ${U.pick(line)}${miser}${extra}`;
     },
 
+    /** Pedir dinero a alguien adulto de la familia o amigo. */
+    asksMoney: (r, n) => ['padre', 'abuelo', 'hermano', 'conyuge', 'amigo', 'hijo'].includes(r.type) && n.age >= 18,
+    askMoney(g, r, n) {
+      const p = g.p;
+      return { id: 'pedir_dinero', icon: '💸', label: 'Pedir dinero', sub: 'Depende de la relación', limit: 1,
+        run: (g) => {
+          const generous = n.traits.includes('generoso') ? 0.25 : n.traits.includes('tacaño') ? -0.3 : 0;
+          if (n.money > 100 && U.chance(U.clamp(r.rel / 120 + generous - (p.age > 30 ? 0.2 : 0), 0.05, 0.9))) {
+            let amt = Math.max(20, Math.round(Math.min(n.money * U.float(0.02, 0.15), 50000)));
+            const open = MV.sys.persona.has(n, 'generoso');
+            if (open) { amt = Math.round(amt * 1.5); MV.sys.persona.fire(); }
+            n.money -= amt; MV.fx.money(g, amt); r.rel = U.clamp(r.rel - 3, 0, 100);
+            if (open) return `${n.first} te dio ${U.money(amt)} y todavía se disculpó por no poder más. Te hizo sentir culpa, que es su forma de cobrar intereses.`;
+            return `${n.first} te dio ${U.money(amt)}. ${U.pick(['"No le digas a nadie."', '"La última vez, eh."', 'Lo anotó en una libreta.'])}`;
+          }
+          r.rel = U.clamp(r.rel - 6, 0, 100);
+          return `${n.first} se negó. ${U.pick(['"¿Te crees que soy un banco?"', '"Consigue un trabajo."', 'Se hizo el dormido.'])}`;
+        } };
+    },
+
+    /** Preso solo se puede pedir visita, escribir, llamar y pedir dinero. */
+    prisonActions(g, r, n) {
+      // El gato que habla sigue aconsejando; con el resto de las mascotas no hay contacto.
+      if (n.species !== 'humano') return MV.sys.talkcat.actions(g, r, n).filter((a) => a.id === 'gato_consejo');
+      const list = [];
+      if (n.age < 3 || r.type === 'acosador') return list;
+      const bump = (d) => { r.rel = U.clamp(r.rel + d, 0, 100); };
+      const distant = r.type === 'enemigo';
+      if (n.age >= 14 && !distant) list.push({ id: 'visita', icon: '🚪', label: 'Pedirle que te visite', sub: 'Depende de la relación', limit: 1,
+        run: (g) => {
+          if (U.chance(U.clamp(r.rel / 100, 0.05, 0.95))) { bump(U.int(4, 9)); MV.fx.stat(g, 'happy', U.int(4, 8)); MV.fx.stat(g, 'stress', -4); return `${n.first} vino a verte. Hablaron en la sala de visitas hasta que sonó el timbre.`; }
+          MV.fx.stat(g, 'happy', -3); return `${n.first} dijo que esta vez no podía ir.`;
+        } });
+      if (n.age >= 5) list.push({ id: 'carta', icon: '✉️', label: 'Escribirle una carta', sub: '+relación', limit: 2,
+        run: (g) => { bump(distant ? U.int(1, 3) : U.int(2, 6)); MV.fx.stat(g, 'stress', -2); return `Le escribiste a ${n.first}. ${U.pick(['Tres páginas y un dibujo del patio.', 'Tachaste más de lo que quedó, pero la mandaste.', 'Contaste lo que se come ahí. Con detalles.'])}`; } });
+      if (!distant) list.push({ id: 'llamada', icon: '📞', label: 'Llamarl' + U.gw(n.gender, 'o', 'a'), sub: '+relación', limit: 2,
+        run: (g) => { bump(U.int(2, 5)); MV.fx.stat(g, 'happy', 2); return `Llamaste a ${n.first}. ${U.pick(['Se cortó justo cuando venía lo importante.', 'Hablaron los diez minutos que te dan.', 'Te contó cosas de afuera. Escuchaste cada una.'])}`; } });
+      if (rels.asksMoney(r, n)) list.push(rels.askMoney(g, r, n));
+      return list;
+    },
+
     /** Acciones disponibles con una relación concreta. */
     actions(g, r, n) {
       const p = g.p, list = [];
       if (!n || !n.alive) return list;
+      if (p.prison) return rels.prisonActions(g, r, n);
       if (r.type === 'acosador') return MV.sys.memory.stalkActions(g, r, n);
       const t = r.type, adult = p.age >= 18, human = n.species === 'humano';
       const baby = human && n.age < 3, kid = human && n.age < 18;
@@ -394,20 +436,7 @@
       A({ id: 'regalo', icon: '🎁', label: 'Hacer un regalo', sub: 'Elige entre más de 35 regalos', limit: 1, ui: 'gift', relId: n.id,
         opts: (g) => rels.giftOptions(g, n.id).map((x) => ({ id: x.id, icon: x.icon, label: x.name, sub: U.money(x.price) })),
         run: (g, giftId) => rels.giveGift(g, n.id, giftId) });
-      if (['padre', 'abuelo', 'hermano', 'conyuge', 'amigo', 'hijo'].includes(t) && n.age >= 18) A({ id: 'pedir_dinero', icon: '💸', label: 'Pedir dinero', sub: 'Depende de la relación', limit: 1,
-        run: (g) => {
-          const generous = n.traits.includes('generoso') ? 0.25 : n.traits.includes('tacaño') ? -0.3 : 0;
-          if (n.money > 100 && U.chance(U.clamp(r.rel / 120 + generous - (p.age > 30 ? 0.2 : 0), 0.05, 0.9))) {
-            let amt = Math.max(20, Math.round(Math.min(n.money * U.float(0.02, 0.15), 50000)));
-            const open = MV.sys.persona.has(n, 'generoso');
-            if (open) { amt = Math.round(amt * 1.5); MV.sys.persona.fire(); }
-            n.money -= amt; MV.fx.money(g, amt); r.rel = U.clamp(r.rel - 3, 0, 100);
-            if (open) return `${n.first} te dio ${U.money(amt)} y todavía se disculpó por no poder más. Te hizo sentir culpa, que es su forma de cobrar intereses.`;
-            return `${n.first} te dio ${U.money(amt)}. ${U.pick(['"No le digas a nadie."', '"La última vez, eh."', 'Lo anotó en una libreta.'])}`;
-          }
-          r.rel = U.clamp(r.rel - 6, 0, 100);
-          return `${n.first} se negó. ${U.pick(['"¿Te crees que soy un banco?"', '"Consigue un trabajo."', 'Se hizo el dormido.'])}`;
-        } });
+      if (rels.asksMoney(r, n)) A(rels.askMoney(g, r, n));
       if (t === 'hijo') {
         if (n.age < 13) A({ id: 'jugar_hijo', icon: '🧸', label: 'Jugar juntos', sub: '+relación', limit: 2, run: (g) => { r.rel = U.clamp(r.rel + U.int(5, 10), 0, 100); MV.fx.stat(g, 'happy', 4); n.smarts = U.clamp(n.smarts + 1, 0, 100); return `Jugaste con ${n.first}. ${U.pick(['Construyeron un fuerte de almohadas.', 'Te obligó a ser el caballo. Te duele la espalda.', 'Perdiste a las escondidas a propósito. Bueno, no tan a propósito.'])}`; } });
         if (n.age < 9) A({ id: 'cuento', icon: '📖', label: 'Leerle un cuento', sub: '+inteligencia del niño', limit: 1, run: (g) => { r.rel = U.clamp(r.rel + 5, 0, 100); n.smarts = U.clamp(n.smarts + U.int(1, 3), 0, 100); return `Le leíste un cuento a ${n.first}. Se durmió en la página 2. Tú en la 3.`; } });

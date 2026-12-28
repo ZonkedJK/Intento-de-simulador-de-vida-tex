@@ -24,11 +24,34 @@
     },
 
     studying(p) { return !!p.edu.stage; },
+    /** Años de encierro que aguanta una carrera antes de darte de baja. */
+    MAX_AWAY: 4,
+
+    /** Un año preso: los estudios superiores quedan suspendidos (no avanzan ni se cobran) y, si se alargan, baja. */
+    prisonYearly(g) {
+      const e = g.p.edu;
+      if (!edu.inHigher(g.p)) return;
+      e.away = (e.away || 0) + 1;
+      const name = edu.stageName(e);
+      if (e.away <= edu.MAX_AWAY) { MV.log(g, `Tus estudios de ${name} siguen suspendidos mientras estés adentro.`, '⏸️'); return; }
+      e.stage = null; e.dropped = true; delete e.away;
+      MV.sys.school.clearProf(g);
+      MV.EV.info(g, { title: 'Baja de la carrera', text: `Pasaron más de ${edu.MAX_AWAY} años: te dieron de baja de ${name}.`, icon: '🚪', scene: 'carcel' });
+    },
+
+    /** Al recuperar la libertad, se retoma donde quedó. */
+    resume(g) {
+      const e = g.p.edu;
+      if (!e.away) return;
+      delete e.away;
+      if (edu.inHigher(g.p)) MV.log(g, `Puedes seguir tus estudios de ${edu.stageName(e)} donde los dejaste.`, '▶️', 'good');
+    },
     inHigher(p) { return ['universidad', 'tecnica', 'posgrado'].includes(p.edu.stage); },
 
     start(g, stage, o) {
       o = o || {};
       const e = g.p.edu;
+      delete e.away;
       e.stage = stage; e.year = 0; e.major = o.major || null; e.type = o.type || null;
       e.payer = o.payer || 'publica'; e.adult = !!o.adult;
       e.perf = U.clamp(Math.round(g.p.stats.smarts * 0.6 + 20), 10, 90);

@@ -56,6 +56,7 @@
       body.append(title(p.age < 18 ? 'Centro de menores' : 'Prisión'),
         h('div', { class: 'box' }, kv('Delito', pr.crime), kv('Condena', `${pr.total} año${pr.total === 1 ? '' : 's'}`), kv('Te faltan', `${pr.left} año${pr.left === 1 ? '' : 's'}`),
           h('div', { class: 'kv' }, h('span', null, 'Conducta'), h('span', { style: { width: '120px' } }, UI.bar(pr.behavior)))),
+        MV.sys.edu.inHigher(p) ? note(`Tus estudios de ${MV.sys.edu.stageName(p.edu)} están suspendidos: no avanzan ni se cobran hasta que salgas.`) : '',
         UI.actionList(MV.sys.crime.prisonActions(g)));
       return;
     }

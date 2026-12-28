@@ -146,6 +146,7 @@
         if (!p.job) MV.log(g, 'Volviste de tu año sabático y tu puesto ya lo tenía otra persona. Te dejaron una caja con tus cosas y una planta muerta.', '📦', 'bad');
       }
       if (!p.job) { if (p.fame > 0 && U.chance(0.6)) MV.fx.stat(g, 'fame', -U.int(1, 3)); return; }
+      if (p.prison) return; // desde adentro, la familia no asciende ni encarga nada
       const J = MV.jobById(p.job.id);
       if (!J) { p.job = null; return; }
       const job = p.job;
@@ -206,7 +207,7 @@
     /** Acciones del trabajo actual. */
     actions(g) {
       const p = g.p;
-      if (!p.job) return [];
+      if (!p.job || p.prison) return [];
       const J = MV.jobById(p.job.id);
       if (J.type === 'sport') return MV.sys.sports.actions(g).concat(MV.sys.agency.careerActions(g));
       const job = p.job;

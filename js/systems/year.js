@@ -19,7 +19,7 @@
     MV.sys.rels.closeMismatched(g); // todos ya cumplieron años y todavía no hay eventos
     MV.sys.health.yearly(g);
     if (!p.prison) MV.sys.edu.yearly(g);
-    else MV.sys.school._onlyMinors(g); // en el encierro el curso queda quieto, salvo quien cumple 18
+    else { MV.sys.school._onlyMinors(g); MV.sys.edu.prisonYearly(g); } // en el encierro el curso queda quieto, salvo quien cumple 18
     MV.sys.career.yearly(g);
     MV.sys.sports.yearly(g);
     MV.sys.realty.yearly(g);

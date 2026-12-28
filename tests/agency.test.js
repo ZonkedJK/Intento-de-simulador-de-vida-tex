@@ -168,7 +168,8 @@ test('el mánager cobra 10 % y mejora las ofertas en promedio', () => {
     for (let i = 0; i < 60; i++) {
       const g = athlete(MV, 700 + i);
       if (withMgr) MV.sys.agency.hireManager(g);
-      const offers = MV.sys.sports.teamOffers(g);
+      // Solo las de la misma categoría: la oferta de ascenso sale pocas veces y taparía la comparación.
+      const offers = MV.sys.sports.teamOffers(g).filter((o) => o.level === g.p.job.level);
       if (offers.length) { s += Math.max(...offers.map((o) => o.salary)); n++; }
     }
     return s / Math.max(1, n);

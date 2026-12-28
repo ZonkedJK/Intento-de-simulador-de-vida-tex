@@ -58,6 +58,8 @@
       const R = MV.SENTENCE[sev] || [1, 3];
       let years = Math.round(U.int(R[0], R[1]) * (1 - mitig * 0.6) * (plea ? 0.5 : 1));
       if (p.record.length >= 2) years = Math.round(years * 1.3);
+      // Lo que quedaba pendiente de una fuga no se borra con una condena nueva.
+      if (years > 0 && !p.prison && p.wanted > 0) years += p.wanted;
       p.record.push({ crime: ctx.crime, age: p.age, years });
       if (years <= 0) {
         const fine = sev * U.int(300, 2500);
@@ -65,31 +67,70 @@
         MV.fx.stat(g, 'happy', -6);
         return `Culpable de ${ctx.crime.toLowerCase()}. Te libraste con una multa de ${U.money(fine)} y 100 horas de servicio comunitario.`;
       }
-      if (p.age < 18) years = Math.min(years, 3);
-      crime.jail(g, years, ctx.crime);
-      if (years >= 40) MV.ach.unlock(g, 'perpetua');
+      years = Math.min(years, crime.maxLeft(p));
+      const inside = !!p.prison;
+      const added = crime.jail(g, years, ctx.crime);
+      if (inside) {
+        const left = p.prison.left;
+        return `Culpable de ${ctx.crime.toLowerCase()}. ${added ? `Se suman ${added} año${added > 1 ? 's' : ''} a lo que te quedaba` : 'Ya no te pueden sumar más años'}: te falta${left > 1 ? 'n' : ''} ${left}.`;
+      }
       return p.age < 18 ? `Culpable. Te enviaron a un centro de menores por ${years} año${years > 1 ? 's' : ''}.` :
         `Culpable de ${ctx.crime.toLowerCase()}. Condena: ${years} año${years > 1 ? 's' : ''} de prisión.`;
     },
 
-    jail(g, years, crimeName) {
-      const p = g.p;
-      p.prison = { left: years, total: years, crime: crimeName, behavior: 50, gang: false, since: p.age };
+    /** Lo máximo que puede quedarte por cumplir: la condena más larga que existe; 3 años para un menor. */
+    maxLeft: (p) => (p.age < 18 ? 3 : MV.SENTENCE[5][1]),
+
+    /**
+     * Encierra (o suma a la condena que ya cumples). Devuelve los años que se agregaron.
+     * `quiet`: sin la tarjeta de entrada, porque quien llama avisa en la suya (ver `losses`).
+     */
+    jail(g, years, crimeName, quiet) {
+      const p = g.p, pr = p.prison;
       p.wanted = 0;
+      if (pr) {
+        const added = Math.max(0, Math.min(crime.maxLeft(p), pr.left + years) - pr.left);
+        pr.left += added; pr.total += added;
+        if (added) pr.crime = crimeName;
+        MV.fx.stat(g, 'happy', -12);
+        if (pr.left >= 40 && p.age >= 18) MV.ach.unlock(g, 'perpetua');
+        return added;
+      }
+      p.prison = { left: years, total: years, crime: crimeName, behavior: 50, gang: false, since: p.age };
       MV.fx.stat(g, 'happy', -25);
       if (p.age >= 18) MV.ach.unlock(g, 'recluso'); // el centro de menores no es un trofeo
+      if (years >= 40) MV.ach.unlock(g, 'perpetua');
+      const text = crime.losses(g);
+      if (!quiet) MV.EV.info(g, { title: p.age < 18 ? 'Entras al centro de menores' : 'Entras en prisión', text, icon: '🔒', scene: 'carcel' });
       const partner = MV.partner(g);
       if (partner && partner.r.rel < 60 && years >= 3 && U.chance(0.5)) {
         const t = partner.n;
         MV.sys.rels.makeEx(g, partner.r);
         MV.log(g, `${t.first} te dejó: "no te voy a esperar ${years} años".`, '💔', 'bad');
       }
+      return years;
+    },
+
+    /** Al entrar: deja el empleo y cuenta, en un solo texto, qué se pierde y qué sigue. */
+    losses(g) {
+      const p = g.p, job = p.job, e = p.edu, years = p.prison.left, kid = p.age < 18;
+      const out = [`Tienes ${years} año${years > 1 ? 's' : ''} por delante.`];
+      if (job && job.type !== 'crime') {
+        out.push(`Pierdes tu puesto de ${MV.sys.career.title(p)}.`);
+        MV.sys.career.leave(g, 'prisión');
+      }
+      if (MV.sys.edu.inHigher(p)) out.push(`Tus estudios de ${MV.sys.edu.stageName(e)} quedan suspendidos: no avanzan ni se cobran. Al salir puedes seguir, pero si pasan más de ${MV.sys.edu.MAX_AWAY} años te dan de baja.`);
+      else if (e.stage) out.push('La escuela queda en pausa hasta que salgas.');
+      if (p.job) out.push('La familia no te suelta, pero mientras estés adentro no hay ascensos ni encargos.');
+      out.push(`Tus cosas y tus deudas te esperan afuera. Adentro puedes portarte bien, leer y ${kid ? 'trabajar en el taller' : 'apelar'}; a tu gente puedes escribirle, llamarla, pedirle que te visite o pedirle dinero.`);
+      return out.join(' ');
     },
 
     release(g, how) {
       const p = g.p;
       p.prison = null;
       MV.sys.school.staff(g); // si vuelves a la escuela, el curso ya está al día (sin mayores de edad)
+      MV.sys.edu.resume(g);
       MV.fx.stat(g, 'happy', 20);
       MV.EV.info(g, { title: 'Libertad', text: how || 'Cumpliste tu condena. Saliste con una bolsa de plástico y tus cordones de vuelta.', icon: '🕊️', scene: 'ciudad' });
     },
@@ -100,8 +141,8 @@
         if (U.chance(0.18)) {
           const kid = p.age < 18;
           const yrs = Math.min(p.wanted + U.int(2, 5), kid ? 3 : Infinity);
-          crime.jail(g, yrs, kid ? 'Fuga del centro' : 'Fuga de prisión');
-          MV.EV.info(g, { title: 'Te atraparon', text: `La policía te encontró. Vuelves ${kid ? 'al centro de menores' : 'a la cárcel'} por ${yrs} años.`, icon: '🚨', scene: 'carcel' });
+          crime.jail(g, yrs, kid ? 'Fuga del centro' : 'Fuga de prisión', true);
+          MV.EV.info(g, { title: 'Te atraparon', text: `La policía te encontró. Vuelves ${kid ? 'al centro de menores' : 'a la cárcel'}. ${crime.losses(g)}`, icon: '🚨', scene: 'carcel' });
         } else MV.fx.stat(g, 'stress', 8);
         return;
       }
@@ -145,7 +186,7 @@
         { id: 'motin', icon: '🔥', label: 'Iniciar un motín', sub: 'Muy arriesgado', limit: 1, confirm: '¿Iniciar un motín?',
           run: (g) => {
             if (U.chance(0.1)) { crime.release(g, 'En el caos del motín te escapaste por la puerta de la cocina.'); p.wanted = pr ? pr.left : 3; MV.ach.unlock(g, 'fuga'); return 'El motín fue un caos y te escapaste.'; }
-            if (U.chance(0.5)) { pr.left += U.int(2, 5); pr.total = Math.max(pr.total, pr.left); MV.fx.stat(g, 'health', -U.int(5, 15)); return 'El motín fracasó. Te sumaron años de condena.'; }
+            if (U.chance(0.5)) { pr.left = Math.max(pr.left, Math.min(crime.maxLeft(p), pr.left + U.int(2, 5))); pr.total = Math.max(pr.total, pr.left); MV.fx.stat(g, 'health', -U.int(5, 15)); return 'El motín fracasó. Te sumaron años de condena.'; }
             MV.fx.stat(g, 'happy', 6); return 'Hubo un motín. Conseguiste que mejoraran la comida. Héroe del pabellón.';
           } },
         { id: 'fuga', icon: '🕳️', label: 'Intentar fugarte', sub: 'Elige un plan', limit: 1,
@@ -163,11 +204,12 @@
               const left = pr.left;
               p.prison = null; p.wanted = left;
               MV.sys.school.staff(g);
+              MV.sys.edu.resume(g);
               MV.ach.unlock(g, 'fuga');
               MV.fx.stat(g, 'happy', 20);
               return { cuchara: 'Tras meses cavando con una cuchara, saliste por una alcantarilla. Eres libre (y buscado).', disfraz: 'Saliste por la puerta principal disfrazado de guardia. Hasta te saludaron.', basura: 'Te escondiste entre la basura y el camión te sacó de la cárcel. Libre y apestoso.', soborno: 'El guardia "se olvidó" de cerrar una puerta. Eres libre.' }[opt] || 'Te fugaste.';
             }
-            pr.left += U.int(1, 4); pr.total = Math.max(pr.total, pr.left); pr.behavior = U.clamp(pr.behavior - 25, 0, 100);
+            pr.left = Math.max(pr.left, Math.min(crime.maxLeft(p), pr.left + U.int(1, 4))); pr.total = Math.max(pr.total, pr.left); pr.behavior = U.clamp(pr.behavior - 25, 0, 100);
             return 'Te atraparon en pleno intento de fuga. Más años y celda de aislamiento.';
           } },
         { id: 'apelar', icon: '⚖️', label: 'Apelar la condena', sub: 'Abogado: $8.000', limit: 1,

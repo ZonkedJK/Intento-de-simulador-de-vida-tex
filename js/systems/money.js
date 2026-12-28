@@ -108,7 +108,7 @@
         const aid = U.int(1800, 3200);
         income += aid; lines.push(`ayuda social ${U.money(aid)}`);
       }
-      if (p.edu.stage === 'posgrado' && p.edu.type === 'doctorado') { income += 12000; lines.push('beca doctoral $12.000'); }
+      if (p.edu.stage === 'posgrado' && p.edu.type === 'doctorado' && !p.prison) { income += 12000; lines.push('beca doctoral $12.000'); }
       // Redes sociales: patrocinios y fama
       if (p.followers > 0) {
         if (p.followers >= 5000 && p.age >= 16) { const s = Math.round(Math.min(p.followers * 0.25, 2e6)); income += s; lines.push(`patrocinios ${U.money(s)}`); }
@@ -130,7 +130,7 @@
       out += living;
       // Estudios
       const e = p.edu;
-      if (e.stage && e.cost) {
+      if (e.stage && e.cost && !p.prison) {
         if (e.payer === 'propio') out += e.cost;
         else if (e.payer === 'padres') {
           const pp = MV.sys.edu.payingParent(g, e.cost);

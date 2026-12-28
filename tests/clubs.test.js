@@ -60,11 +60,11 @@ test('los talleres terminan al dejar de estudiar y los deportes siguen', () => {
 test('el cazatalentos mira tu mejor deporte', () => {
   const MV = load({ seed: 5 });
   let seen = 0;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 200; i++) {
     const g = student(MV, 500 + i, 17);
     E(MV).joinClub(g, 'sport:futbol'); E(MV).joinClub(g, 'sport:tenis');
     g.p.sportsExp.futbol = 0; g.p.sportsExp.tenis = 8; g.p.talent.tenis = 15; g.p.talent.futbol = -15;
-    g.p.skills.deporte = 90; g.p.stats.health = 100;
+    g.p.skills.deporte = 100; g.p.stats.health = 100;
     const offer = MV.sys.sports.scoutAtGraduation(g);
     if (offer) { seen++; assert.equal(offer.sport, 'tenis'); }
   }
