@@ -32,6 +32,8 @@
   // Al final de la tarea, para que "cerrar una hoja y abrir una tarjeta" no toque el historial.
   const scheduleHistory = () => { if (!timer) timer = setTimeout(syncHistory, 0); };
   UI.initHistory = function () {
+    // Sin esto, cada back() devuelve el diario al scroll que tenía antes de abrir la hoja.
+    try { window.history.scrollRestoration = 'manual'; } catch (e) { /* sin historial */ }
     try { armed = !!(window.history.state && window.history.state.mv); } catch (e) { armed = false; }
     scheduleHistory();
   };

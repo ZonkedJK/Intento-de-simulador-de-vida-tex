@@ -866,6 +866,16 @@ async function appBlock(browser, errors, SHOTS) {
   await back();
   let w = await where();
   if (w.url !== url || await sheets() !== 0 || w.mine) errors.push('"Atrás" no cerró la última hoja sin salir: ' + JSON.stringify(w));
+  // Cerrar una hoja no mueve el diario a donde estaba antes de abrirla
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => MV.UI.showActivities());
+  await page.waitForTimeout(80);
+  await page.evaluate(() => { for (let i = 0; i < 20; i++) MV.log(MV.UI.g, 'Algo pasó mientras la hoja estaba abierta.', '📌'); MV.UI.refreshGame(); window.scrollTo(0, document.body.scrollHeight); });
+  const y0 = await page.evaluate(() => scrollY);
+  await page.click('.sheet [aria-label="Cerrar"]');
+  await page.waitForTimeout(150);
+  const y1 = await page.evaluate(() => scrollY);
+  if (!y0 || Math.abs(y1 - y0) > 2) errors.push(`Cerrar una hoja movió el diario (${y0} → ${y1})`);
   // Cerrar con la X consume la entrada del historial
   await page.click('.nav-btn:has-text("Bienes")');
   await page.waitForTimeout(60);
