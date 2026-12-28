@@ -732,3 +732,25 @@ test('al cargar, un evento de golpes contra un menor desaparece', () => {
   MV.saveGame(g);
   assert.equal(MV.loadGame().queue.length, 0);
 });
+
+/* ——— Textos y decisiones de adulto ——— */
+test('trabajar desde casa: sin chistes de ropa antes de los 18', () => {
+  const { MV, g } = game(38, 16);
+  MV.sys.career.hire(g, MV.jobById('mesero'));
+  const a = MV.sys.career.actions(g).find((x) => x.id === 'desde_casa');
+  for (let s = 0; s < 40; s++) { MV.rng.seed(s); const msg = a.run(g); assert.ok(!/pantalón/.test(msg), msg); }
+});
+
+test('al ejército, desde los 18', () => {
+  for (const age of [17, 18]) {
+    const { MV, g } = game(39, age);
+    g.p.stats.health = 90;
+    const v = pushView(MV, g, 'fin_secundaria', { grade: '9' });
+    assert.equal(v.choices.some((c) => /ejército/.test(c.label)), age >= 18, String(age));
+  }
+});
+
+test('la nota de la cárcel en la interfaz cambia para un menor', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js/ui/sheets.js'), 'utf8');
+  assert.match(src, /centro de menores/);
+});

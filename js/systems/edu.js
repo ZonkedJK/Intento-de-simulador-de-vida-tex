@@ -368,7 +368,7 @@
       { t: '🔧 Estudiar una carrera técnica', eff: (g) => { MV.EV.push(g, 'elegir_tecnica', {}, true); return 'Decidiste estudiar algo práctico.'; } },
       { t: '💼 Ponerme a trabajar', eff: { happy: 2, msg: 'Decidiste salir a trabajar. Mira las ofertas en la pestaña Ocupación.' } },
       { t: '🌴 Tomarme un año sabático', eff: { happy: 10, stress: -15, flag: 'sabatico', msg: 'Te tomaste un año sabático para "encontrarte". Encontraste el sillón.' } },
-      { t: '🎖️ Alistarme en el ejército', when: (g) => g.p.stats.health >= 60 && !g.p.record.length,
+      { t: '🎖️ Alistarme en el ejército', when: (g) => g.p.age >= 18 && g.p.stats.health >= 60 && !g.p.record.length,
         eff: (g) => { MV.sys.career.hire(g, MV.jobById('militar')); return 'Te alistaste en el ejército. Corte de pelo incluido.'; } }
     ]
   });

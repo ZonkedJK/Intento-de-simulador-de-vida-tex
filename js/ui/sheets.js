@@ -661,7 +661,7 @@
       title: 'Actividades', icon: '🎲',
       render: (body) => {
         const g = UI.g;
-        if (g.p.prison) { body.append(note('Estás tras las rejas. Las opciones son... limitadas.'), UI.actionList(MV.sys.crime.prisonActions(g))); return; }
+        if (g.p.prison) { body.append(note(g.p.age < 18 ? 'Estás en el centro de menores. Las opciones son... pocas.' : 'Estás tras las rejas. Las opciones son... limitadas.'), UI.actionList(MV.sys.crime.prisonActions(g))); return; }
         const cats = MV.catsFor(g);
         if (!cats.length) { body.append(h('p', { class: 'empty' }, 'Eres un bebé. Tu única actividad es existir adorablemente. Toca "+1 año".')); return; }
         const all = cats.flatMap((c) => MV.actsFor(g, c.id));

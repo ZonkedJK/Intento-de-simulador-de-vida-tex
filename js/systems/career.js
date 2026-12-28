@@ -224,7 +224,7 @@
           } });
         list.push({ id: 'desde_casa', icon: '🏠', label: 'Trabajar desde casa', sub: '-estrés, un poco menos de rendimiento', limit: 1,
           run: (g) => { MV.fx.stat(g, 'stress', -U.int(5, 9)); MV.fx.stat(g, 'happy', 2); job.perf = U.clamp(job.perf - U.int(1, 4), 0, 100);
-            return U.pick(['Trabajaste en pijama toda la semana. Nadie notó que en las videollamadas no tenías pantalón.', 'Respondiste correos desde el sillón con el gato encima del teclado. Productividad: discutible. Paz: total.', 'Hiciste home office. Tu jefe te escribió "¿estás?" 14 veces. Estabas (durmiendo la siesta).']); } });
+            return U.pick([p.age < 18 ? 'Trabajaste en pijama toda la semana. En las videollamadas solo se veía tu mejor camisa.' : 'Trabajaste en pijama toda la semana. Nadie notó que en las videollamadas no tenías pantalón.', 'Respondiste correos desde el sillón con el gato encima del teclado. Productividad: discutible. Paz: total.', 'Hiciste home office. Tu jefe te escribió "¿estás?" 14 veces. Estabas (durmiendo la siesta).']); } });
         list.push({ id: 'capacitacion', icon: '🎓', label: 'Capacitarte para un ascenso', sub: '$1.500 · +rendimiento y más chance de ascenso', limit: 1,
           check: (g) => (g.p.money < 1500 ? 'La capacitación cuesta $1.500 y no te alcanza.' : null),
           run: (g) => { MV.fx.money(g, -1500); job.perf = U.clamp(job.perf + U.int(8, 14), 0, 100); job.trained = p.age; MV.fx.stat(g, 'smarts', 1); if (J.skillUp) MV.fx.skill(g, J.skillUp, 2);
