@@ -135,7 +135,7 @@
         MV.sys.talkcat.noteRescue(g);
         MV.fx.stat(g, 'happy', 6); MV.fx.stat(g, 'karma', ctx.group === 'anciano' ? 6 : 3);
         MV.ach.check(g);
-        return `Le abriste la puerta y lo llamaste ${pet.first}. Por las marcas, ${pet.street}. Ya eligió tu almohada.`;
+        return `Le abriste la puerta y ${U.gw(pet.gender, 'lo', 'la')} llamaste ${pet.first}. Por las marcas, ${pet.street}. Ya eligió tu almohada.`;
       } },
       { t: 'Darle de comer', eff: { karma: 2, happy: 1, msg: 'Le diste atún. Vuelve todos los días a la misma hora y te juzga si llegas tarde.' } },
       { t: 'Seguir de largo', eff: { msg: 'Cerraste la puerta. Se quedó en el felpudo un rato y después se fue a buscar a alguien con mejor corazón.' } }

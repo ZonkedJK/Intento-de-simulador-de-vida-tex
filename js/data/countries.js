@@ -116,7 +116,7 @@
     },
     GB: {
       region: 'Europa', sport: 'futbol', name: 'Reino Unido', flag: '🇬🇧', cities: ['Londres', 'Mánchester', 'Liverpool', 'Edimburgo', 'Birmingham', 'Cardiff'],
-      names: { m: ['Oliver', 'George', 'Harry', 'Jack', 'Charlie', 'Thomas', 'William', 'James', 'Alfie', 'Freddie', 'Arthur', 'Leo'], f: ['Olivia', 'Amelia', 'Isla', 'Ava', 'Emily', 'Grace', 'Poppy', 'Lily', 'Sophie', 'Ella', 'Freya', 'Charlotte'] },
+      names: { m: ['Oliver', 'George', 'Harry', 'Jack', 'Charlie', 'Thomas', 'William', 'James', 'Alfie', 'Freddie', 'Arthur', 'Leo'], f: ['Olivia', 'Amelia', 'Isla', 'Ava', 'Emily', 'Grace', 'Poppy', 'Lily', 'Sophie', 'Ellie', 'Freya', 'Charlotte'] },
       last: ['Smith', 'Jones', 'Taylor', 'Brown', 'Williams', 'Wilson', 'Johnson', 'Davies', 'Evans', 'Roberts', 'Walker', 'Wright', 'Hughes', 'Green']
     },
     PT: {
@@ -131,7 +131,7 @@
     },
     SE: {
       region: 'Europa', sport: 'golf', name: 'Suecia', flag: '🇸🇪', cities: ['Estocolmo', 'Gotemburgo', 'Malmö', 'Uppsala', 'Kiruna'],
-      names: { m: ['William', 'Noah', 'Hugo', 'Lucas', 'Liam', 'Oliver', 'Elias', 'Alexander', 'Adam', 'Axel', 'Erik', 'Oscar'], f: ['Alice', 'Maja', 'Vera', 'Elsa', 'Astrid', 'Wilma', 'Freja', 'Ebba', 'Ella', 'Saga', 'Selma', 'Agnes'] },
+      names: { m: ['William', 'Noah', 'Hugo', 'Lucas', 'Liam', 'Oliver', 'Elias', 'Alexander', 'Adam', 'Axel', 'Erik', 'Oscar'], f: ['Alice', 'Maja', 'Vera', 'Elsa', 'Astrid', 'Wilma', 'Freja', 'Ebba', 'Linnea', 'Saga', 'Selma', 'Agnes'] },
       last: ['Andersson', 'Johansson', 'Karlsson', 'Nilsson', 'Eriksson', 'Larsson', 'Olsson', 'Persson', 'Svensson', 'Gustafsson', 'Pettersson', 'Jonsson', 'Lindberg', 'Lindqvist']
     },
     GR: {
@@ -195,23 +195,30 @@
     'Gordo', 'Princesa', 'Satanás', 'Galleta', 'Churro', 'Ramón', 'Turrón'];
 
   MV.SPECIES = {
-    perro: { name: 'Perro', icon: '🐕', life: [10, 16], price: 300 },
-    gato: { name: 'Gato', icon: '🐈', life: [12, 20], price: 150 },
-    conejo: { name: 'Conejo', icon: '🐇', life: [7, 12], price: 80 },
+    perro: { name: 'Perro', f: 'perra', icon: '🐕', life: [10, 16], price: 300 },
+    gato: { name: 'Gato', f: 'gata', icon: '🐈', life: [12, 20], price: 150 },
+    conejo: { name: 'Conejo', f: 'coneja', icon: '🐇', life: [7, 12], price: 80 },
     hamster: { name: 'Hámster', icon: '🐹', life: [2, 3], price: 30 },
     pez: { name: 'Pez', icon: '🐠', life: [2, 7], price: 15 },
-    loro: { name: 'Loro', icon: '🦜', life: [25, 60], price: 900 },
+    loro: { name: 'Loro', f: 'lora', icon: '🦜', life: [25, 60], price: 900 },
     tortuga: { name: 'Tortuga', icon: '🐢', art: 'una', life: [30, 90], price: 200 },
     serpiente: { name: 'Serpiente', icon: '🐍', art: 'una', life: [15, 25], price: 400 },
-    caballo: { name: 'Caballo', icon: '🐎', life: [25, 32], price: 8000 },
-    cerdo: { name: 'Cerdito', icon: '🐖', life: [12, 18], price: 500 },
+    caballo: { name: 'Caballo', f: 'yegua', icon: '🐎', life: [25, 32], price: 8000 },
+    cerdo: { name: 'Cerdito', f: 'cerdita', icon: '🐖', life: [12, 18], price: 500 },
     iguana: { name: 'Iguana', icon: '🦎', art: 'una', life: [10, 20], price: 250 },
-    huron: { name: 'Hurón', icon: '🦦', life: [6, 10], price: 350 },
+    huron: { name: 'Hurón', f: 'hurona', icon: '🦦', life: [6, 10], price: 350 },
     // Míticas: no se venden; cada una llega de una forma propia (ver js/systems/mythic.js).
     guardian: { name: 'Guardián del bosque', icon: '🌳', life: [150, 300], price: 0, mythic: true },
     dragon: { name: 'Dragoncito de bolsillo', icon: '🐉', life: [80, 150], price: 50000, mythic: true },
     unicornio: { name: 'Unicornio gruñón', icon: '🦄', life: [100, 200], price: 0, mythic: true },
     fantasma: { name: 'Fantasma doméstico', icon: '👻', life: [500, 900], price: 0, mythic: true }
+  };
+  /** "un perro", "una gata", "una tortuga", "un hámster hembra": el artículo sigue a la palabra, no solo al sexo. */
+  MV.petNoun = (pet) => {
+    const S = MV.SPECIES[pet.species] || { name: 'mascota', art: 'una' }, name = S.name.toLowerCase();
+    if (S.art === 'una') return `una ${name}`;
+    if (pet.gender !== 'f') return `un ${name}`;
+    return S.f ? `una ${S.f}` : `un ${name} hembra`;
   };
   /** Trucos que puede aprender cada especie (los últimos son los más difíciles). */
   MV.PET_TRICKS = {

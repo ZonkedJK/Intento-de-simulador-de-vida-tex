@@ -15,7 +15,7 @@ test('el resumen tiene nombre, edad, país, causa, patrimonio, logros y epitafio
   MV.sys.legacy.die(g, 'un infarto');
   const t = MV.sys.legacy.summaryText(g);
   const C = MV.COUNTRIES[g.p.country];
-  [MV.fullName(g.p), '72 años', C.name, 'un infarto', U$(MV, g.summary.worth), g.summary.epitaph, 'Cien años de mi suegra', 'Millonario', '1 hijo'].forEach((s) => assert.ok(t.includes(s), 'falta: ' + s + '\n' + t));
+  [MV.fullName(g.p), '72 años', C.name, 'un infarto', U$(MV, g.summary.worth), g.summary.epitaph, 'Cien años de mi suegra', 'Primer millón', '1 hijo'].forEach((s) => assert.ok(t.includes(s), 'falta: ' + s + '\n' + t));
   assert.ok(!BAD.test(t), t);
   assert.match(t, /jubilada/);
   assert.match(t, /Mil Vidas/);

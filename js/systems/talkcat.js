@@ -144,7 +144,7 @@
         const t = x.n.first, k = U.rand();
         if (k < 0.5) {
           x.r.rel = U.clamp(x.r.rel + 8, 0, 100);
-          return `${who} siguió a ${t} toda la tarde y volvió con el informe: habla maravillas de ti cuando no estás. Ahora ${U.gw(x.n.gender, 'lo', 'la')} quieres un poco más.`;
+          return `${who} siguió a ${t} toda la tarde y volvió con el informe: habla maravillas de ti cuando no estás. Ahora sabes cuánto te aprecia.`;
         }
         if (k < 0.8) {
           x.r.rel = U.clamp(x.r.rel - 8, 0, 100);

@@ -148,7 +148,7 @@
         const job = g.p.job;
         if (!job) return `${n.first} quiso recomendarte en tu trabajo, pero ya no estás ahí. La intención cuenta.`;
         job.perf = U.clamp(job.perf + 15, 0, 100);
-        return `${n.first} habló bien de ti con gente que conoce a tu jefe. En la oficina empezaron a mirarte distinto.`;
+        return `${n.first} habló bien de ti con gente que conoce ${MV.boss(g).al}. En la oficina empezaron a mirarte distinto.`;
       } }
   ];
 
@@ -159,7 +159,7 @@
     devuelve: () => `Quiere devolverte lo que le prestaste, con intereses.`,
     medico: (g, n) => `Ahora es ${U.gw(n.gender, 'médico', 'médica')} y quiere atenderte.`,
     padrino: (g, n) => `Te pide que seas ${U.gw(g.p.gender, 'el padrino', 'la madrina')} de su hijo.`,
-    recomienda: () => `Quiere hablar bien de ti con gente que conoce a tu jefe.`
+    recomienda: (g) => `Quiere hablar bien de ti con gente que conoce ${MV.boss(g).al}.`
   };
   const nobody = (g, ctx) => MV.person(g, ctx.target) || { first: 'Alguien', gender: 'm' };
   /** Lo que hiciste, y cuándo: "hace 3 años, le prestaste $5.000". */

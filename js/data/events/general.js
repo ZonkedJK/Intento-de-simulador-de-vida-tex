@@ -4,16 +4,25 @@
   const U = MV.U, ev = MV.ev, fx = MV.fx, H = MV.EVH;
 
   // — Cualquier edad —
-  ev({ id: 'tormenta', age: [3, 110], icon: '⛈️', text: 'Una tormenta tremenda se llevó el techo del vecino. El tuyo resistió, pero ahora tienes una gotera con forma de pato.', auto: { stress: 2 } });
+  ev({ id: 'tormenta', age: [3, 110], cd: 18, icon: '⛈️', text: () => U.pick([
+    'Una tormenta tremenda se llevó el techo del vecino. El tuyo resistió, pero ahora tienes una gotera con forma de pato.',
+    'Granizó con ganas. Cayeron piedras como huevos y el barrio entero salió a ponerles frazadas a los autos.',
+    'Sopló tanto viento que una sombrilla ajena aterrizó en tu puerta. Nadie la reclamó. Ahora es de la familia.',
+    'Se inundó la calle y alguien pasó remando en una puerta. Saludó con mucha dignidad.',
+    'Cayó un rayo a media cuadra. Se cortó la luz y todos los perros del barrio opinaron a la vez.']), auto: { stress: 2 } });
   ev({ id: 'eclipse', age: [5, 110], once: true, icon: '🌑', text: 'Hubo un eclipse total. Lo miraste sin lentes especiales durante un segundo. Viste manchitas toda la tarde.', auto: { happy: 3, smarts: 1 } });
   ev({ id: 'famoso_super', age: [8, 110], icon: '🌟', text: 'Viste a una celebridad en el supermercado. Compraba papel higiénico como cualquier mortal.', auto: { happy: 2 } });
-  ev({ id: 'sueno_raro', age: [5, 110], icon: '💭', text: (g) => `Soñaste que ${U.pick(['tus dientes se caían en una entrevista', 'eras una tostadora con sentimientos', 'tu profesor de primaria era presidente', 'volabas pero solo a un metro del suelo', 'te casabas con un pingüino'])}. Despertaste confundido.`, auto: {} });
+  ev({ id: 'sueno_raro', age: [5, 110], cd: 15, icon: '💭', text: (g) => `Soñaste que ${U.pick(['tus dientes se caían en una entrevista', 'eras una tostadora con sentimientos', 'tu profesor de primaria era presidente', 'volabas pero solo a un metro del suelo', 'te casabas con un pingüino', 'rendías un examen en ropa interior', 'tu heladera te pedía explicaciones', 'eras la suplente de un coro de vacas', 'llegabas tarde a tu propio sueño'])}. Despertaste confundid{o}.`, auto: {} });
   ev({ id: 'gripe_mundial', age: [0, 110], once: true, w: 0.4, icon: '😷', text: 'Una gripe nueva recorre el mundo. Todos usan barbijo y aprenden a hacer pan casero.', auto: { stress: 8, then: (g) => { if (U.chance(0.4)) MV.sys.health.add(g, 'gripe'); } } });
-  ev({ id: 'billete_pantalon', age: [10, 110], icon: '👖', text: 'Encontraste {amount} en un pantalón viejo. El mejor sueldo que cobraste nunca.', auto: { money: [10, 300], happy: 3 } });
+  ev({ id: 'billete_pantalon', age: [10, 110], cd: 15, icon: '👖', text: () => U.pick([
+    'Encontraste {amount} en un pantalón viejo. El mejor sueldo que cobraste nunca.',
+    'Metiste la mano en el bolsillo de una campera y aparecieron {amount}. Tu yo del invierno pasado te quiere mucho.',
+    'Entre los almohadones del sillón había {amount}, tres monedas extranjeras y un caramelo prehistórico.',
+    'Abriste un libro viejo y cayeron {amount}. La lectura paga.']), auto: { money: [10, 300], happy: 3 } });
   ev({ id: 'vecino_nuevo', age: [8, 110], icon: '🏘️', title: 'Vecino nuevo',
     text: 'Se mudó alguien nuevo a la casa de al lado.',
     choices: [
-      { t: 'Darle la bienvenida con una torta', eff: (g) => { const n = MV.newNPC(g, { age: U.clamp(g.p.age + U.int(-10, 10), 8, 99), country: g.p.country }); MV.addRel(g, n, 'amigo', U.int(45, 70)); fx.stat(g, 'karma', 2); return `Le llevaste una torta a ${n.first}. Te invitó a pasar. Ahora son amig${U.gw(n.gender, 'os', 'as')}.`; } },
+      { t: 'Darle la bienvenida con una torta', eff: (g) => { const n = MV.newNPC(g, { age: U.clamp(g.p.age + U.int(-10, 10), 8, 99), country: g.p.country }); MV.addRel(g, n, 'amigo', U.int(45, 70)); fx.stat(g, 'karma', 2); return `Le llevaste una torta a ${n.first}. Te invitó a pasar. Ahora son amig${g.p.gender === 'f' && n.gender === 'f' ? 'as' : 'os'}.`; } },
       { t: 'Espiar por la ventana', eff: { karma: -1, happy: 1, msg: 'Lo espiaste tres días. Tiene una colección de enanos de jardín. Inquietante.' } },
       { t: 'Ignorarlo', eff: { msg: 'Lo ignoraste. Él también a ti. Paz vecinal.' } },
       { t: 'Pedirle azúcar (y la clave del wifi)', eff: { p: 0.5, ok: { happy: 4, skills: { carisma: 1 }, msg: 'Te dio el azúcar y la clave del wifi. Es tu nueva persona favorita.' }, ko: { happy: -1, msg: 'Te dio el azúcar. La clave del wifi, no. Hay límites.' } } }
@@ -35,7 +44,7 @@
     choices: [
       { t: 'Buscarl{to} toda la noche', eff: (g, ctx) => { if (U.chance(0.75)) { H.bump(g, ctx, 10); fx.stat(g, 'health', -1); return 'Buscaste a {t} hasta las 4 a.m. Estaba en la casa del vecino comiendo salchichas.'; } MV.removeRel(g, ctx.target); fx.stat(g, 'happy', -12); return 'No encontraste a {t}. Te gusta pensar que vive feliz en una granja.'; } },
       { t: 'Poner carteles', eff: (g, ctx) => { if (U.chance(0.6)) return 'Pusiste carteles. Una señora devolvió a {t} y pidió recompensa en empanadas.'; MV.removeRel(g, ctx.target); fx.stat(g, 'happy', -10); return 'Nadie llamó. {t} desapareció para siempre.'; } },
-      { t: 'Esperar a que vuelva solo', eff: (g, ctx) => { if (U.chance(0.45)) return '{t} volvió solo a los tres días, sucio y con un collar nuevo de otra familia.'; MV.removeRel(g, ctx.target); fx.stat(g, 'happy', -10); return '{t} nunca volvió. Esperar no fue buena estrategia.'; } }
+      { t: 'Esperar a que vuelva sol{to}', eff: (g, ctx) => { if (U.chance(0.45)) return '{t} volvió sol{to} a los tres días, suci{to} y con un collar nuevo de otra familia.'; MV.removeRel(g, ctx.target); fx.stat(g, 'happy', -10); return '{t} nunca volvió. Esperar no fue buena estrategia.'; } }
     ] });
   ev({ id: 'mascota_truco', age: [3, 110], when: H.has('mascota', (n) => ['perro', 'loro', 'cerdo'].includes(n.species)), target: H.rel('mascota', (n) => ['perro', 'loro', 'cerdo'].includes(n.species)), icon: '🎪', text: (g, ctx) => H.t(g, ctx).species === 'loro' ? '{t} aprendió a decir una grosería. Solo la dice cuando viene la abuela.' : '{t} aprendió un truco nuevo: hacerse el muerto cuando le hablas de bañarse.', auto: { happy: 3, rel: 4, then: (g, ctx) => {
     const n = MV.person(g, ctx.target), t = n.species === 'loro' ? 'decir groserías frente a la abuela' : 'hacerse el muerto';
@@ -59,7 +68,7 @@
     choices: [
       { t: 'Posar con tu mejor ángulo', eff: { fame: 3, happy: 2, msg: 'Posaste con elegancia. Saliste en portada: "Celebridad compra lechuga".' } },
       { t: 'Romperle la cámara', eff: (g) => { fx.stat(g, 'fame', 4); fx.stat(g, 'karma', -3); const fine = U.int(2000, 15000); fx.money(g, -fine); return `Le rompiste la cámara. Te demandó: pagaste ${U.money(fine)}. Titular: "Celebridad violenta".`; } },
-      { t: 'Disfrazarte para salir', eff: { happy: -1, msg: 'Saliste con bigote falso y sombrero. Te reconocieron igual. Ahora hay fotos tuyas disfrazado.' } }
+      { t: 'Disfrazarte para salir', eff: { happy: -1, msg: 'Saliste con bigote falso y sombrero. Te reconocieron igual. Ahora hay fotos tuyas disfrazad{o}.' } }
     ] });
   ev({ id: 'fan_obsesivo', age: [18, 110], when: (g) => g.p.fame >= 35, icon: '💌', title: 'Fan número uno',
     text: 'Un fan te manda cartas todos los días. La última incluía un mechón de pelo.',
@@ -168,7 +177,7 @@
   ev({ id: 'carcel_companero', prison: true, age: [18, 110], icon: '🛏️', scene: 'carcel', title: 'Compañero de celda',
     text: (g) => `Tu nuevo compañero de celda, ${MV.randomFirst('m', g.p.country)} "${U.pick(['El Martillo', 'Cucaracha', 'Dedos', 'El Abuelo', 'Sonrisas'])}", ronca como un oso y habla dormido.`,
     choices: [
-      { t: 'Hacerte su amigo', eff: (g) => { const n = MV.newNPC(g, { gender: 'm', age: U.int(20, 60), country: g.p.country, job: 'Recluso' }); MV.addRel(g, n, 'amigo', U.int(40, 70)); fx.skill(g, 'crimen', 2); return `Te hiciste amigo de ${n.first}. Te enseñó a abrir cerraduras con un clip.`; } },
+      { t: 'Hacerte su amig{o}', eff: (g) => { const n = MV.newNPC(g, { gender: 'm', age: U.int(20, 60), country: g.p.country, job: 'Recluso' }); MV.addRel(g, n, 'amigo', U.int(40, 70)); fx.skill(g, 'crimen', 2); return `Te hiciste ${U.gw(g.p.gender, 'amigo', 'amiga')} de ${n.first}. Te enseñó a abrir cerraduras con un clip.`; } },
       { t: 'Pedir cambio de celda', eff: { p: 0.4, ok: { stress: -5, msg: 'Te cambiaron de celda. El nuevo compañero solo silba. Mejora.' }, ko: { stress: 5, msg: 'El guardia se rió. Te quedas con el oso.' } } },
       { t: 'Marcar territorio', eff: { p: 0.5, ok: { happy: 3, msg: 'Le dejaste claro quién manda. Ahora ronca más bajito.' }, ko: { health: -10, msg: 'Intentaste marcar territorio. Él marcó tu cara.' } } }
     ] });
@@ -234,7 +243,7 @@
   ev({ id: 'venganza_mafia', manual: true, icon: '🐟', title: 'Un mensaje',
     text: 'Encontraste un pescado envuelto en papel de diario en tu puerta. La familia no olvida.',
     choices: [
-      { t: 'Mudarme lejos', eff: { money: -3000, stress: 10, msg: 'Te mudaste de barrio con nombre falso. Ahora miras por la ventana cada 5 minutos.' } },
+      { t: 'Mudarme lejos', when: (g) => g.p.money >= 3000, eff: { money: -3000, stress: 10, msg: 'Te mudaste de barrio con nombre falso. Ahora miras por la ventana cada 5 minutos.' } },
       { t: 'Pedir protección policial', eff: { p: 0.6, ok: { msg: 'La policía te protegió. La familia perdió interés.' }, ko: { then: (g) => { if (g.p.age < 18) { fx.stat(g, 'stress', 15); fx.stat(g, 'happy', -6); return 'La protección policial duró dos días. El miedo, bastante más.'; } fx.stat(g, 'health', -25); return 'La protección policial duró dos días. La familia, más.'; } } } },
       { t: 'Cocinar el pescado', eff: { happy: 2, skills: { cocina: 2 }, msg: 'Lo cocinaste a la parrilla con limón. Si la mafia te va a amenazar, al menos que sea con proteína.' } }
     ] });
@@ -256,7 +265,7 @@
   ev({ id: 'prestamista_cobra', manual: true, icon: '🦈', title: 'Día de cobro',
     text: 'El prestamista volvió. Quiere $15.000. Hoy.',
     choices: [
-      { t: 'Pagar $15.000', eff: { money: -15000, msg: 'Pagaste. Te devolvió la sonrisa del diente de oro.' } },
+      { t: 'Pagar $15.000', when: (g) => g.p.money >= 15000, eff: { money: -15000, msg: 'Pagaste. Te devolvió la sonrisa del diente de oro.' } },
       { t: 'Huir', eff: { p: 0.5, ok: { stress: 10, msg: 'Huiste por la ventana del baño. Sigues huyendo, en general.' }, ko: { health: -25, money: -5000, msg: 'No llegaste lejos. Te quebraron dos dedos y te sacaron lo que tenías.' } } },
       { t: 'Ofrecer trabajar para él', eff: { karma: -6, skills: { crimen: 4 }, msg: 'Ahora cobras deudas para él. La vida da vueltas.' } }
     ] });

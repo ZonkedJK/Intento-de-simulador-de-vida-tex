@@ -29,7 +29,7 @@
 
   /** Agencias: alias de gamers, ligas de eSports y profesiones que se representan (sueldos por nivel 1 a 5). */
   MV.GAMER_ALIASES = ['xXNinjaXx', 'Tostadora', 'ElPibe', 'Sniperella', 'Morfeo', 'CapitánLag', 'Zurdo', 'Pixelia', 'Lechuza', 'NoScope', 'Abuela420',
-    'Cacerola', 'Kaiser', 'Mapache', 'Turbo', 'Fideo', 'Brujita', 'Chispa', 'ElTío', 'Glitch', 'Medialuna', 'Rayo', 'Sopapilla', 'Venom', 'Yerba', 'Zeta'];
+    'Cacerola', 'Kaiser', 'Mapache', 'Turbo', 'Fideo', 'Brujita', 'Chispa', 'ElTío', 'Glitch', 'Medialuna', 'Rayo', 'Sopapilla', 'Ponzoña', 'Yerba', 'Zeta'];
   MV.ESPORTS_LEAGUES = {
     regional: { name: 'Liga regional', prize: [5000, 20000], strength: 0 },
     internacional: { name: 'Liga internacional', prize: [50000, 300000], strength: 10 },

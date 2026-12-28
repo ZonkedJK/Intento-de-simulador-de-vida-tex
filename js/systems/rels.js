@@ -371,7 +371,7 @@
             return `${n.first} te dio ${U.money(amt)}. ${U.pick(['"No le digas a nadie."', '"La última vez, eh."', 'Lo anotó en una libreta.'])}`;
           }
           r.rel = U.clamp(r.rel - 6, 0, 100);
-          return `${n.first} se negó. ${U.pick(['"¿Te crees que soy un banco?"', '"Consigue un trabajo."', 'Se hizo el dormido.'])}`;
+          return `${n.first} se negó. ${U.pick(['"¿Te crees que soy un banco?"', '"Consigue un trabajo."', `Se hizo ${U.gw(n.gender, 'el dormido', 'la dormida')}.`])}`;
         } };
     },
 
@@ -418,7 +418,7 @@
         if (n.species === 'perro') A({ id: 'pasear', icon: '🦮', label: 'Pasear', sub: '+salud para ambos', limit: 2, run: (g) => { r.rel = U.clamp(r.rel + U.int(3, 8), 0, 100); MV.fx.stat(g, 'health', U.int(1, 3)); n.health = U.clamp(n.health + 3, 0, 100); return `Paseaste a ${n.first}. Olfateó cada poste del barrio.`; } });
         if (n.age >= 1) A({ id: 'truco', icon: '🎓', label: 'Enseñarle un truco', sub: (n.tricks || []).length ? `Sabe ${n.tricks.length} truco${n.tricks.length === 1 ? '' : 's'}` : 'Todavía no sabe ninguno', limit: 1, run: (g) => rels.teachTrick(g, n, r) });
         if (n.age >= 1) A({ id: 'concurso', icon: '🏆', label: 'Anotarl' + U.gw(n.gender, 'o', 'a') + ' en un concurso', sub: '$50 de inscripción. Premios en efectivo', limit: 1, when: () => p.money >= 50, run: (g) => rels.petShow(g, n, r) });
-        A({ id: 'vet', icon: '🩺', label: 'Llevar al veterinario', sub: '$250', limit: 1, run: (g) => { MV.fx.money(g, -250); n.health = U.clamp(n.health + U.int(10, 25), 0, 100); n.lifespan = (n.lifespan || 10) + (U.chance(0.3) ? 1 : 0); return `${n.first} fue al veterinario. Odia al veterinario.`; } });
+        A({ id: 'vet', icon: '🩺', label: 'Llevar al veterinario', sub: adult ? '$250' : MV.kin.say(g, 'Pagan tus padres', 'Paga {q}', 'Sin costo para ti'), limit: 1, when: () => !adult || p.money >= 250, run: (g) => { if (adult) MV.fx.money(g, -250); n.health = U.clamp(n.health + U.int(10, 25), 0, 100); n.lifespan = (n.lifespan || 10) + (U.chance(0.3) ? 1 : 0); return `${n.first} fue al veterinario. Odia al veterinario.${adult ? '' : MV.kin.say(g, ' Pagaron tus padres.', ' Pagó {q}.', ' El veterinario no te cobró.')}`; } });
         MV.sys.talkcat.actions(g, r, n).forEach(A);
         A({ id: 'regalar_mascota', icon: '📦', label: 'Dar en adopción', sub: 'Adiós', limit: 1, confirm: `¿Dar en adopción a ${n.first}?${n.talk ? ' Ningún otro gato volverá a hablarte.' : ''}`,
           run: (g) => { const bye = n.talk ? MV.sys.talkcat.adopted(g, n) : null; MV.removeRel(g, n.id); MV.fx.stat(g, 'karma', -5); MV.fx.stat(g, 'happy', -6); return bye || `Diste en adopción a ${n.first}. Te miró por última vez con ojos de traición.`; } });
@@ -439,18 +439,18 @@
       if (t === 'hijo') {
         if (n.age < 13) A({ id: 'jugar_hijo', icon: '🧸', label: 'Jugar juntos', sub: '+relación', limit: 2, run: (g) => { r.rel = U.clamp(r.rel + U.int(5, 10), 0, 100); MV.fx.stat(g, 'happy', 4); n.smarts = U.clamp(n.smarts + 1, 0, 100); return `Jugaste con ${n.first}. ${U.pick(['Construyeron un fuerte de almohadas.', 'Te obligó a ser el caballo. Te duele la espalda.', 'Perdiste a las escondidas a propósito. Bueno, no tan a propósito.'])}`; } });
         if (n.age < 9) A({ id: 'cuento', icon: '📖', label: 'Leerle un cuento', sub: '+inteligencia del niño', limit: 1, run: (g) => { r.rel = U.clamp(r.rel + 5, 0, 100); n.smarts = U.clamp(n.smarts + U.int(1, 3), 0, 100); return `Le leíste un cuento a ${n.first}. Se durmió en la página 2. Tú en la 3.`; } });
-        if (n.age >= 5) A({ id: 'castigar', icon: '🚫', label: 'Castigar', sub: 'Disciplina', limit: 1, run: (g) => { r.rel = U.clamp(r.rel - U.int(5, 12), 0, 100); n.smarts = U.clamp(n.smarts + 1, 0, 100); return `Castigaste a ${n.first} sin pantallas. ${U.pick(['Te dijo que eres el peor padre/madre del universo.', 'Lloró tres horas.', 'Se encerró en su cuarto a componer una canción sobre ti.'])}`; } });
+        if (n.age >= 5) A({ id: 'castigar', icon: '🚫', label: 'Castigar', sub: 'Disciplina', limit: 1, run: (g) => { r.rel = U.clamp(r.rel - U.int(5, 12), 0, 100); n.smarts = U.clamp(n.smarts + 1, 0, 100); return `Castigaste a ${n.first} sin pantallas. ${U.pick([`Te dijo que eres ${U.gw(p.gender, 'el peor padre', 'la peor madre')} del universo.`, 'Lloró tres horas.', 'Se encerró en su cuarto a componer una canción sobre ti.'])}`; } });
         A({ id: 'dar_dinero', icon: '💵', label: 'Darle dinero', sub: 'Ayuda económica', limit: 1,
           opts: () => [{ id: 50, icon: '🪙', label: '$50' }, { id: 1000, icon: '💵', label: '$1.000' }, { id: 20000, icon: '💰', label: '$20.000' }].filter((o) => p.money >= o.id),
           run: (g, amt) => { amt = +amt || 50; MV.fx.money(g, -amt); n.money += amt; MV.sys.memory.remember(g, n.id, 'dinero', amt); r.rel = U.clamp(r.rel + Math.round(3 + Math.log10(amt) * 2), 0, 100); return `Le diste ${U.money(amt)} a ${n.first}.`; } });
         A({ id: 'heredero', icon: '📜', label: p.heirId === n.id ? 'Ya es tu heredero' : 'Nombrar heredero', sub: 'Heredará casi todo', limit: 1, run: (g) => { p.heirId = n.id; delete p.flags.herenciaMascota; r.rel = U.clamp(r.rel + 5, 0, 100); return `Nombraste a ${n.first} como heredero principal en tu testamento. Tus otros hijos aún no lo saben.`; } });
       }
       if (t === 'padre' && p.age >= 4 && p.age <= 12) A({ id: 'pedir_mascota', icon: '🐶', label: 'Pedir una mascota', sub: 'Insistir mucho', limit: 1,
-        run: (g) => { if (U.chance(r.rel / 180)) { const sp = U.pick(['perro', 'gato', 'hamster', 'pez', 'conejo']); const pet = MV.newPet(g, sp); MV.addRel(g, pet, 'mascota', U.int(70, 95)); MV.fx.stat(g, 'happy', 12); return `¡${n.first} dijo que sí! Ahora tienes un ${MV.SPECIES[sp].name.toLowerCase()} llamado ${pet.first}.`; } MV.fx.stat(g, 'happy', -3); return `${n.first} dijo: "Ya veremos". Que significa "no".`; } });
+        run: (g) => { if (U.chance(r.rel / 180)) { const sp = U.pick(['perro', 'gato', 'hamster', 'pez', 'conejo']); const pet = MV.newPet(g, sp); MV.addRel(g, pet, 'mascota', U.int(70, 95)); MV.fx.stat(g, 'happy', 12); return `¡${n.first} dijo que sí! Ahora tienes ${MV.petNoun(pet)} ${U.gw(pet.gender, 'llamado', 'llamada')} ${pet.first}.`; } MV.fx.stat(g, 'happy', -3); return `${n.first} dijo: "Ya veremos". Que significa "no".`; } });
       if (t === 'abuelo') A({ id: 'historias', icon: '🪑', label: 'Escuchar sus historias', sub: '+inteligencia', limit: 1, run: (g) => { r.rel = U.clamp(r.rel + 6, 0, 100); MV.fx.stat(g, 'smarts', U.int(1, 2)); return `${n.first} te contó cómo era todo "en sus tiempos". Incluye una guerra, un amor perdido y el precio del pan.`; } });
       // Romance
       if (ROMANTIC.includes(t) && rels.romanceOk(p, n)) {
-        if (adult) A({ id: 'cita', icon: '🍷', label: 'Salir en una cita', sub: '$150', limit: 2, run: (g) => { MV.fx.money(g, -150); r.rel = U.clamp(r.rel + U.int(4, 10), 0, 100); MV.fx.stat(g, 'happy', U.int(3, 6)); return U.pick([`Cena romántica con ${n.first}. El mesero cantó. Nadie se lo pidió.`, `Fueron al cine con ${n.first}. No recuerdas la película.`, `Picnic con ${n.first}. Las hormigas también vinieron.`]); } });
+        if (adult) A({ id: 'cita', icon: '🍷', label: 'Salir en una cita', sub: '$150', limit: 2, when: () => p.money >= 150, run: (g) => { MV.fx.money(g, -150); r.rel = U.clamp(r.rel + U.int(4, 10), 0, 100); MV.fx.stat(g, 'happy', U.int(3, 6)); return U.pick([`Cena romántica con ${n.first}. El mesero cantó. Nadie se lo pidió.`, `Fueron al cine con ${n.first}. No recuerdas la película.`, `Picnic con ${n.first}. Las hormigas también vinieron.`]); } });
         else A({ id: 'cita_teen', icon: '🍦', label: 'Ir por un helado', sub: 'Cita adolescente', limit: 2, run: (g) => { r.rel = U.clamp(r.rel + U.int(4, 9), 0, 100); MV.fx.stat(g, 'happy', 4); return `Fueron por un helado con ${n.first}. Se tomaron de la mano. Momento histórico.`; } });
         if (adult && n.age >= 18) A({ id: 'intimidad', icon: '🌙', label: 'Pasar la noche juntos', sub: '(fundido a negro)', limit: 2,
           run: (g) => {
@@ -467,7 +467,7 @@
             r.rel = U.clamp(r.rel - 15, 0, 100); MV.fx.stat(g, 'happy', -12);
             return `${n.first} dijo que no. Delante de todo el restaurante. El violinista dejó de tocar.`;
           } });
-        if (t === 'conyuge') A({ id: 'terapia', icon: '🛋️', label: 'Terapia de pareja', sub: '$1.500', limit: 1, run: (g) => { MV.fx.money(g, -1500); r.rel = U.clamp(r.rel + U.int(8, 20), 0, 100); return `Fueron a terapia de pareja. Descubrieron que el problema era la forma de colgar el papel higiénico.`; } });
+        if (t === 'conyuge') A({ id: 'terapia', icon: '🛋️', label: 'Terapia de pareja', sub: '$1.500', limit: 1, when: () => p.money >= 1500, run: (g) => { MV.fx.money(g, -1500); r.rel = U.clamp(r.rel + U.int(8, 20), 0, 100); return `Fueron a terapia de pareja. Descubrieron que el problema era la forma de colgar el papel higiénico.`; } });
         if (t === 'conyuge') A({ id: 'divorcio', icon: '⚖️', label: 'Pedir el divorcio', sub: 'Te puede costar caro', limit: 1, confirm: '¿Pedir el divorcio?', run: (g) => rels.divorce(g, n) });
         if (t === 'amante' && !MV.partner(g) && adult && n.age >= 18) A({ id: 'oficial', icon: '💑', label: 'Hacerlo oficial', sub: 'Pasar a ser pareja', limit: 1, run: (g) => rels.goOfficial(g, n) });
         if (t !== 'conyuge') A({ id: 'romper', icon: '💔', label: 'Terminar la relación', sub: '', limit: 1, confirm: '¿Terminar la relación?', run: (g) => rels.breakUp(g, n) });
@@ -489,7 +489,7 @@
           }
           if (U.chance(ch)) return rels.startDating(g, n);
           r.rel = U.clamp(r.rel - 8, 0, 100); MV.fx.stat(g, 'happy', -4);
-          return `Coqueteaste con ${n.first}. ${U.pick(['Te dijo que te ve "como un hermano".', 'Se rió pensando que era un chiste.', 'Te dejó en visto. En persona.'])}`;
+          return `Coqueteaste con ${n.first}. ${U.pick([`Te dijo que te ve "como ${U.gw(p.gender, 'un hermano', 'una hermana')}".`, 'Se rió pensando que era un chiste.', 'Te dejó en visto. En persona.'])}`;
         } });
       if (t === 'enemigo') A({ id: 'paces', icon: '🕊️', label: 'Hacer las paces', sub: '', limit: 1, run: (g) => { if (U.chance(0.45)) { r.type = 'amigo'; r.rel = 45; MV.fx.stat(g, 'karma', 4); return `Hiciste las paces con ${n.first}. Hasta se abrazaron.`; } return `${n.first} no quiere saber nada contigo.`; } });
       if (t === 'amigo' && adult && n.age >= 18) A({ id: 'fiesta_amigo', icon: '🪩', label: 'Salir de fiesta juntos', sub: '+felicidad', limit: 1, run: (g) => { r.rel = U.clamp(r.rel + U.int(5, 10), 0, 100); MV.fx.stat(g, 'happy', U.int(4, 8)); MV.fx.addic(g, 'alcohol', 3); return `Salieron de fiesta con ${n.first}. ${U.pick(['Terminaron cantando en un karaoke a las 5 a.m.', 'Hicieron amigos con un grupo de turistas suecos.', 'Perdiste el celular. Lo encontraste en el freezer.'])}`; } });
@@ -540,7 +540,7 @@
       }
       // — Planes con familia y amigos —
       if (['amigo', 'padre', 'hermano', 'hijo', 'abuelo', 'companero', 'conyuge', 'pareja'].includes(t) && n.age >= 14 && p.age >= 14) {
-        A({ id: 'comer_afuera', icon: '🍔', label: 'Salir a comer', sub: '$80', limit: 1, when: () => p.money >= 80 || p.age < 18, run: (g) => { if (p.age >= 18) MV.fx.money(g, -80); bump(4, 8); return `Salieron a comer con ${n.first}. ${U.pick(['Pidieron demasiado.', 'El mozo se equivocó con todo y igual dejaron propina.', 'Hablaron tres horas sin mirar el celular.'])}`; } });
+        A({ id: 'comer_afuera', icon: '🍔', label: 'Salir a comer', sub: p.age < 18 ? MV.kin.say(g, 'Pagan tus padres', 'Paga {q}', 'Sin costo para ti') : '$80', limit: 1, when: () => p.money >= 80 || p.age < 18, run: (g) => { if (p.age >= 18) MV.fx.money(g, -80); bump(4, 8); return `Salieron a comer con ${n.first}. ${U.pick(['Pidieron demasiado.', 'El mozo se equivocó con todo y igual dejaron propina.', 'Hablaron tres horas sin mirar el celular.'])}${p.age < 18 ? MV.kin.say(g, ' Pagaron tus padres.', ' Pagó {q}.', ' Invitó la casa.') : ''}`; } });
         A({ id: 'cine_juntos', icon: '🍿', label: 'Ir al cine juntos', sub: '+relación', limit: 1, run: (g) => { bump(3, 7); MV.fx.stat(g, 'happy', 2); return quiet(g, `Fueron al cine con ${n.first}. ${U.pick(['Se durmió a la mitad.', 'Lloraron los dos y fingieron que no.', 'Comentó toda la película. Toda.'])}`); } });
         A({ id: 'gym_juntos', icon: '🏋️', label: 'Ir al gimnasio juntos', sub: '+salud, +relación', limit: 1, run: (g) => { bump(3, 7); MV.fx.stat(g, 'health', 2); n.health = U.clamp(n.health + 2, 0, 100); return `Entrenaron juntos con ${n.first}. Se motivaron mutuamente (y se quejaron mutuamente).`; } });
         A({ id: 'consejo', icon: '🧭', label: 'Pedir un consejo', sub: '+felicidad', limit: 1, run: (g) => { bump(2, 5); MV.fx.stat(g, 'happy', 3); MV.fx.stat(g, 'stress', -4); return `Le pediste consejo a ${n.first}. ${U.pick(['Te dijo justo lo que necesitabas escuchar.', 'Te contó una historia larguísima que, al final, tenía sentido.', 'Su consejo fue "hacé lo que sientas". Gracias.'])}`; } });
@@ -603,7 +603,10 @@
             return `Le pusiste sal al café de ${n.first}. Se rió tanto que casi se ahoga, y juró vengarse con algo peor. Entre ustedes, eso es amor.`;
           }
           return `Le pusiste sal al café de ${n.first}. Se rió (después de escupir).`;
-        } r.rel = U.clamp(r.rel - 8, 0, 100); MV.sys.memory.remember(g, n.id, 'broma'); return `Tu broma a ${n.first} salió fatal. Ahora planea venganza.`; } });
+        } r.rel = U.clamp(r.rel - 8, 0, 100);
+        // Si se lo toma con humor (la personalidad lo da vuelta), no queda recuerdo malo ni se anuncia una venganza.
+        if (MV.sys.persona.has(n, 'divertido')) return `Tu broma no salió como esperabas, pero ${n.first} se rió igual y ya está pensando la revancha.`;
+        MV.sys.memory.remember(g, n.id, 'broma'); return `Tu broma a ${n.first} salió fatal. Ahora planea venganza.`; } });
       // Nada de violencia contra menores: ni contra la otra persona ni, si el jugador es menor, contra quien ataca.
       if (p.age >= 8 && !school && !kid) A({ id: 'atacar', icon: '👊', label: 'Atacar', sub: 'Violencia: mala idea', limit: 1, confirm: `¿Atacar a ${n.first}?`,
         run: (g) => {
@@ -640,7 +643,7 @@
     choices: [
       { t: '🏰 Boda de cuento ($40.000)', when: (g) => g.p.money >= 40000, eff: (g, ctx) => { MV.fx.money(g, -40000); const n = MV.person(g, ctx.target); rels.marry(g, n); MV.fx.stat(g, 'happy', 8); return `Boda espectacular con ${n.first}: fuegos artificiales, 300 invitados y un tío borracho bailando sobre la mesa.`; } },
       { t: '🌿 Boda sencilla ($4.000)', when: (g) => g.p.money >= 4000, eff: (g, ctx) => { MV.fx.money(g, -4000); const n = MV.person(g, ctx.target); rels.marry(g, n); return `Boda íntima y hermosa con ${n.first}. Lloraste en los votos.`; } },
-      { t: '🎰 Escaparse a Las Vegas ($800)', eff: (g, ctx) => { MV.fx.money(g, -800); const n = MV.person(g, ctx.target); rels.marry(g, n); MV.rels(g, 'padre').forEach((x) => { x.r.rel = U.clamp(x.r.rel - 10, 0, 100); }); return `Te casaste con ${n.first} en una capilla de Las Vegas. Los casó un imitador de un cantante famoso. Tu familia no está contenta.`; } },
+      { t: '🎰 Escaparse a Las Vegas ($800)', when: (g) => g.p.money >= 800, eff: (g, ctx) => { MV.fx.money(g, -800); const n = MV.person(g, ctx.target); rels.marry(g, n); MV.rels(g, 'padre').forEach((x) => { x.r.rel = U.clamp(x.r.rel - 10, 0, 100); }); return `Te casaste con ${n.first} en una capilla de Las Vegas. Los casó un imitador de un cantante famoso. Tu familia no está contenta.`; } },
       { t: '🏛️ Solo el registro civil', eff: (g, ctx) => { const n = MV.person(g, ctx.target); rels.marry(g, n); return `Te casaste con ${n.first} en el registro civil. Firma, foto y empanadas.`; } }
     ]
   });
@@ -670,7 +673,7 @@
     choices: [
       { t: '💑 Proponer que sean pareja', when: (g) => !MV.partner(g), eff: (g, ctx) => { const n = MV.person(g, ctx.target); MV.addRel(g, n, 'pareja', U.int(55, 80)); MV.fx.stat(g, 'happy', 8); return `Le propusiste a ${n.first} que sean pareja y dijo que sí. Ahora salen.`; } },
       { t: '🤫 Seguir viéndose en secreto', when: (g) => !!MV.partner(g), eff: (g, ctx) => { const n = MV.person(g, ctx.target); MV.addRel(g, n, 'amante', U.int(45, 70)); MV.fx.stat(g, 'karma', -3); return `${n.first} y tú acordaron seguir viéndose. En secreto. ${MV.partner(g).n.first} no sabe nada... todavía.`; } },
-      { t: '🤝 Quedar como amigos', eff: (g, ctx) => { const n = MV.person(g, ctx.target); MV.addRel(g, n, 'amigo', U.int(40, 65)); return `Quedaron como amigos con ${n.first}. Raro, pero funciona.`; } },
+      { t: '🤝 Quedar como amigos', eff: (g, ctx) => { const n = MV.person(g, ctx.target); MV.addRel(g, n, 'amigo', U.int(40, 65)); return `Quedaron como ${bothWomen(g.p, n) ? 'amigas' : 'amigos'} con ${n.first}. Raro, pero funciona.`; } },
       { t: '👋 Solo fue una noche', eff: (g, ctx) => { const n = MV.person(g, ctx.target); if (U.chance(0.06) && MV.sys.memory.makeStalker(g, n, 'noche')) return `Se despidieron con un abrazo. ${n.first} no se lo tomó como una despedida.`; return `Se despidieron con un abrazo. ${n.first} será un buen recuerdo (o una anécdota).`; } }
     ]
   });

@@ -25,6 +25,18 @@
   /** ¿Puede ir contigo de viaje? Los amigos, desde los 16, y un adulto no se lleva a un amigo menor. La familia sí. */
   const canTravel = (p, r, n) => r.type !== 'amigo' || (n.age >= 16 && !(p.age >= 18 && n.age < 18));
 
+  /** Sin plata, un adulto no puede pagarlo. A un menor se lo pagan en casa. */
+  const broke = (cost) => (g) => (g.p.age >= 18 && g.p.money < cost ? `No te alcanza: necesitas ${U.money(cost)}.` : null);
+  const paid = (g) => (g.p.age < 18 ? MV.kin.say(g, ' Pagaron tus padres.', ' Pagó {q}.', ' No te cobraron nada.') : '');
+  /** La travesura del pelo: a un hermano o hermana si tienes; si no, a tu gato o al del vecino. */
+  const haircut = (g) => {
+    const s = MV.rels(g, 'hermano')[0];
+    if (s) return { label: `Cortarle el pelo a tu ${U.gw(s.n.gender, 'hermano', 'hermana')}`, done: `Le cortaste el flequillo a tu ${U.gw(s.n.gender, 'hermano', 'hermana')} ${s.n.first}. Parece un hongo.` };
+    const c = MV.rels(g, 'mascota').find((x) => x.n.species === 'gato');
+    const cat = c ? U.gw(c.n.gender, 'tu gato', 'tu gata') : 'el gato del vecino';
+    return { label: `Cortarle el pelo ${c ? 'a ' + cat : 'al gato del vecino'}`, done: `Le cortaste el flequillo ${c ? 'a ' + cat : 'al gato del vecino'}. Parece un hongo con bigotes.` };
+  };
+
   // ——— Cosas de niños ———
   A({ id: 'jugar_afuera', cat: 'infancia', icon: '🌳', label: 'Jugar afuera', sub: '+salud, +felicidad', limit: 3,
     run: (g) => { fx.stat(g, 'health', U.int(1, 3)); fx.stat(g, 'happy', U.int(2, 5)); fx.skill(g, 'deporte', 1); return U.pick(['Jugaste a la pelota hasta que se hizo de noche.', 'Trepaste un árbol. Bajar fue otra historia.', 'Encontraste un bicho rarísimo y lo adoptaste por 10 minutos.', 'Jugaste a la mancha con los vecinos. Hiciste trampa.']); } });
@@ -33,9 +45,9 @@
   A({ id: 'dibujos', cat: 'infancia', icon: '📺', label: 'Ver dibujos animados', sub: '+felicidad', limit: 2,
     run: (g) => { fx.stat(g, 'happy', U.int(2, 4)); return U.pick(['Viste dibujos toda la mañana en pijama. Vida perfecta.', 'Viste el mismo episodio 14 veces. Te lo sabes de memoria.', 'Los dibujos te enseñaron una lección de amistad. Y una canción pegadiza.']); } });
   A({ id: 'travesura', cat: 'infancia', icon: '😈', label: 'Hacer una travesura', sub: 'Elige tu caos', limit: 2,
-    opts: (g) => [{ id: 'pared', icon: '🖍️', label: 'Dibujar en la pared' }, { id: 'llaves', icon: '🔑', label: MV.kin.say(g, 'Esconder las llaves de tus padres', 'Esconder las llaves de {q}', 'Esconder las llaves de casa') }, { id: 'gato', icon: '✂️', label: 'Cortarle el pelo al gato (o a tu hermano)' }, { id: 'timbre', icon: '🔔', label: 'Tocar timbres y salir corriendo' }],
+    opts: (g) => [{ id: 'pared', icon: '🖍️', label: 'Dibujar en la pared' }, { id: 'llaves', icon: '🔑', label: MV.kin.say(g, 'Esconder las llaves de tus padres', 'Esconder las llaves de {q}', 'Esconder las llaves de casa') }, { id: 'gato', icon: '✂️', label: haircut(g).label }, { id: 'timbre', icon: '🔔', label: 'Tocar timbres y salir corriendo' }],
     run: (g, o) => { fx.stat(g, 'karma', -1); fx.stat(g, 'happy', U.int(2, 5)); const caught = U.chance(0.5); if (caught) MV.rels(g, 'padre').forEach((x) => { x.r.rel = U.clamp(x.r.rel - 5, 0, 100); });
-      const t = { pared: `Dibujaste un mural en la pared del living. ${MV.kin.mom(g) ? 'Tu madre no apreció' : 'Nadie en casa apreció'} el arte.`, llaves: MV.kin.say(g, 'Escondiste las llaves. Tus padres llegaron tarde al trabajo. Nunca lo supieron.', 'Escondiste las llaves. {Q} llegó tarde al trabajo. Nunca lo supo.', 'Escondiste las llaves. Medio edificio llegó tarde al trabajo. Nunca lo supieron.'), gato: 'Le cortaste el flequillo a tu hermano. Parece un hongo.', timbre: 'Tocaste todos los timbres de la cuadra y huiste. Adrenalina pura.' }[o];
+      const t = { pared: `Dibujaste un mural en la pared del living. ${MV.kin.mom(g) ? 'Tu madre no apreció' : 'Nadie en casa apreció'} el arte.`, llaves: MV.kin.say(g, 'Escondiste las llaves. Tus padres llegaron tarde al trabajo. Nunca lo supieron.', 'Escondiste las llaves. {Q} llegó tarde al trabajo. Nunca lo supo.', 'Escondiste las llaves. Medio edificio llegó tarde al trabajo. Nunca lo supieron.'), gato: haircut(g).done, timbre: 'Tocaste todos los timbres de la cuadra y huiste. Adrenalina pura.' }[o];
       return t + (caught ? ' Te atraparon y te castigaron.' : ''); } });
   A({ id: 'leer_cuentos', cat: 'infancia', icon: '📕', label: 'Leer un libro de cuentos', sub: '+inteligencia', limit: 2,
     run: (g) => { fx.stat(g, 'smarts', U.int(1, 3)); return U.pick(['Leíste un libro de dragones. Ahora quieres uno.', 'Leíste un libro de piratas y te pusiste un parche todo el día.', 'Leíste una enciclopedia de dinosaurios. Sabes más que tu maestra.']); } });
@@ -64,17 +76,17 @@
     run: (g) => { fx.skill(g, 'deporte', 3); fx.stat(g, 'health', U.int(2, 4));
       if (U.chance(0.04)) { MV.sys.health.add(g, 'fractura'); return 'En el kilómetro 30 tu pie dijo basta. Terminaste en ambulancia, pero con la medalla.'; }
       fx.stat(g, 'happy', U.int(6, 10)); if (U.chance(0.1)) fx.stat(g, 'fame', 1);
-      return U.pick(['Terminaste el maratón en 4 horas y 12 minutos. Lloraste en la meta.', 'Corriste los 42 km. Ahora caminas como un pingüino, pero orgulloso.', 'Te pasó un señor de 70 años disfrazado de banana. Igual llegaste.']); } });
+      return U.pick(['Terminaste el maratón en 4 horas y 12 minutos. Lloraste en la meta.', 'Corriste los 42 km. Ahora caminas como un pingüino, pero con orgullo.', 'Te pasó un señor de 70 años disfrazado de banana. Igual llegaste.']); } });
   A({ id: 'gimnasio', cat: 'mente', icon: '🏋️', label: 'Ir al gimnasio', sub: '+salud, +apariencia', minAge: 13, limit: 3,
     run: (g) => { fx.stat(g, 'health', U.int(1, 4)); fx.stat(g, 'looks', U.int(0, 2)); fx.stat(g, 'stress', -3); fx.skill(g, 'deporte', 2);
       if (U.chance(0.04)) { MV.sys.health.add(g, 'fractura'); return 'Intentaste levantar más peso del que podías. Crack.'; }
-      return U.pick(['Fuiste al gimnasio y te sacaste 40 selfies.', 'Hiciste piernas. Mañana no podrás bajar escaleras.', 'Un señor de 70 años levantó más peso que tú. Humildad.', 'Entrenaste fuerte. Te sientes un semidiós (con calambres).']); } });
+      return U.pick(['Fuiste al gimnasio y te sacaste 40 selfies.', 'Hiciste piernas. Mañana no podrás bajar escaleras.', 'Un señor de 70 años levantó más peso que tú. Humildad.', `Entrenaste fuerte. Te sientes ${U.gw(g.p.gender, 'un semidiós', 'una semidiosa')} (con calambres).`]); } });
   A({ id: 'correr', cat: 'mente', icon: '🏃', label: 'Salir a correr', sub: '+salud', minAge: 10, limit: 3,
     run: (g) => { fx.stat(g, 'health', U.int(1, 3)); fx.stat(g, 'stress', -4); fx.skill(g, 'deporte', 1); return U.pick(['Corriste 5 km. Bueno, 3. Bueno, caminaste.', 'Un perro te persiguió y batiste tu récord personal.', 'Corriste al amanecer. Te sientes protagonista de película.']); } });
   A({ id: 'meditar', cat: 'mente', icon: '🧘', label: 'Meditar', sub: '-estrés, +karma', minAge: 8, limit: 2,
-    run: (g) => { fx.stat(g, 'stress', -U.int(6, 12)); fx.stat(g, 'happy', U.int(1, 4)); fx.stat(g, 'karma', 1); return U.pick(['Meditaste 20 minutos. Pensaste en pizza 19 de ellos.', 'Alcanzaste la paz interior. Duró hasta que sonó el teléfono.', 'Hiciste yoga. Te quedaste trabado en una postura.']); } });
+    run: (g) => { fx.stat(g, 'stress', -U.int(6, 12)); fx.stat(g, 'happy', U.int(1, 4)); fx.stat(g, 'karma', 1); return U.pick(['Meditaste 20 minutos. Pensaste en pizza 19 de ellos.', 'Alcanzaste la paz interior. Duró hasta que sonó el teléfono.', `Hiciste yoga. Te quedaste ${U.gw(g.p.gender, 'trabado', 'trabada')} en una postura.`]); } });
   A({ id: 'biblioteca', cat: 'mente', icon: '📚', label: 'Ir a la biblioteca', sub: '+inteligencia', minAge: 6, limit: 3,
-    run: (g) => { fx.stat(g, 'smarts', U.int(1, 3)); return U.pick(['Leíste sobre agujeros negros. Ahora tienes una crisis existencial.', 'Leíste una novela entera en una tarde.', 'Te quedaste dormido en la sección de filosofía. Muy apropiado.', 'Aprendiste algo nuevo que nadie te preguntará nunca.']); } });
+    run: (g) => { fx.stat(g, 'smarts', U.int(1, 3)); return U.pick(['Leíste sobre agujeros negros. Ahora tienes una crisis existencial.', 'Leíste una novela entera en una tarde.', `Te quedaste ${U.gw(g.p.gender, 'dormido', 'dormida')} en la sección de filosofía. Muy apropiado.`, 'Aprendiste algo nuevo que nadie te preguntará nunca.']); } });
   A({ id: 'dieta', cat: 'mente', icon: '🥗', label: 'Hacer dieta', sub: '+salud, +apariencia, -felicidad', minAge: 14, limit: 1,
     run: (g) => { fx.stat(g, 'health', U.int(1, 4)); fx.stat(g, 'looks', U.int(1, 3)); fx.stat(g, 'happy', -U.int(1, 4)); return U.pick(['Comiste ensalada todo el mes. Sueñas con milanesas.', 'Dejaste el azúcar. Ahora odias a todo el mundo, pero te ves bien.']); } });
   A({ id: 'club_deporte', cat: 'mente', icon: '🏟️', label: 'Entrenar en un club deportivo', sub: 'Elige un deporte (cuota anual)', minAge: 18, limit: 1,
@@ -100,19 +112,24 @@
           const T = MV.sys.health.TIERS[t];
           const ins = MV.sys.insurance.healthFactor(g) < 1;
           const cost = g.p.age < 18 ? 0 : Math.round(C.cost * T.cost * MV.sys.insurance.healthFactor(g));
-          out.push({ id: c.id + '|' + t, icon: C.icon, label: `${C.name}: ${T.name}`, sub: g.p.age < 18 ? MV.kin.say(g, 'Pagan tus padres', 'Paga {q}', 'Sin costo para ti') : `${U.money(cost)}${ins ? ' (con seguro)' : ''}` });
+          out.push({ id: c.id + '|' + t, cost, icon: C.icon, label: `${C.name}: ${T.name}`, sub: g.p.age < 18 ? MV.kin.say(g, 'Pagan tus padres', 'Paga {q}', 'Sin costo para ti') : `${U.money(cost)}${ins ? ' (con seguro)' : ''}` });
         });
       });
       return out;
     },
+    check: (g, o) => {
+      if (o == null || g.p.age < 18) return null;
+      const [id, tier] = String(o).split('|'), C = MV.CONDITIONS[id], T = MV.sys.health.TIERS[tier];
+      return C && T ? broke(Math.round(C.cost * T.cost * MV.sys.insurance.healthFactor(g)))(g) : null;
+    },
     run: (g, o) => { const [id, tier] = String(o).split('|'); return MV.sys.health.treat(g, id, tier); } });
-  A({ id: 'chequeo', cat: 'salud', icon: '🩻', label: 'Chequeo médico general', sub: '$200 · prevenir', limit: 1,
-    run: (g) => { if (g.p.age >= 18) fx.money(g, -200); fx.stat(g, 'health', U.int(1, 3)); fx.stat(g, 'stress', -2); if (g.p.age > 40 && U.chance(0.15)) { const c = U.pick(['hipertension', 'diabetes', 'cardiopatia']); MV.sys.health.add(g, c); return 'El chequeo detectó algo a tiempo. Mejor saberlo.'; } return U.pick(['El médico dijo que estás "bien para tu edad". No sabes cómo tomarlo.', 'Todo en orden. El médico te recetó "caminar más".', 'Te pesaron. No hablemos de eso.']); } });
-  A({ id: 'psicologo', cat: 'salud', icon: '🛋️', label: 'Ir al psicólogo', sub: '$600 · -estrés, cura emocional', minAge: 8, limit: 2,
+  A({ id: 'chequeo', cat: 'salud', icon: '🩻', label: 'Chequeo médico general', sub: '$200 · prevenir', limit: 1, check: broke(200),
+    run: (g) => { if (g.p.age >= 18) fx.money(g, -200); fx.stat(g, 'health', U.int(1, 3)); fx.stat(g, 'stress', -2); if (g.p.age > 40 && U.chance(0.15)) { const c = U.pick(['hipertension', 'diabetes', 'cardiopatia']); MV.sys.health.add(g, c); return 'El chequeo detectó algo a tiempo. Mejor saberlo.' + paid(g); } return U.pick(['El médico dijo que estás "bien para tu edad". No sabes cómo tomarlo.', 'Todo en orden. El médico te recetó "caminar más".', 'Te pesaron. No hablemos de eso.']) + paid(g); } });
+  A({ id: 'psicologo', cat: 'salud', icon: '🛋️', label: 'Ir al psicólogo', sub: '$600 · -estrés, cura emocional', minAge: 8, limit: 2, check: broke(600),
     run: (g) => { if (g.p.age >= 18) fx.money(g, -600); fx.stat(g, 'stress', -U.int(8, 15)); fx.stat(g, 'happy', U.int(2, 6));
       const emo = g.p.conds.find((c) => ['depresion', 'ansiedad', 'insomnio'].includes(c.id));
-      if (emo && U.chance(0.4)) { MV.sys.health.remove(g, emo.id); return `La terapia funcionó: superaste tu ${MV.CONDITIONS[emo.id].name.toLowerCase()}.`; }
-      return U.pick([`Hablaste de tu infancia durante una hora. Todo es culpa de ${MV.kin.mom(g) ? 'tu madre' : 'tu infancia'}, al parecer.`, 'Tu psicólogo te dijo "¿y eso cómo te hace sentir?" 12 veces. Funcionó.', 'Lloraste en terapia. Saliste más liviano.']); } });
+      if (emo && U.chance(0.4)) { MV.sys.health.remove(g, emo.id); return `La terapia funcionó: superaste tu ${MV.CONDITIONS[emo.id].name.toLowerCase()}.${paid(g)}`; }
+      return U.pick([`Hablaste de tu infancia durante una hora. Todo es culpa de ${MV.kin.mom(g) ? 'tu madre' : 'tu infancia'}, al parecer.`, 'Tu psicólogo te dijo "¿y eso cómo te hace sentir?" 12 veces. Funcionó.', `Lloraste en terapia. Saliste más ${U.gw(g.p.gender, 'liviano', 'liviana')}.`]) + paid(g); } });
   A({ id: 'cirugia', cat: 'salud', icon: '💉', label: 'Cirugía estética', sub: 'Riesgosa', minAge: 18, limit: 1,
     opts: (g) => [{ id: 'nariz', icon: '👃', label: 'Rinoplastia ($6.000)', c: 6000 }, { id: 'botox', icon: '💉', label: 'Bótox ($1.500)', c: 1500 }, { id: 'lipo', icon: '🩱', label: 'Liposucción ($9.000)', c: 9000 }, { id: 'total', icon: '✨', label: 'Rejuvenecimiento total ($40.000)', c: 40000 }].filter((o) => g.p.money >= o.c),
     run: (g, o) => {
@@ -122,13 +139,13 @@
       fx.stat(g, 'looks', U.int(gain[0], gain[1])); fx.stat(g, 'happy', 6);
       return U.pick(['La cirugía fue un éxito. Tu reflejo te guiña el ojo.', 'Quedaste espectacular. Tus amigos preguntan si te "hiciste algo". Lo niegas.']);
     } });
-  A({ id: 'rehab', cat: 'salud', icon: '🌱', label: 'Ir a rehabilitación', sub: '$5.000 · combatir adicciones', minAge: 14, limit: 1, when: (g) => Math.max.apply(null, Object.values(g.p.addic)) >= 20,
+  A({ id: 'rehab', cat: 'salud', icon: '🌱', label: 'Ir a rehabilitación', sub: '$5.000 · combatir adicciones', minAge: 14, limit: 1, check: broke(5000), when: (g) => Math.max.apply(null, Object.values(g.p.addic)) >= 20,
     opts: (g) => Object.keys(g.p.addic).filter((k) => g.p.addic[k] >= 20).map((k) => ({ id: k, icon: { alcohol: '🍺', drogas: '💊', apuestas: '🎰', tabaco: '🚬' }[k], label: `Adicción: ${k} (${Math.round(g.p.addic[k])})` })),
     run: (g, k) => {
       if (g.p.age >= 18) fx.money(g, -5000);
-      if (U.chance(0.55 + g.p.stats.smarts / 400)) { const was = g.p.addic[k]; g.p.addic[k] = U.int(0, 8); fx.stat(g, 'health', U.int(3, 10)); fx.stat(g, 'happy', 6); if (was >= 50) MV.ach.unlock(g, 'rehab'); return `Completaste la rehabilitación por ${k}. Un día a la vez.`; }
+      if (U.chance(0.55 + g.p.stats.smarts / 400)) { const was = g.p.addic[k]; g.p.addic[k] = U.int(0, 8); fx.stat(g, 'health', U.int(3, 10)); fx.stat(g, 'happy', 6); if (was >= 50) MV.ach.unlock(g, 'rehab'); return `Completaste la rehabilitación por ${k}. Un día a la vez.${paid(g)}`; }
       g.p.addic[k] = Math.max(0, g.p.addic[k] - 15);
-      return 'Te escapaste de rehabilitación por una ventana del baño. Algo avanzaste, igual.';
+      return 'Te escapaste de rehabilitación por una ventana del baño. Algo avanzaste, igual.' + paid(g);
     } });
 
   // ——— Amor y amistad ———
@@ -136,15 +153,15 @@
     run: (g) => { const n = MV.sys.rels.candidate(g); MV.EV.push(g, 'match', { target: n.id }, true); return ''; } });
   A({ id: 'conocer_teen', cat: 'amor', icon: '💌', label: 'Declararte a alguien de la escuela', sub: 'Valentía adolescente', minAge: 14, maxAge: 17, limit: 1, when: (g) => !MV.partner(g),
     run: (g) => { const n = MV.sys.rels.candidate(g); if (U.chance(0.3 + g.p.stats.looks / 250 + g.p.skills.carisma / 300)) return MV.sys.rels.startDating(g, n); delete g.people[n.id]; fx.stat(g, 'happy', -6); return U.pick(['Te declaraste con una carta. La leyó en voz alta frente a todo el curso.', 'Le dijiste lo que sentías y respondió "ay, qué tierno". Derrota.', 'Te temblaba la voz tanto que no se entendió nada. Lo intentarás otro año.']); } });
-  A({ id: 'discoteca', cat: 'amor', icon: '🪩', label: 'Ir a la discoteca', sub: 'La noche es joven', minAge: 18, limit: 2,
+  A({ id: 'discoteca', cat: 'amor', icon: '🪩', label: 'Ir a la discoteca', sub: 'Hasta $120', minAge: 18, limit: 2, check: broke(120),
     opts: (g) => [{ id: 'bailar', icon: '💃', label: 'Bailar toda la noche' }, { id: 'beber', icon: '🍸', label: 'Beber hasta olvidar' }, { id: 'ligar', icon: '😏', label: 'Buscar compañía para esta noche' }, { id: 'pastilla', icon: '💊', label: 'Aceptar "algo" de un desconocido' }],
     run: (g, o) => {
       const p = g.p; fx.money(g, -U.int(30, 120));
       if (o === 'bailar') { fx.stat(g, 'happy', U.int(3, 7)); fx.stat(g, 'health', 1); if (U.chance(0.25)) { const n = MV.sys.rels.candidate(g); MV.addRel(g, n, 'amigo', U.int(45, 70)); return `Bailaste como si nadie te viera. ${n.first} te vio y ahora es tu amig${U.gw(n.gender, 'o', 'a')}.`; } return U.pick(['Bailaste reguetón, cumbia y una canción de los 80 que nadie más conocía.', 'Inventaste un paso de baile. Tres personas lo copiaron.']); }
-      if (o === 'beber') { fx.addic(g, 'alcohol', U.int(5, 10)); fx.stat(g, 'happy', U.int(2, 6)); fx.stat(g, 'health', -U.int(1, 3)); if (U.chance(0.1)) { fx.stat(g, 'health', -8); return 'Bebiste tanto que terminaste en una ambulancia. Los paramédicos te conocen.'; } return U.pick(['Despertaste abrazado a un inodoro ajeno.', 'No recuerdas nada, pero tienes 38 fotos con un señor disfrazado de pollo.', 'Bebiste, cantaste y lloraste por tu ex. Noche completa.']); }
+      if (o === 'beber') { fx.addic(g, 'alcohol', U.int(5, 10)); fx.stat(g, 'happy', U.int(2, 6)); fx.stat(g, 'health', -U.int(1, 3)); if (U.chance(0.1)) { fx.stat(g, 'health', -8); return 'Bebiste tanto que terminaste en una ambulancia. Los paramédicos te conocen.'; } return U.pick([`Despertaste ${U.gw(p.gender, 'abrazado', 'abrazada')} a un inodoro ajeno.`, 'No recuerdas nada, pero tienes 38 fotos con un señor disfrazado de pollo.', 'Bebiste, cantaste y lloraste por tu ex. Noche completa.']); }
       if (o === 'ligar') {
         const n = MV.sys.rels.candidate(g);
-        if (!U.chance(0.3 + p.stats.looks / 200 + p.skills.carisma / 300)) { delete g.people[n.id]; fx.stat(g, 'happy', -3); return 'Intentaste ligar toda la noche. Volviste a casa con un kebab.'; }
+        if (!U.chance(0.3 + p.stats.looks / 200 + p.skills.carisma / 300)) { delete g.people[n.id]; fx.stat(g, 'happy', -3); return 'Intentaste conquistar a alguien toda la noche. Volviste a casa con un kebab.'; }
         fx.stat(g, 'happy', U.int(4, 8)); fx.stat(g, 'stress', -4); p.counters.ligues = (p.counters.ligues || 0) + 1;
         const partner = MV.partner(g);
         let caught = '';
@@ -162,10 +179,10 @@
       return 'Bailaste 8 horas seguidas y abrazaste a 40 desconocidos. Mañana será terrible.';
     } });
   A({ id: 'amigos_buscar', cat: 'amor', icon: '🤝', label: 'Buscar nuevos amigos', sub: 'Club, gimnasio, vecinos...', minAge: 13, limit: 2,
-    run: (g) => { const p = g.p; if (!U.chance(0.45 + p.skills.carisma / 200)) { fx.stat(g, 'happy', -2); return U.pick(['Fuiste a un club de lectura. Eras el único que leyó el libro.', 'Saludaste a un vecino. Cerró la puerta.']); } const n = MV.newNPC(g, { age: U.clamp(p.age + U.int(-6, 6), 13, 99), country: p.country }); MV.addRel(g, n, 'amigo', U.int(45, 70)); fx.skill(g, 'carisma', 2); return `Conociste a ${MV.fullName(n)} ${U.pick(['en una clase de cerámica', 'en la fila del banco', 'en un grupo de senderismo', 'peleando por el último pan'])}. Ahora son amig${U.gw(n.gender, 'os', 'as')}.`; } });
+    run: (g) => { const p = g.p; if (!U.chance(0.45 + p.skills.carisma / 200)) { fx.stat(g, 'happy', -2); return U.pick([`Fuiste a un club de lectura. Eras ${U.gw(p.gender, 'el único', 'la única')} que leyó el libro.`, 'Saludaste a un vecino. Cerró la puerta.']); } const n = MV.newNPC(g, { age: U.clamp(p.age + U.int(-6, 6), 13, 99), country: p.country }); MV.addRel(g, n, 'amigo', U.int(45, 70)); fx.skill(g, 'carisma', 2); return `Conociste a ${MV.fullName(n)} ${U.pick(['en una clase de cerámica', 'en la fila del banco', 'en un grupo de senderismo', 'peleando por el último pan'])}. Ahora son amig${p.gender === 'f' && n.gender === 'f' ? 'as' : 'os'}.`; } });
   A({ id: 'adoptar_mascota', cat: 'amor', icon: '🐾', label: 'Adoptar una mascota', sub: 'Un amigo para siempre', minAge: 18, limit: 2,
     opts: (g) => Object.keys(MV.SPECIES).filter((k) => !MV.SPECIES[k].mythic && g.p.money >= MV.SPECIES[k].price).map((k) => ({ id: k, icon: MV.SPECIES[k].icon, label: MV.SPECIES[k].name, sub: U.money(MV.SPECIES[k].price) })),
-    run: (g, k) => { const S = MV.SPECIES[k]; fx.money(g, -S.price); const pet = MV.newPet(g, k); MV.addRel(g, pet, 'mascota', U.int(60, 90)); fx.stat(g, 'happy', 8); MV.ach.check(g); return `Adoptaste ${U.gw(pet.gender, 'un', 'una')} ${S.name.toLowerCase()} y le pusiste ${pet.first}. ${U.pick(['Ya rompió algo.', 'Te ama incondicionalmente (o al menos a tu comida).', 'Es lo mejor que te pasó este año.'])}`; } });
+    run: (g, k) => { const S = MV.SPECIES[k]; fx.money(g, -S.price); const pet = MV.newPet(g, k); MV.addRel(g, pet, 'mascota', U.int(60, 90)); fx.stat(g, 'happy', 8); MV.ach.check(g); return `Adoptaste ${MV.petNoun(pet)} y le pusiste ${pet.first}. ${U.pick(['Ya rompió algo.', 'Te ama incondicionalmente (o al menos a tu comida).', 'Es lo mejor que te pasó este año.'])}`; } });
   A({ id: 'adoptar_hijo', cat: 'amor', icon: '👶', label: 'Adoptar un hijo', sub: '$8.000 · trámite largo', minAge: 25, limit: 1, when: (g) => g.p.money >= 8000,
     run: (g) => { if (U.chance(g.p.record.length ? 0.15 : 0.6)) { fx.money(g, -8000); const pt = MV.partner(g); return MV.sys.rels.birth(g, pt ? pt.n : null, true); } return 'La agencia de adopción rechazó tu solicitud. Dijeron que tu departamento "huele a soltería".'; } });
 
@@ -238,7 +255,7 @@
       return U.pick(['Desafinaste tanto que el DJ te bajó el volumen. Te divertiste igual.', 'Elegiste una canción de 9 minutos. A los 4 ya nadie te escuchaba.', 'Cantaste con los ojos cerrados. Al abrirlos, el bar estaba vacío.']); } });
   A({ id: 'escape_room', cat: 'ocio', icon: '🔐', label: 'Hacer un escape room', sub: '$60 · 60 minutos para salir', minAge: 12, limit: 1, when: (g) => g.p.money >= 60,
     run: (g) => { fx.money(g, -60); fx.stat(g, 'smarts', U.int(1, 2));
-      if (U.chance(0.25 + g.p.stats.smarts / 160)) { fx.stat(g, 'happy', U.int(5, 8)); return U.pick(['Saliste con 3 minutos de sobra. Te sacaron una foto con un cartel de "genios".', 'Descifraste el último candado tú solo. Tus amigos te miran distinto.']); }
+      if (U.chance(0.25 + g.p.stats.smarts / 160)) { fx.stat(g, 'happy', U.int(5, 8)); return U.pick(['Saliste con 3 minutos de sobra. Te sacaron una foto con un cartel de "genios".', `Descifraste el último candado sin ayuda. Tus amigos te miran distinto.`]); }
       fx.stat(g, 'happy', U.int(1, 3));
       return U.pick(['No saliste. El encargado te abrió la puerta con cara de lástima.', 'Pasaste 40 minutos intentando abrir un cajón que era decorativo.']); } });
   A({ id: 'refugio', cat: 'ocio', icon: '🐾', label: 'Voluntariado en un refugio de animales', sub: '+karma, muchos pelos', minAge: 12, limit: 1,
@@ -253,14 +270,14 @@
   A({ id: 'estrellas', cat: 'ocio', icon: '🔭', label: 'Observar las estrellas', sub: 'Gratis · -estrés', minAge: 6, limit: 1,
     run: (g) => { fx.stat(g, 'stress', -4); fx.stat(g, 'smarts', 1); fx.stat(g, 'happy', 2);
       if (U.chance(0.05)) { fx.stat(g, 'happy', 4); return 'Viste una estrella fugaz y pediste un deseo. No lo vas a contar, por las dudas.'; }
-      return U.pick(['Encontraste la Cruz del Sur (o un avión, no estás seguro).', 'Te acostaste en el pasto a mirar el cielo. Te sentiste chiquito y en paz.', 'Bajaste una app de constelaciones. Ahora todo te parece un cucharón.']); } });
+      return U.pick([`Encontraste la Cruz del Sur (o un avión, no estás ${U.gw(g.p.gender, 'seguro', 'segura')}).`, `Te acostaste en el pasto a mirar el cielo. Te sentiste ${U.gw(g.p.gender, 'chiquito', 'chiquita')} y en paz.`, 'Bajaste una app de constelaciones. Ahora todo te parece un cucharón.']); } });
   A({ id: 'retiro_descanso', cat: 'ocio', icon: '🧖', label: 'Retiro de descanso', sub: '$3.000 · spa, silencio y cero celular', minAge: 18, limit: 1, when: (g) => g.p.money >= 3000,
     run: (g) => { fx.money(g, -3000); fx.stat(g, 'stress', -U.int(25, 40)); fx.stat(g, 'health', U.int(2, 5)); fx.stat(g, 'happy', U.int(4, 8));
       return U.pick(['Pasaste una semana en un spa de montaña. Te dieron una bata y te sacaron el celular. Volviste a nacer.', 'Hiciste un retiro de silencio. El tercer día hablaste con una piedra, pero volviste en paz.', 'Fuiste a unas termas. Saliste tan relajad' + U.gw(g.p.gender, 'o', 'a') + ' que olvidaste dónde estacionaste.']); } });
   A({ id: 'plantar_arboles', cat: 'ocio', icon: '🌱', label: 'Plantar árboles', sub: '$200 · +karma', minAge: 12, limit: 2, when: (g) => g.p.money >= 200,
     run: (g) => { fx.money(g, -200); fx.stat(g, 'karma', U.int(2, 5)); fx.stat(g, 'happy', U.int(1, 3)); fx.stat(g, 'stress', -2);
       if (U.chance(0.08)) { const pet = MV.sys.mythic.grant(g, 'guardian'); if (pet) return `Mientras plantabas, salió de entre las raíces una criaturita de musgo con cejas enormes. Se llama ${pet.first}, habla por los árboles y decidió mudarse contigo para vigilarte.`; }
-      return U.pick(['Plantaste diez árboles. Uno ya tiene un pájaro. Te sientes madre o padre de un bosque.', 'Plantaste un árbol y le pusiste nombre. Lo vas a visitar más que a tu familia.', 'Plantaste árboles con una ONG. Te dieron una gorra y una ampolla.']); } });
+      return U.pick([`Plantaste diez árboles. Uno ya tiene un pájaro. Te sientes ${U.gw(g.p.gender, 'el padre', 'la madre')} de un bosque.`, 'Plantaste un árbol y le pusiste nombre. Lo vas a visitar más que a tu familia.', 'Plantaste árboles con una ONG. Te dieron una gorra y una ampolla.']); } });
   A({ id: 'gato_callejero', cat: 'ocio', icon: '🐈', label: 'Recoger un gato callejero', sub: 'Gratis · elige la edad', minAge: 12, limit: 2,
     opts: () => Object.keys(MV.STRAY_AGES).map((k) => ({ id: k, icon: MV.STRAY_AGES[k].icon, label: MV.STRAY_AGES[k].label, sub: MV.STRAY_AGES[k].sub })),
     run: (g, k) => {
@@ -281,11 +298,11 @@
     run: (g) => { fx.stat(g, 'karma', U.int(1, 4)); fx.stat(g, 'happy', U.int(1, 4)); fx.stat(g, 'stress', -4); return U.pick(['Fuiste a misa. Te dormiste en el sermón.', 'Rezaste por dinero. Ya veremos.', 'Encendiste una vela por tu familia. Casi incendias el banco.']); } });
   A({ id: 'videojuegos', cat: 'ocio', icon: '🎮', label: 'Jugar videojuegos', sub: '+felicidad, -estrés', minAge: 6, limit: 3,
     run: (g) => { fx.stat(g, 'happy', U.int(2, 5)); fx.stat(g, 'stress', -4); fx.skill(g, 'programacion', U.chance(0.3) ? 1 : 0); return U.pick(['Jugaste 9 horas seguidas. El sol es un rumor.', 'Un niño de 9 años te insultó en línea. Perdiste.', 'Ganaste una partida épica. Nadie lo vio.', 'Construiste una ciudad virtual más ordenada que tu cuarto.']); } });
-  A({ id: 'concierto', cat: 'ocio', icon: '🎸', label: 'Ir a un concierto', sub: '$120', minAge: 12, limit: 2,
-    run: (g) => { fx.money(g, g.p.age >= 18 ? -120 : 0); fx.stat(g, 'happy', U.int(4, 8)); fx.skill(g, 'musica', 1); return U.pick(['Gritaste todas las canciones. Te quedaste sin voz tres días.', 'Viste el concierto a través de la pantalla del celular del de adelante.', 'El cantante te señaló. Seguramente era a otro, pero igual.']); } });
-  A({ id: 'cine', cat: 'ocio', icon: '🍿', label: 'Ir al cine', sub: '$20', minAge: 8, limit: 2,
-    run: (g) => { if (g.p.age >= 18) fx.money(g, -20); fx.stat(g, 'happy', U.int(2, 4)); return U.pick(['Viste una película de superhéroes. Había 12 escenas post-créditos.', 'Viste una de terror. Dormiste con la luz prendida.', 'Viste una película de arte. Duraba 4 horas. Era en blanco y negro. Sobre un pato.']); } });
-  A({ id: 'bar', cat: 'ocio', icon: '🍺', label: 'Ir a un bar', sub: 'Socializar con alcohol', minAge: 18, limit: 2,
+  A({ id: 'concierto', cat: 'ocio', icon: '🎸', label: 'Ir a un concierto', sub: '$120', minAge: 12, limit: 2, check: broke(120),
+    run: (g) => { fx.money(g, g.p.age >= 18 ? -120 : 0); fx.stat(g, 'happy', U.int(4, 8)); fx.skill(g, 'musica', 1); return U.pick(['Gritaste todas las canciones. Te quedaste sin voz tres días.', 'Viste el concierto a través de la pantalla del celular del de adelante.', 'El cantante te señaló. Seguramente era a otra persona, pero igual.']) + paid(g); } });
+  A({ id: 'cine', cat: 'ocio', icon: '🍿', label: 'Ir al cine', sub: '$20', minAge: 8, limit: 2, check: broke(20),
+    run: (g) => { if (g.p.age >= 18) fx.money(g, -20); fx.stat(g, 'happy', U.int(2, 4)); return U.pick(['Viste una película de superhéroes. Había 12 escenas post-créditos.', 'Viste una de terror. Dormiste con la luz prendida.', 'Viste una película de arte. Duraba 4 horas. Era en blanco y negro. Sobre un pato.']) + paid(g); } });
+  A({ id: 'bar', cat: 'ocio', icon: '🍺', label: 'Ir a un bar', sub: 'Socializar con alcohol (hasta $80)', minAge: 18, limit: 2, check: broke(80),
     run: (g) => { fx.money(g, -U.int(20, 80)); fx.addic(g, 'alcohol', U.int(3, 7)); fx.stat(g, 'happy', U.int(2, 5)); fx.skill(g, 'carisma', 1); if (U.chance(0.12)) { fx.stat(g, 'health', -U.int(5, 12)); return 'Te metiste en una pelea de bar por un partido de fútbol. Perdiste un diente.'; } return U.pick(['Le contaste tu vida al bartender. Te cobró igual.', 'Ganaste un torneo de dardos. Premio: más cerveza.', 'Cantaste en el karaoke. El bar se vació.']); } });
   A({ id: 'fumar', cat: 'ocio', icon: '🚬', label: 'Fumar un cigarrillo', sub: 'Mala idea', minAge: 16, limit: 3,
     run: (g) => { fx.addic(g, 'tabaco', U.int(4, 8));
@@ -346,11 +363,11 @@
     run: (g, o) => {
       fx.money(g, -3000); const ch = { cafe: 0.03, vecino: 0.2, aerolinea: 0.25, horoscopo: 0.03 }[o] + g.p.stats.smarts / 500;
       if (U.chance(ch)) { const amt = { cafe: U.int(2000, 30000), vecino: U.int(1000, 15000), aerolinea: U.int(2000, 12000), horoscopo: U.int(1, 10) * 2800 }[o]; fx.money(g, amt); fx.stat(g, 'happy', 10); return `¡Ganaste la demanda! Te pagaron ${U.money(amt)}.`; }
-      fx.stat(g, 'happy', -6); return U.pick(['Perdiste la demanda. El juez te miró como a un payaso.', 'El caso fue desestimado. Tu abogado ya cobró.']);
+      fx.stat(g, 'happy', -6); return U.pick([`Perdiste la demanda. El juez te miró como a ${U.gw(g.p.gender, 'un payaso', 'una payasa')}.`, 'El caso fue desestimado. Tu abogado ya cobró.']);
     } });
-  A({ id: 'nombre', cat: 'tramites', icon: '🪪', label: 'Cambiarte el nombre', sub: '$500', minAge: 18, limit: 1,
+  A({ id: 'nombre', cat: 'tramites', icon: '🪪', label: 'Cambiarte el nombre', sub: '$500', minAge: 18, limit: 1, check: broke(500),
     opts: (g) => U.shuffle(MV.countryOf(g.p.country).names[g.p.gender]).slice(0, 4).map((n) => ({ id: n, icon: '🏷️', label: n })).concat([{ id: '__raro', icon: '🤡', label: 'Algo ridículo' }]),
-    run: (g, n) => { fx.money(g, -500); const old = g.p.first; g.p.first = n === '__raro' ? U.pick(['Batman', 'Tostadora', 'Rey Supremo', 'Lady Croqueta', 'Sr. Misterio', 'Wifi']) : n; fx.stat(g, 'happy', 3); return `Te cambiaste el nombre de ${old} a ${g.p.first}.${n === '__raro' ? ' Tu familia finge que no te conoce.' : ''}`; } });
+    run: (g, n) => { fx.money(g, -500); const old = g.p.first; g.p.first = n === '__raro' ? U.pick(['Capitán Tostada', 'Tostadora', U.gw(g.p.gender, 'Rey Supremo', 'Reina Suprema'), U.gw(g.p.gender, 'Lord Croqueta', 'Lady Croqueta'), U.gw(g.p.gender, 'Sr. Misterio', 'Sra. Misterio'), 'Wifi']) : n; fx.stat(g, 'happy', 3); return `Te cambiaste el nombre de ${old} a ${g.p.first}.${n === '__raro' ? ' Tu familia finge que no te conoce.' : ''}`; } });
   A({ id: 'prestamo', cat: 'tramites', icon: '🏦', label: 'Pedir un préstamo', sub: 'A 5 años: devuelves 1,25 veces lo que recibes', minAge: 18, limit: 1,
     blockedWhy: (g) => MV.sys.money.creditBlock(g), check: (g) => MV.sys.money.creditBlock(g),
     opts: (g) => [5000, 20000, 100000].map((v) => ({ id: v, icon: '💳', label: U.money(v), sub: `Recibes ${U.money(v)}, devuelves ${U.money(v * MV.sys.money.LOAN_FACTOR)} en 5 años` })),
@@ -373,7 +390,7 @@
     id: 'match', manual: true, romance: 'adult', icon: '📱', scene: 'ciudad', title: 'Nuevo perfil',
     text: (g, ctx) => {
       const n = MV.person(g, ctx.target);
-      const bio = U.pick(['Amante de los viajes y del vino barato.', 'Si no te gustan los perros, sigue deslizando.', 'Busco a alguien que me aguante los audios de 7 minutos.', 'Ingeniero/a de día, DJ fracasado/a de noche.', 'Mi signo es importante para mí.', 'Solo vine a ver qué onda.', 'Cocino bien. Miento sobre todo lo demás.']);
+      const bio = U.pick(['Amante de los viajes y del vino barato.', 'Si no te gustan los perros, sigue deslizando.', 'Busco a alguien que me aguante los audios de 7 minutos.', U.gw(n.gender, 'Ingeniero de día, DJ fracasado de noche.', 'Ingeniera de día, DJ fracasada de noche.'), 'Mi signo es importante para mí.', 'Solo vine a ver qué onda.', 'Cocino bien. Miento sobre todo lo demás.']);
       return `${n.first}, ${n.age} años. Apariencia: ${n.looks}/100. Trabaja como ${(n.job || 'algo que no explica').toLowerCase()}. Bio: "${bio}"`;
     },
     choices: [
@@ -401,7 +418,7 @@
       { t: '💑 Proponer que sean pareja', when: (g) => !MV.partner(g), eff: (g, ctx) => MV.sys.rels.startDating(g, MV.person(g, ctx.target)) },
       { t: '🤫 Empezar una aventura en secreto', when: (g) => !!MV.partner(g), eff: (g, ctx) => MV.sys.rels.startDating(g, MV.person(g, ctx.target)) },
       { t: '🌙 Pasar la noche, sin compromiso', eff: (g, ctx) => { MV.EV.push(g, 'proteccion', { target: ctx.target, casual: true }, true); return `La cita con ${MV.person(g, ctx.target).first} siguió en tu casa.`; } },
-      { t: '🤝 Quedar como amigos', eff: (g, ctx) => { const n = MV.person(g, ctx.target); MV.addRel(g, n, 'amigo', U.int(40, 65)); return `Quedaron como amigos con ${n.first}. Sin presiones.`; } },
+      { t: '🤝 Quedar como amigos', eff: (g, ctx) => { const n = MV.person(g, ctx.target); MV.addRel(g, n, 'amigo', U.int(40, 65)); return `Quedaron como ${g.p.gender === 'f' && n.gender === 'f' ? 'amigas' : 'amigos'} con ${n.first}. Sin presiones.`; } },
       { t: '👋 No volver a verse', eff: (g, ctx) => `Fue lindo, pero no. Le deseaste suerte a ${MV.person(g, ctx.target).first} y borraste la app (hasta mañana).` }
     ]
   });

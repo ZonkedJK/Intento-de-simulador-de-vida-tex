@@ -16,7 +16,7 @@
     choices: [
       { t: 'Darlo todo', eff: (g) => { exp(g, 1); fx.skill(g, sport(g).skill || 'deporte', U.int(2, 4)); if (U.chance(0.35 + SP().rating(g, g.p.club) / 200)) { fx.stat(g, 'happy', 10); fx.stat(g, 'fame', 2); return '¡Ganaron la final! Te llevaron en andas y saliste en el diario del barrio.'; } fx.stat(g, 'happy', -4); return 'Perdieron por poco. Lloraste en el vestuario, pero el entrenador te felicitó.'; } },
       { t: 'Dejar que juegue el suplente', eff: { karma: 3, skills: { carisma: 2 }, msg: 'Le cediste tu lugar al suplente, que nunca había jugado. Metió el punto del triunfo. Todos te aman.' } },
-      { t: 'Hacer trampa', eff: { karma: -4, p: 0.5, ok: { happy: 6, msg: 'Hiciste trampa y ganaron. El trofeo pesa un poco más de lo normal.' }, ko: { happy: -8, msg: (g) => `El árbitro te vio. Expulsado y descalificado. ${MV.kin.mom(g) ? 'Tu madre' : 'Toda la tribuna'} se tapó la cara.` } } }
+      { t: 'Hacer trampa', eff: { karma: -4, p: 0.5, ok: { happy: 6, msg: 'Hiciste trampa y ganaron. El trofeo pesa un poco más de lo normal.' }, ko: { happy: -8, msg: (g) => `El árbitro te vio. ${U.gw(g.p.gender, 'Expulsado y descalificado', 'Expulsada y descalificada')}. ${MV.kin.mom(g) ? 'Tu madre' : 'Toda la tribuna'} se tapó la cara.` } } }
     ] });
   ev({ id: 'entrenador_talento', age: [9, 18], when: inClub, icon: '📣', text: (g) => `El entrenador de ${sport(g).club.toLowerCase()} ${MV.kin.say(g, 'le dijo a tus padres que tienes', 'le dijo a {q} que tienes', 'te dijo que tienes')} "algo especial".`, auto: { happy: 4, then: (g) => { exp(g, 1); fx.skill(g, sport(g).skill || 'deporte', 3); } } });
   ev({ id: 'seleccion_juvenil', age: [13, 19], once: true, when: (g) => inClub(g) && SP().rating(g, g.p.club) >= 45, icon: '🎽', scene: 'escenario', title: 'Convocatoria',
@@ -48,7 +48,7 @@
     choices: [
       { t: 'Tomar la responsabilidad', eff: (g) => {
         const r = SP().rating(g, MV.jobById(g.p.job.id).sport);
-        if (U.chance(0.3 + r / 180)) { const bonus = Math.round(g.p.job.salary * 0.15) + 10000; fx.money(g, bonus); fx.stat(g, 'fame', 8); fx.stat(g, 'happy', 12); perf(g, 10); MV.ach.unlock(g, 'campeon'); return `¡Lo lograste! Eres héroe nacional. Premio: ${U.money(bonus)}.`; }
+        if (U.chance(0.3 + r / 180)) { const bonus = Math.round(g.p.job.salary * 0.15) + 10000; fx.money(g, bonus); fx.stat(g, 'fame', 8); fx.stat(g, 'happy', 12); perf(g, 10); MV.ach.unlock(g, 'campeon'); return `¡Lo lograste! Eres ${U.gw(g.p.gender, 'héroe nacional', 'heroína nacional')}. Premio: ${U.money(bonus)}.`; }
         fx.stat(g, 'happy', -10); fx.stat(g, 'fame', 2); perf(g, -5); return 'Fallaste en el momento decisivo. Esa imagen se repetirá en la tele durante años.';
       } },
       { t: 'Pasársela a un compañero', when: team, eff: { skills: { carisma: 2 }, p: 0.5, ok: { happy: 8, fame: 2, msg: 'Tu compañero anotó. Te llevaste el mérito de la asistencia y un abrazo eterno.' }, ko: { happy: -5, msg: 'Tu compañero falló. Todos te miran a ti por no animarte.' } } },
@@ -78,10 +78,10 @@
       { t: 'Rechazar', eff: { karma: 3, msg: 'Lo mandaste a pasear. El apostador sonrió y se fue. Inquietante.' } },
       { t: 'Denunciarlo a la liga', eff: { karma: 8, fame: 3, msg: 'Lo denunciaste. Desarmaron una red de apuestas ilegales. Te dieron un premio al juego limpio.' } }
     ] });
-  ev({ id: 'capitania', age: [18, 45], once: true, when: (g) => team(g) && g.p.job.perf >= 55, icon: '©️', title: 'La cinta de capitán',
-    text: 'El entrenador te ofrece la cinta de capitán del equipo.',
+  ev({ id: 'capitania', age: [18, 45], once: true, when: (g) => team(g) && g.p.job.perf >= 55, icon: '©️', title: (g) => `La cinta de ${U.gw(g.p.gender, 'capitán', 'capitana')}`,
+    text: (g) => `El entrenador te ofrece la cinta de ${U.gw(g.p.gender, 'capitán', 'capitana')} del equipo.`,
     choices: [
-      { t: 'Aceptar', eff: (g) => { fx.skill(g, 'carisma', 5); fx.stat(g, 'stress', 6); fx.stat(g, 'fame', 3); perf(g, 5); return 'Eres capitán. Das charlas motivacionales y discutes con el árbitro por todo el equipo.'; } },
+      { t: 'Aceptar', eff: (g) => { fx.skill(g, 'carisma', 5); fx.stat(g, 'stress', 6); fx.stat(g, 'fame', 3); perf(g, 5); return `Eres ${U.gw(g.p.gender, 'capitán', 'capitana')}. Das charlas motivacionales y discutes con el árbitro por todo el equipo.`; } },
       { t: 'Rechazar', eff: { msg: 'Preferiste concentrarte en tu juego. El veterano del equipo se quedó la cinta (y la ilusión).' } }
     ] });
   ev({ id: 'polemica_redes_dep', age: [16, 60], when: pro, icon: '📱', title: 'Polémica',
@@ -116,7 +116,7 @@
       { t: 'Aceptar', eff: (g) => { const amt = U.int(200000, 2000000); fx.money(g, amt); fx.stat(g, 'fame', 8); fx.stat(g, 'stress', 10); return `Grabaron todo, incluso tus berrinches. El documental fue un éxito. Ganaste ${U.money(amt)}.`; } },
       { t: 'Rechazar', eff: { stress: -3, msg: 'Preferiste tu privacidad. Las cámaras se fueron a grabar a tu rival.' } }
     ] });
-  ev({ id: 'novatada', age: [16, 30], once: true, when: (g) => team(g) && g.p.job.years <= 1, icon: '🎤', text: 'Como novato, los veteranos te obligaron a cantar en el autobús del equipo. Desafinaste, pero ya eres parte del grupo.', auto: { skills: { carisma: 3 }, happy: 3 } });
+  ev({ id: 'novatada', age: [16, 30], once: true, when: (g) => team(g) && g.p.job.years <= 1, icon: '🎤', text: 'Como novat{o}, los veteranos te obligaron a cantar en el autobús del equipo. Desafinaste, pero ya eres parte del grupo.', auto: { skills: { carisma: 3 }, happy: 3 } });
   ev({ id: 'nino_fan', age: [16, 70], when: pro, icon: '🧒', text: 'Un niño con tu camiseta lloró de emoción al conocerte. Le regalaste tus zapatillas.', auto: { happy: 6, karma: 2, skills: { carisma: 1 } } });
   ev({ id: 'pelea_vestuario', age: [16, 55], when: team, icon: '🥊', title: 'Pelea en el vestuario',
     text: 'Un compañero te culpa de la derrota delante de todo el plantel.',
@@ -126,9 +126,9 @@
       { t: 'Ignorarlo', eff: { stress: 4, msg: 'Lo ignoraste. El ambiente quedó tenso durante semanas.' } }
     ] });
   ev({ id: 'oferta_post_retiro', manual: true, icon: '🎙️', title: 'La vida después del deporte',
-    text: 'Ya retirado, te llegan ofertas para seguir ligado al deporte.',
+    text: 'Ya en el retiro, te llegan ofertas para seguir ligado al deporte.',
     choices: [
-      { t: '📋 Ser entrenador', eff: (g) => { MV.sys.career.hire(g, MV.jobById('entrenador')); return 'Ahora eres entrenador. Gritas desde el costado de la cancha con la misma pasión.'; } },
+      { t: (g) => `📋 Ser ${U.gw(g.p.gender, 'entrenador', 'entrenadora')}`, eff: (g) => { MV.sys.career.hire(g, MV.jobById('entrenador')); return `Ahora eres ${U.gw(g.p.gender, 'entrenador', 'entrenadora')}. Gritas desde el costado de la cancha con la misma pasión.`; } },
       { t: '🎙️ Ser comentarista de TV', when: (g) => g.p.fame >= 30, eff: (g) => { MV.sys.career.hire(g, MV.jobById('comentarista')); return 'Ahora comentas partidos por televisión. Tus frases ya son famosas.'; } },
       { t: '🏖️ Disfrutar del retiro', eff: { happy: 6, stress: -15, msg: 'Elegiste descansar. Juegas al pádel con amigos y ganas siempre.' } }
     ] });

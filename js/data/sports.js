@@ -21,7 +21,7 @@
     basquet: {
       name: 'Básquet', icon: '🏀', team: true, club: 'Equipo de básquet', start: [17, 24], retire: [32, 39], health: 65, injury: 0.11, draft: true,
       key: { deporte: 0.55, health: 0.25, looks: 0.05 },
-      titles: ['Jugador de liga de desarrollo|Jugadora de liga de desarrollo', 'Suplente en la Liga Norteamericana', 'Titular en la Liga Norteamericana', 'All-Star de la Liga Norteamericana', 'Leyenda del básquet'],
+      titles: ['Jugador de liga de desarrollo|Jugadora de liga de desarrollo', 'Suplente en la Liga Norteamericana', 'Titular en la Liga Norteamericana', 'Figura de la Liga Norteamericana', 'Leyenda del básquet'],
       pay: [30000, 950000, 6500000, 19000000, 38000000],
       clubs: ['Halcones de Bahía', 'Toros de Ciudad Central', 'Relámpagos de Costa Azul', 'Lobos del Norte', 'Titanes del Valle', 'Cometas del Lago', 'Piratas de Puerto Sol', 'Dragones de Montaña'],
       trophies: ['el anillo de campeón', 'la final de conferencia', 'el oro olímpico'], scout: 'un reclutador de la Liga Norteamericana',
@@ -33,7 +33,7 @@
       titles: ['Jugador del circuito juvenil|Jugadora del circuito juvenil', 'Profesional del circuito (puesto 300)', 'Top 50 del ranking', 'Top 10 mundial', 'Número 1 del mundo'],
       pay: [8000, 160000, 1600000, 8500000, 21000000],
       clubs: ['la Academia Arcilla Roja', 'el Club de Tenis Las Palmas', 'la Escuela Saque Directo'],
-      trophies: ['un torneo de Grand Slam', 'el Masters de fin de año', 'el oro olímpico'], scout: 'un entrenador de una academia de élite',
+      trophies: ['uno de los cuatro grandes', 'el torneo de maestros', 'el oro olímpico'], scout: 'un entrenador de una academia de élite',
       quit: 'Colgar la raqueta', hurt: 'Te destrozaste el hombro en pleno saque.'
     },
     voley: {
@@ -42,16 +42,16 @@
       titles: ['Juvenil de un club', 'Jugador de liga profesional|Jugadora de liga profesional', 'Titular en un club de Europa', 'Estrella de la selección'],
       pay: [10000, 65000, 320000, 950000],
       clubs: ['Club Remate Norte', 'Voleibol Costa Brava', 'Unión Bloqueo', 'Atlético Red Alta'],
-      trophies: ['la liga', 'la Champions de vóley', 'el campeonato mundial'], scout: 'una entrenadora de la selección juvenil',
+      trophies: ['la liga', 'la copa de campeones', 'el campeonato mundial'], scout: 'una entrenadora de la selección juvenil',
       quit: 'Colgar las rodilleras', hurt: 'Caíste mal después de un remate y te rompiste los ligamentos.'
     },
     beisbol: {
       name: 'Béisbol', icon: '⚾', team: true, club: 'Equipo de béisbol', start: [17, 25], retire: [35, 41], health: 55, injury: 0.08,
       key: { deporte: 0.55, health: 0.2, smarts: 0.1 },
-      titles: ['Jugador de ligas menores|Jugadora de ligas menores', 'Novato en las Grandes Ligas', 'Titular en las Grandes Ligas', 'Estrella del béisbol', 'Salón de la Fama'],
+      titles: ['Jugador de ligas menores|Jugadora de ligas menores', 'Novato en la Liga Mayor|Novata en la Liga Mayor', 'Titular en la Liga Mayor', 'Estrella del béisbol', 'Salón de la Fama'],
       pay: [14000, 750000, 5200000, 21000000, 31000000],
       clubs: ['Tiburones del Golfo', 'Leones de la Capital', 'Navegantes del Caribe', 'Águilas de Monterrey Sur', 'Cardenales del Valle'],
-      trophies: ['la Serie Mundial', 'la Serie del Caribe', 'el campeonato de conferencia'], scout: 'un cazatalentos de las Grandes Ligas',
+      trophies: ['la gran serie', 'la copa del Golfo', 'el campeonato de conferencia'], scout: 'un cazatalentos de la Liga Mayor',
       quit: 'Colgar el guante', hurt: 'Te desgarraste el brazo en pleno lanzamiento.'
     },
     boxeo: {
@@ -78,7 +78,7 @@
       titles: ['Atleta juvenil', 'Atleta profesional', 'Medallista internacional', 'Campeón olímpico|Campeona olímpica'],
       pay: [6000, 55000, 420000, 2600000],
       clubs: ['el Club Atlético Pista Azul', 'la Federación Regional', 'el Club Velocidad'],
-      trophies: ['el campeonato mundial', 'la Liga de Diamante', 'el oro olímpico'], scout: 'un entrenador de la federación',
+      trophies: ['el campeonato mundial', 'el circuito de estrellas', 'el oro olímpico'], scout: 'un entrenador de la federación',
       quit: 'Colgar las zapatillas', hurt: 'Te desgarraste en plena carrera.'
     },
     natacion: {

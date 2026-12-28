@@ -8,7 +8,7 @@
       hit: [80000, 900000], fame: [10, 20], royalty: 0.25, ach: 'escritor', hitText: '¡Es un best seller! Las librerías no dan abasto.',
       genres: [G('misterio', 'Novela de misterio', (p) => (p.stats.smarts - 50) / 5), G('autoayuda', 'Autoayuda', (p) => (p.skills.carisma - 40) / 6),
         G('fantasia', 'Saga de fantasía'), G('memorias', 'Memorias exageradas', (p) => p.fame / 8), G('cocina', 'Libro de cocina', (p) => (p.skills.cocina - 40) / 4), G('poesia', 'Poesía oscura', (p) => (50 - p.stats.happy) / 6)],
-      a: ['El silencio de', 'Cien años de', 'Crónica de', 'Memorias de', 'Sombras sobre', 'La venganza de', 'Manual para sobrevivir a', 'El último secreto de', 'Cartas a'],
+      a: ['El silencio de', 'Cincuenta años de', 'Crónica de', 'Memorias de', 'Sombras sobre', 'La venganza de', 'Manual para sobrevivir a', 'El último secreto de', 'Cartas a'],
       b: ['los lunes', 'mi suegra', 'un mapache', 'la heladera', 'nadie', 'un contador', 'las palomas', 'mi ex', 'la oficina', 'un pueblo sin wifi']
     },
     cancion: {

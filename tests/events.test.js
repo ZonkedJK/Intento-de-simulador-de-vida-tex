@@ -49,6 +49,7 @@ function richGame(MV, age, variant, seed) {
   MV.addRel(g, MV.newPet(g, 'loro'), 'mascota', 70);
   if (variant === 'carcel') p.prison = { left: 5, total: 8, crime: 'Robo', behavior: 50, gang: false, since: age };
   if (variant === 'pobre') { p.money = -8000; p.housing = 'calle'; p.rent = null; p.karma = -60; p.stats.health = 25; p.stats.happy = 10; p.job = null; }
+  if (variant === 'medio' && age >= 18 && age < 65) MV.sys.career.hire(g, MV.PARTTIME[0]);
   if (variant === 'santo') { p.karma = 70; p.flags.padreAusente = MV.newNPC(g, { gender: 'm', age: age + 30 }).id; }
   if (variant === 'soltero') { p.addic.alcohol = 60; }
   if (variant === 'gato') { const c = MV.newPet(g, 'gato', { age: 3 }); MV.addRel(g, c, 'mascota', 85); MV.sys.talkcat.grant(g, c, 'karma'); g.queue = []; }
@@ -62,7 +63,7 @@ function richGame(MV, age, variant, seed) {
   return g;
 }
 
-const VARIANTS = ['normal', 'simple', 'carcel', 'pobre', 'santo', 'soltero', 'mafia', 'club', 'atleta', 'atleta_ind', 'gato'];
+const VARIANTS = ['normal', 'simple', 'carcel', 'pobre', 'santo', 'soltero', 'mafia', 'club', 'atleta', 'atleta_ind', 'gato', 'medio'];
 
 test('todas las opciones de los eventos aleatorios se pueden ejecutar', () => {
   const MV = load({ seed: 21 });

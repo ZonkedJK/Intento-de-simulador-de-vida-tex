@@ -199,6 +199,14 @@
     }
   };
 
+  /** Cómo nombrar a quien manda en el trabajo, según tu jefe con nombre; sin jefe, la gerencia. */
+  MV.boss = function (g) {
+    const B = MV.sys.workplace.boss(g);
+    if (!B) return { el: 'la gerencia', El: 'La gerencia', al: 'a la gerencia', tu: 'la gerencia', Tu: 'La gerencia' };
+    return U.gw(B.n.gender, { el: 'el jefe', El: 'El jefe', al: 'al jefe', tu: 'tu jefe', Tu: 'Tu jefe' },
+      { el: 'la jefa', El: 'La jefa', al: 'a la jefa', tu: 'tu jefa', Tu: 'Tu jefa' });
+  };
+
   MV.partner = function (g) {
     const x = MV.rels(g, ['conyuge', 'pareja'])[0];
     return x || null;

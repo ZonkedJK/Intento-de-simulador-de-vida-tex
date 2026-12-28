@@ -263,7 +263,7 @@
         list.push({ id: 'adular', icon: '🍎', label: U.gw((MV.sys.workplace.boss(g) || { n: {} }).n.gender, 'Caerle bien al jefe', 'Caerle bien a la jefa'), sub: '+relación con tu jefe, −karma, tus compañeros te miran feo', limit: 1,
           run: (g) => {
             const Bo = MV.sys.workplace.boss(g);
-            if (!Bo) return 'No hay a quién hacerle la pelota: el puesto de jefe está vacante.';
+            if (!Bo) return 'No hay a quién adular: el puesto de jefe está vacante.';
             Bo.r.rel = U.clamp(Bo.r.rel + U.int(4, 10), 0, 100);
             MV.fx.stat(g, 'karma', -1);
             (job.mates || []).forEach((m) => { const r = MV.relOf(g, m.id); if (r) r.rel = U.clamp(r.rel - 2, 0, 100); });
@@ -272,7 +272,7 @@
       }
       if (J.type === 'fame') MV.sys.agency.careerActions(g).forEach((a) => list.push(a));
       if (J.type === 'fame' && J.id !== 'politico') list.push({ id: 'promo', icon: '📣', label: 'Promocionarte', sub: '+fama', limit: 2,
-        run: (g) => { MV.fx.stat(g, 'fame', U.int(2, 6)); MV.fx.skill(g, 'carisma', 1); return U.pick(['Diste una entrevista en la tele. Hablaste de más.', 'Saliste en una revista. Te photoshoparon hasta ser irreconocible.', 'Hiciste un video viral bailando con tu abuela.']); } });
+        run: (g) => { MV.fx.stat(g, 'fame', U.int(2, 6)); MV.fx.skill(g, 'carisma', 1); return U.pick(['Diste una entrevista en la tele. Hablaste de más.', 'Saliste en una revista. Te retocaron tanto la foto que no te reconoces.', 'Hiciste un video viral bailando con tu abuela.']); } });
       if (J.id === 'politico') list.push({ id: 'corrupcion', icon: '🤑', label: 'Aceptar un sobre', sub: 'Dinero fácil, karma difícil', limit: 1,
         run: (g) => {
           const amt = Math.round(job.salary * U.float(0.5, 3));

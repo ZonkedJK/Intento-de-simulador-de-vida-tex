@@ -25,11 +25,11 @@
       { t: 'Esconder uno de repuesto', eff: { happy: 3, skills: { crimen: 1 }, msg: 'Escondiste un chupete de emergencia en el osito. Mente criminal en desarrollo.' } }
     ] });
   ev({ id: 'monstruo_cama', age: [3, 7], icon: '👹', scene: 'hogar', title: 'Algo debajo de la cama',
-    text: 'Estás convencido de que hay un monstruo debajo de tu cama.',
+    text: 'Estás convencid{o} de que hay un monstruo debajo de tu cama.',
     choices: [
       { t: say('Gritar hasta que vengan tus padres', 'Gritar hasta que venga {q}', 'Gritar hasta que venga alguien'), eff: { happy: 1, msg: say('Tus padres revisaron con una linterna. Solo había un calcetín. Sospechoso.', '{Q} revisó con una linterna. Solo había un calcetín. Sospechoso.', 'Vino un vecino a revisar con una linterna. Solo había un calcetín. Sospechoso.'), then: (g) => bumpParents(g, -1) } },
-      { t: 'Enfrentarlo con una linterna', eff: { p: 0.8, ok: { happy: 4, karma: 1, msg: 'Lo enfrentaste. Era el gato. Igual te sentiste un héroe.' }, ko: { happy: -4, msg: 'Miraste debajo de la cama y algo se movió. No dormiste en un mes.' } } },
-      { t: 'Hacerte amigo del monstruo', eff: { happy: 5, smarts: 1, msg: 'Le pusiste nombre al monstruo: Ramón. Ahora le cuentas tus secretos.' } }
+      { t: 'Enfrentarlo con una linterna', eff: { p: 0.8, ok: { happy: 4, karma: 1, msg: 'Lo enfrentaste. Era el gato. Igual te sentiste valiente.' }, ko: { happy: -4, msg: 'Miraste debajo de la cama y algo se movió. No dormiste en un mes.' } } },
+      { t: 'Hacerte amig{o} del monstruo', eff: { happy: 5, smarts: 1, msg: 'Le pusiste nombre al monstruo: Ramón. Ahora le cuentas tus secretos.' } }
     ] });
   ev({ id: 'perro_callejero', age: [5, 12], icon: '🐕', scene: 'ciudad', title: 'Un perro te sigue',
     text: 'Un perro callejero con una oreja caída te sigue hasta casa.',
@@ -38,7 +38,7 @@
         const ok = U.chance(0.5);
         if (!ok) { fx.stat(g, 'happy', -4); return K.say(g, 'Tus padres dijeron que no. Lloraste mirando por la ventana como en una película.', '{Q} dijo que no. Lloraste mirando por la ventana como en una película.', 'En casa dijeron que no. Lloraste mirando por la ventana como en una película.'); }
         const pet = MV.newPet(g, 'perro', { age: U.int(1, 5) }); MV.addRel(g, pet, 'mascota', U.int(70, 95)); fx.stat(g, 'happy', 10); fx.stat(g, 'karma', 3);
-        return `¡Te dejaron quedártelo! Lo llamaste ${pet.first}.`;
+        return `¡Te dejaron quedártelo! ${U.gw(pet.gender, 'Lo', 'La')} llamaste ${pet.first}.`;
       } },
       { t: 'Darle tu merienda', eff: { karma: 3, happy: 2, msg: 'Le diste tu sándwich. Te miró como si fueras su dios.' } },
       { t: 'Ignorarlo', eff: { karma: -1, msg: 'Lo ignoraste. Se fue triste. Tú también un poco.' } }
@@ -48,7 +48,7 @@
     text: 'Un chico más grande te exige tu merienda todos los días.',
     choices: [
       { t: 'Dársela', eff: { happy: -6, flag: 'abuson', msg: 'Le diste la merienda. Y mañana también. Y pasado...' } },
-      { t: 'Decírselo a la maestra', eff: { p: 0.6, ok: { happy: 3, msg: 'La maestra intervino. El abusón ya no te molesta... de frente.' }, ko: { happy: -6, flag: 'abuson', msg: 'La maestra habló con él. Ahora te odia más. "Buchón".' } } },
+      { t: 'Decírselo a la maestra', eff: { p: 0.6, ok: { happy: 3, msg: 'La maestra intervino. El abusón ya no te molesta... de frente.' }, ko: { happy: -6, flag: 'abuson', msg: (g) => `La maestra habló con él. Ahora te odia más. "${U.gw(g.p.gender, 'Buchón', 'Buchona')}".` } } },
       { t: 'Plantarte y decirle que basta', eff: (g) => {
         if (U.chance(0.4 + g.p.skills.deporte / 150)) { fx.stat(g, 'happy', 8); fx.stat(g, 'karma', -1); return 'Te plantaste y le gritaste que basta, con tanta fuerza que salió media escuela a mirar. Desde entonces te deja en paz.'; }
         fx.stat(g, 'stress', 5); fx.stat(g, 'happy', -6); g.p.flags.abuson = true; return 'Intentaste plantarte, pero la voz te salió finita y se rió. Te quedaste sin merienda y con el orgullo por el piso.';
@@ -60,14 +60,14 @@
     choices: [
       { t: 'Dibujar a tu familia', eff: { p: (g) => 0.25 + g.p.skills.arte / 100, ok: { happy: 8, skills: { arte: 4 }, msg: (g) => `¡Ganaste! Aunque ${dad(g) ? 'tu padre' : 'el perro'} aparece con seis dedos.` }, ko: { skills: { arte: 2 }, msg: (g) => (mom(g) ? 'No ganaste. Tu madre pegó el dibujo en la heladera igual.' : 'No ganaste. El dibujo terminó en la heladera igual.') } } },
       { t: 'Dibujar un dinosaurio comiéndose la escuela', eff: { p: 0.3, ok: { happy: 8, skills: { arte: 4 }, msg: 'Ganaste con tu dinosaurio destructor. El director no sabe si reír.' }, ko: { skills: { arte: 2 }, msg: 'La maestra dijo que era "preocupante". Ganó otro niño con un arcoíris.' } } },
-      { t: 'Calcar un dibujo de internet', eff: { karma: -2, p: 0.5, ok: { happy: 4, msg: 'Ganaste con un dibujo calcado. La culpa te acompañará siempre (o una semana).' }, ko: { happy: -6, msg: 'La maestra reconoció el dibujo. Descalificado y humillado.' } } }
+      { t: 'Calcar un dibujo de internet', eff: { karma: -2, p: 0.5, ok: { happy: 4, msg: 'Ganaste con un dibujo calcado. La culpa te acompañará siempre (o una semana).' }, ko: { happy: -6, msg: 'La maestra reconoció el dibujo. Descalificad{o} y humillad{o}.' } } }
     ] });
   ev({ id: 'vecina_galletas', age: [4, 10], icon: '🍪', text: 'La vecina te regaló galletas caseras. Estaban duras como piedras, pero hechas con amor.', auto: { happy: 2, karma: 1 } });
-  ev({ id: 'perdido_super', age: [3, 7], icon: '🛒', scene: 'ciudad', title: 'Perdido en el súper',
+  ev({ id: 'perdido_super', age: [3, 7], icon: '🛒', scene: 'ciudad', title: 'Sin rumbo en el súper',
     text: say('Miras a tu alrededor en el supermercado. Tus padres no están por ningún lado.', 'Miras a tu alrededor en el supermercado. {Q} no está por ningún lado.', 'Miras a tu alrededor en el supermercado. No conoces a nadie.'),
     choices: [
       { t: 'Llorar en el pasillo de cereales', eff: { happy: -3, msg: 'Lloraste a todo pulmón. Te llamaron por altoparlante. Vergüenza familiar.' } },
-      { t: 'Buscar a un guardia de seguridad', eff: { smarts: 2, msg: say('Buscaste ayuda como un adulto. Tus padres llegaron corriendo, más asustados que tú.', 'Buscaste ayuda como un adulto. {Q} llegó corriendo, con más susto que tú.', 'Buscaste ayuda como un adulto. En casa se enteraron y se asustaron más que tú.') } },
+      { t: 'Buscar a un guardia de seguridad', eff: { smarts: 2, msg: say('Buscaste ayuda como una persona grande. Tus padres llegaron corriendo, más asustados que tú.', 'Buscaste ayuda como una persona grande. {Q} llegó corriendo, con más susto que tú.', 'Buscaste ayuda como una persona grande. En casa se enteraron y se asustaron más que tú.') } },
       { t: 'Aprovechar las muestras gratis', eff: { happy: 5, health: -1, msg: 'Comiste 23 muestras gratis de queso. Mejor día de tu vida.' } }
     ] });
   ev({ id: 'hermanito', age: [2, 10], once: true, when: (g) => { const m = mom(g); return !!m && m.n.age <= 42; }, w: 0.8, icon: '👶', scene: 'hospital', title: 'Un hermanito',
@@ -103,18 +103,20 @@
       { t: 'Fiesta temática de dinosaurios', eff: { happy: 6, smarts: 1, msg: 'Fiesta de dinosaurios. Tu tío se disfrazó de T-Rex y se cayó en la torta.' } },
       { t: 'Pedir dinero en vez de fiesta', eff: { money: [20, 200], happy: 2, skills: { crimen: 1 }, msg: 'Pediste el dinero en efectivo. Recaudaste {amount}. Futuro empresario o futuro estafador.' } }
     ] });
+  /** "hermano" o "hermana": el primero de la lista, que es a quien se culpa. */
+  const sibling = (g) => { const s = MV.rels(g, 'hermano')[0]; return s ? U.gw(s.n.gender, 'hermano', 'hermana') : 'hermano'; };
   ev({ id: 'jarron_roto', age: [5, 12], icon: '🏺', title: 'El jarrón',
     text: (g) => `Rompiste el jarrón favorito de ${mom(g) ? 'tu madre' : 'la casa'} jugando a la pelota adentro.`,
     choices: [
       { t: 'Confesar', eff: { karma: 3, happy: -2, msg: (g) => `Confesaste. Te castigaron, pero ${mom(g) ? 'tu madre valoró' : 'valoraron'} la honestidad (después de gritar).` } },
-      { t: 'Culpar a tu hermano', when: H.has('hermano'), eff: (g) => { const s = U.pick(MV.rels(g, 'hermano')); s.r.rel = U.clamp(s.r.rel - 12, 0, 100); fx.stat(g, 'karma', -4); return `Culpaste a ${s.n.first}. Lo castigaron a él. Te mira con odio desde entonces.`; } },
+      { t: (g) => `Culpar a tu ${sibling(g)}`, when: H.has('hermano'), eff: (g) => { const s = MV.rels(g, 'hermano')[0]; s.r.rel = U.clamp(s.r.rel - 12, 0, 100); fx.stat(g, 'karma', -4); return `Culpaste a ${s.n.first}. ${U.gw(s.n.gender, 'Lo castigaron a él', 'La castigaron a ella')}. Te mira con odio desde entonces.`; } },
       { t: 'Culpar a la mascota', when: H.has('mascota'), eff: { karma: -2, happy: 1, msg: 'Culpaste a la mascota. Nadie la castigó: es una mascota. Crimen perfecto.' } },
       { t: 'Esconder los pedazos', eff: { p: 0.35, ok: { happy: 2, skills: { crimen: 2 }, msg: 'Escondiste los pedazos en el jardín. Nadie se dio cuenta. Todavía.' }, ko: { happy: -6, msg: 'El perro desenterró los pedazos. Castigo doble por mentir.' } } }
     ] });
   ev({ id: 'oido_musical', age: [5, 12], once: true, icon: '🎵', scene: 'escuela', title: 'Oído musical',
     text: 'La profesora de música dice que tienes un oído especial.',
     choices: [
-      { t: 'Aprender piano', eff: { skills: { musica: 8 }, happy: 2, msg: 'Empezaste piano. Ya tocas "Para Elisa" (mal).' } },
+      { t: 'Aprender piano', eff: { skills: { musica: 8 }, happy: 2, msg: 'Empezaste piano. Ya tocas "El vals de la tostadora" (mal).' } },
       { t: 'Aprender batería', eff: { skills: { musica: 7 }, happy: 4, msg: 'Empezaste batería. Los vecinos iniciaron una petición en tu contra.' } },
       { t: 'Que no me molesten', eff: { happy: 1, msg: 'Preferiste seguir comiendo plastilina. Respetable.' } }
     ] });
@@ -168,7 +170,7 @@
     choices: [
       { t: 'Quedártelo', eff: { money: [10, 100], karma: -1, msg: 'Te quedaste {amount}. Nadie lo reclamó. Tu conciencia, un poco.' } },
       { t: 'Entregarlo a la maestra', eff: { karma: 4, happy: 1, msg: 'Lo entregaste. La maestra te felicitó delante de todos. Se lo quedó ella, probablemente.' } },
-      { t: 'Comprar golosinas para todos', eff: { happy: 5, skills: { carisma: 3 }, karma: 1, msg: 'Compraste golosinas para toda la clase. Eres el rey/la reina del recreo por un día.' } }
+      { t: 'Comprar golosinas para todos', eff: { happy: 5, skills: { carisma: 3 }, karma: 1, msg: (g) => `Compraste golosinas para toda la clase. Eres ${U.gw(g.p.gender, 'el rey', 'la reina')} del recreo por un día.` } }
     ] });
   ev({ id: 'tarea_perro', age: [7, 12], when: H.school, icon: '📓', scene: 'escuela', title: 'La tarea',
     text: 'Te diste cuenta en la fila de entrada: no hiciste la tarea.',
@@ -186,7 +188,7 @@
       { t: 'De la maestra', eff: { p: 0.5, ok: { happy: 6, skills: { carisma: 3 }, msg: 'Te disfrazaste de la maestra. Se rió tanto que te dio un premio.' }, ko: { happy: -4, msg: 'Te disfrazaste de la maestra. No le hizo gracia. Para nada.' } } }
     ] });
   ev({ id: 'superdotado', age: [6, 11], once: true, when: (g) => g.p.stats.smarts >= 85 && H.school(g), icon: '🧠', scene: 'escuela', title: 'Test de inteligencia',
-    text: 'Un test revela que eres superdotado. La escuela no sabe qué hacer contigo.',
+    text: 'Un test revela que eres superdotad{o}. La escuela no sabe qué hacer contigo.',
     choices: [
       { t: 'Adelantar un año', eff: { smarts: 4, happy: -2, then: (g) => { g.p.edu.year++; return 'Te adelantaron un año. Tus compañeros nuevos te tratan como a una mascota.'; } } },
       { t: 'Seguir con mis amigos', eff: { happy: 4, msg: 'Preferiste quedarte con tus amigos. Te aburres, pero eres feliz.' } },
@@ -211,14 +213,14 @@
     choices: [
       { t: 'Perdonarl{to}', eff: { karma: 2, rel: 6, msg: 'Perdonaste a {t}. Te dio su postre como compensación.' } },
       { t: 'Romperle algo suyo', eff: { karma: -2, rel: -10, happy: 2, msg: 'Le rompiste algo a {t}. Ojo por ojo, juguete por juguete.' } },
-      { t: (g) => (mom(g) ? 'Acusarl{to} con mamá' : 'Acusarl{to} con alguien grande'), eff: { rel: -5, msg: 'Acusaste a {t}. Lo castigaron. Ahora planea su venganza.' } }
+      { t: (g) => (mom(g) ? 'Acusarl{to} con mamá' : 'Acusarl{to} con alguien grande'), eff: { rel: -5, msg: 'Acusaste a {t}, que se llevó el castigo. Ahora planea su venganza.' } }
     ] });
   ev({ id: 'abuelo_cuentos', age: [3, 10], when: H.has('abuelo'), target: H.rel('abuelo'), icon: '👴', text: '{t} te contó historias de cuando era joven. La mitad son mentira, pero son las mejores.', auto: { smarts: 1, happy: 2, rel: 4 } });
   ev({ id: 'piojos_escuela', age: [4, 11], when: H.school, icon: '🪳', text: say('Hubo una epidemia de piojos en la escuela. En casa te pasaron el peine fino durante tres horas.', 'Hubo una epidemia de piojos en la escuela. {Q} te pasó el peine fino durante tres horas.', 'Hubo una epidemia de piojos en la escuela. Te pasaste el peine fino durante tres horas.'), auto: { happy: -2, then: (g) => { if (U.chance(0.5)) MV.sys.health.add(g, 'piojos'); } } });
   ev({ id: 'acto_escolar', age: [5, 12], when: H.school, icon: '🎭', scene: 'escuela', title: 'Acto escolar',
     text: 'Te dieron un papel en el acto escolar.',
     choices: [
-      { t: 'Darlo todo como protagonista', eff: { p: 0.6, ok: { happy: 6, skills: { carisma: 4 }, msg: 'Fuiste la estrella del acto. Tu familia filmó todo y lo pasará en cada Navidad.' }, ko: { happy: -5, msg: 'Olvidaste tu texto y te quedaste congelado. Alguien estornudó. Fue lo más emocionante.' } } },
+      { t: 'Darlo todo como protagonista', eff: { p: 0.6, ok: { happy: 6, skills: { carisma: 4 }, msg: 'Fuiste la estrella del acto. Tu familia filmó todo y lo pasará en cada Navidad.' }, ko: { happy: -5, msg: 'Olvidaste tu texto y te quedaste congelad{o}. Alguien estornudó. Fue lo más emocionante.' } } },
       { t: 'Ser el árbol del fondo', eff: { happy: 1, msg: 'Fuiste el árbol. El mejor árbol de la historia del colegio.' } },
       { t: 'Fingir fiebre ese día', eff: { karma: -1, msg: (g) => (mom(g) ? 'Fingiste fiebre. Tu madre no te creyó, pero te dejó faltar igual.' : 'Fingiste fiebre. Nadie te creyó, pero te dejaron faltar igual.') } }
     ] });

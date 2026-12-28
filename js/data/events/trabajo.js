@@ -110,11 +110,11 @@
           return `Moviste unas comas y desapareció un agujero. Bono "por compromiso": ${U.money(b)}.`; } },
       { t: 'Negarte', sub: (g) => `${TJ(g)} no lo va a olvidar`,
         eff: (g) => { bumpBoss(g, -15); fx.stat(g, 'karma', 2); return 'Dijiste que no. El silencio en la oficina se pudo cortar con una abrochadora.'; } },
-      { t: 'Denunciarlo', sub: 'Héroe o despedido',
+      { t: 'Denunciarlo', sub: (g) => U.gw(g.p.gender, 'Héroe o despedido', 'Heroína o despedida'),
         eff: (g) => {
           fx.stat(g, 'karma', 8);
           if (U.chance(0.5)) { const ob = boss(g).n, old = ob.first; fx.stat(g, 'fame', 3); const B = WP().newBoss(g, false);
-            return `Denunciaste el fraude. ${old} se fue ${U.gw(ob.gender, 'escoltado', 'escoltada')} por seguridad y ahora ${U.gw(B.n.gender, 'tu jefe', 'tu jefa')} es ${MV.fullName(B.n)}. Te dicen "el honesto" (no siempre como elogio).`; }
+            return `Denunciaste el fraude. ${old} se fue ${U.gw(ob.gender, 'escoltado', 'escoltada')} por seguridad y ahora ${U.gw(B.n.gender, 'tu jefe', 'tu jefa')} es ${MV.fullName(B.n)}. Te dicen "${U.gw(g.p.gender, 'el honesto', 'la honesta')}" (no siempre como elogio).`; }
           C().fire(g, 'Una "reestructuración" justo después de tu denuncia. Qué casualidad.');
           return 'Denunciaste el fraude. A la semana te avisaron que tu puesto "ya no era necesario".';
         } }
