@@ -97,7 +97,7 @@
         kv(J.type === 'sport' ? 'Temporadas' : 'Años en la empresa', String(p.job.years)),
         h('div', { class: 'kv' }, h('span', null, 'Rendimiento'), h('span', { style: { width: '120px' } }, UI.bar(p.job.perf)))),
       workStaff(g),
-      p.pension ? note(`Tu pensión de ${U.money(p.pension)} al año está suspendida mientras trabajes. Vuelve cuando dejes el empleo.`) : null,
+      p.pension ? note(`Tu pensión de ${U.money(p.pension)} al año está suspendida mientras trabajes. Vuelve cuando dejes el empleo.`) : '',
       UI.actionList(MV.sys.career.actions(g)));
     } else if (p.retired) {
       body.append(title('Jubilación'), h('div', { class: 'box' }, kv('Pensión', U.money(p.pension) + ' al año'), h('p', { class: 'note' }, 'Tu trabajo ahora es opinar sobre las obras de construcción.')));

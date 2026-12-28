@@ -55,7 +55,7 @@
     UI.sheet({
       title: 'Buscar talentos', icon: '🔭',
       render: (body) => {
-        const g = UI.g, list = A().talents(g, cid);
+        const g = UI.g, list = A().talents(g, cid), c = MV.sys.company.get(g, cid);
         body.append(note('Elige tu comisión: más alta, más ganas, pero menos talentos aceptan.'));
         const cr = h('div', { class: 'font-row', role: 'radiogroup', 'aria-label': 'Comisión' });
         [0.1, 0.15, 0.2].forEach((v) => cr.append(h('button', { type: 'button', id: 'rep-com-' + Math.round(v * 100), class: 'chip-btn' + (st.com === v ? ' on' : ''), role: 'radio', 'aria-checked': String(st.com === v), onclick: () => { st.com = v; UI.refreshSheets(); } }, `${Math.round(v * 100)} %`)));
@@ -64,7 +64,7 @@
         const l = h('div', { class: 'list' });
         list.forEach((x, i) => {
           const P = MV.AGENCY_PROFS[x.prof], n = P.name.split('|')[x.gender === 'f' ? 1 : 0];
-          l.append(UI.row(P.icon, `${x.first} ${x.last}`, `${n} · nivel ${x.level} · gana ${U.money(x.salary)} al año · firmar ${U.money(A().signFee(x.level))}, atenderlo ${U.money(A().clientCost(x.level))} al año`, null, () => { UI.popSheet(); UI.runSystem('✍️', () => A().signClient(g, cid, i, st.com)); }));
+          l.append(UI.row(P.icon, `${x.first} ${x.last}`, `${n} · nivel ${x.level} · gana ${U.money(x.salary)} al año · firmar ${U.money(A().signFee(x.level))}, atenderlo ${U.money(A().clientCost(x.level))} al año`, null, () => { UI.popSheet(); UI.runSystem('✍️', () => A().signClient(g, cid, i, st.com)); }, !c || c.cash < A().signFee(x.level)));
         });
         body.append(l);
       }

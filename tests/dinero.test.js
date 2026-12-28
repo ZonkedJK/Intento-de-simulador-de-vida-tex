@@ -812,3 +812,32 @@ test('los textos nuevos concuerdan con el género', () => {
   v = pushView(MV, e, 'inquilino_no_paga', { asset: c.id });
   assert.ok(!v.choices.some((x) => /vací[oa]/.test(x.label + ' ' + (x.sub || ''))));
 });
+
+/** Dibuja la hoja Ocupación con un DOM mínimo. Como el real, `append` escribe lo que no sea un nodo ("null" incluido). */
+function workSheetText(MV, g) {
+  const node = (text) => {
+    const el = { text, kids: [], style: {}, setAttribute() {}, addEventListener() {}, appendChild(c) { el.kids.push(c); return c; },
+      append(...cs) { cs.forEach((c) => el.kids.push(c && typeof c === 'object' ? c : node(String(c)))); },
+      querySelector: () => null, classList: { add() {}, remove() {}, toggle() {} } };
+    Object.defineProperty(el, 'children', { get: () => el.kids });
+    return el;
+  };
+  const win = MV.UI.h.constructor('return this')();
+  win.document = { createElement: () => node(''), createTextNode: node };
+  const body = node('');
+  MV.UI.g = g;
+  MV.UI.sheet = (o) => o.render(body);
+  MV.UI.avatar = () => node('');
+  MV.UI.showWork();
+  const read = (el) => [el.text || ''].concat(el.kids.map(read)).join(' ');
+  return read(body);
+}
+
+test('Ocupación no escribe "null" al trabajar, con pensión suspendida o sin ella', () => {
+  const MV = load({ seed: 60 });
+  const g = adult(MV, 60);
+  MV.sys.career.hire(g, MV.jobById('cajero'), 0, 20000);
+  assert.ok(!/\bnull\b|undefined/.test(workSheetText(MV, g)));
+  g.p.pension = 5000;
+  assert.match(workSheetText(MV, g), /pensión de \$5\.000 al año está suspendida/);
+});
