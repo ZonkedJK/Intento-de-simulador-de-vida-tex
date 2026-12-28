@@ -55,6 +55,6 @@
   UI.companyExtras.social = function (body, g, c) {
     body.append(title('Usuarios'));
     const users = c.users == null ? 1000 : c.users;
-    body.append(h('div', { class: 'box' }, h('p', null, h('b', null, `🌐 ${U.num(users)} usuarios`)), note(`La publicidad paga $2 por usuario al año: ${U.money(users * 2)}. Crecen con programadores, marketing y suerte.`)));
+    body.append(h('div', { class: 'box' }, h('p', null, h('b', null, `🌐 ${U.num(users)} usuarios`)), note(`La publicidad paga $2 por usuario al año: ${U.money(users * 2)}. Crecen con programadores, marketing y suerte. ${MV.sys.studio.audience(g, c)}`)));
   };
 })(window.MV = window.MV || {});

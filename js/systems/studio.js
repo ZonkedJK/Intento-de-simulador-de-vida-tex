@@ -11,6 +11,8 @@
     aaa: { name: 'AAA', cost: 3000000, years: 2, base: 3300000 }
   };
   const STAR_MULT = [0.2, 0.5, 1, 2, 4];
+  /** Un juego chico se sostiene en su nicho: aun flojo vende algo, y ni el mejor la rompe. */
+  const SMALL_STARS = [0.88, 1.13, 1.45, 2.1, 3], SMALL_RECEPTION = [{ w: 45, mult: 0.45 }, { w: 40, mult: 0.9 }, { w: 15, mult: 1.6 }];
   /** Cómo recibe el público un juego: muchos pasan sin pena ni gloria, algunos la rompen. */
   const RECEPTION = [{ w: 35, mult: 0.3 }, { w: 52, mult: 0.5 }, { w: 13, mult: 1.5 }];
   const TAIL = [1, 0.5, 0.25, 0.1];
@@ -55,8 +57,9 @@
       const p = g.p, pr = c.project, Z = MV.STUDIO_SIZES[pr.size];
       const q = C().power(c, ['programador', 'artista', 'disenador']) * 0.5 + p.skills.programacion * 0.2 + p.skills.arte * 0.1 + U.int(-15, 25) + pr.adj;
       const stars = U.clamp(Math.round(q / 20), 1, 5);
-      const seen = U.pickW(RECEPTION).mult;
-      const launch = Math.round(Z.base * STAR_MULT[stars - 1] * seen * (1 + C().boost(c)) * worldMod(g));
+      const small = pr.size === 'chico';
+      const seen = U.pickW(small ? SMALL_RECEPTION : RECEPTION).mult;
+      const launch = Math.round(Z.base * (small ? SMALL_STARS : STAR_MULT)[stars - 1] * seen * (1 + C().boost(c)) * worldMod(g));
       c.games = (c.games || []).concat([{ name: pr.name, genre: pr.genre, size: pr.size, stars, launch, age: 0 }]).slice(-20);
       c.project = null;
       MV.fx.stat(g, 'fame', stars >= 4 ? U.int(2, 6) : 0);
@@ -93,21 +96,44 @@
       return total;
     },
 
-    /** Público máximo que puede llegar a tener una red social: se sortea una vez (de 50 mil a 50 millones). */
-    ceiling(c) {
-      if (c.ceil == null) c.ceil = Math.max(Math.round(MIN_CEIL * Math.pow(MAX_USERS / MIN_CEIL, U.rand())), Math.min(c.users || 0, MAX_USERS));
+    /**
+     * Público máximo que puede llegar a tener tu red social (de 50 mil a 50 millones). La suerte se sortea una vez por
+     * persona: cerrar y volver a fundar no la cambia.
+     */
+    ceiling(g, c) {
+      if (c.ceil == null) {
+        const luck = g.p.luck || (g.p.luck = {});
+        if (luck.social == null) luck.social = Math.round(MIN_CEIL * Math.pow(MAX_USERS / MIN_CEIL, U.rand()));
+        c.ceil = Math.max(luck.social, Math.min(c.users || 0, MAX_USERS));
+      }
       return c.ceil;
+    },
+
+    /** Para la ficha: cuánto público le queda por ganar. */
+    audience(g, c) {
+      const users = c.users == null ? 1000 : c.users;
+      if (users > MAX_USERS) return 'La moda pasó: el público se está yendo.';
+      const left = studio.ceiling(g, c) - users;
+      return left > 0 ? `Te queda por ganar un público de unas ${U.num(left)} personas.` : 'Ya llegaste a todo tu público.';
     },
 
     revenueSocial(g, c) {
       if (c.users == null) c.users = 1000;
       const total = c.users * AD_PER_USER;
-      // Crece hacia su techo: rápido al principio, con el equipo y el marketing, y con años buenos y malos.
-      const speed = 0.08 + C().power(c, ['programador', 'marketing']) / 100 * 0.2 + C().boost(c) * 0.3;
-      const f = Math.pow(studio.ceiling(c) / Math.max(1, c.users), speed) * U.float(0.85, 1.15);
-      c.users = U.clamp(Math.round(c.users * f), 0, MAX_USERS);
-      // A veces aparece otra app de moda y se lleva a la gente.
-      if (U.chance(0.04)) { c.users = Math.round(c.users * 0.5); c.ceil = Math.round(c.ceil * 0.6); MV.log(g, `📉 Salió una red social nueva y medio ${c.name} se mudó para allá.`, '📉', 'bad'); }
+      // Partidas de antes con más público que el máximo de hoy: se va en unos cinco años.
+      if (c.users > MAX_USERS) {
+        if (!c.fall) { c.fall = 5; MV.log(g, `📉 La gente se aburrió de ${c.name}: en unos años le van a quedar unos 50 millones de usuarios.`, '📉', 'bad'); }
+        c.users = Math.round(c.users * Math.pow(MAX_USERS / c.users, 1 / c.fall));
+        c.fall--;
+      } else {
+        delete c.fall;
+        // Crece hacia su techo: rápido al principio, con el equipo y el marketing, y con años buenos y malos.
+        const speed = 0.08 + C().power(c, ['programador', 'marketing']) / 100 * 0.2 + C().boost(c) * 0.3;
+        const f = Math.pow(studio.ceiling(g, c) / Math.max(1, c.users), speed) * U.float(0.85, 1.15);
+        c.users = U.clamp(Math.round(c.users * f), 0, MAX_USERS);
+        // A veces aparece otra app de moda y se lleva a la gente.
+        if (U.chance(0.04)) { c.users = Math.round(c.users * 0.5); c.ceil = Math.round(c.ceil * 0.6); MV.log(g, `📉 Salió una red social nueva y medio ${c.name} se mudó para allá.`, '📉', 'bad'); }
+      }
       if (c.users >= 2e7) MV.ach.unlock(g, 'red_social');
       if (!g.p.prison && U.chance(0.15)) MV.EV.push(g, 'social_escandalo', { company: c.id, kind: U.pick(['filtracion', 'moderacion', 'politico']) });
       return total;

@@ -586,3 +586,93 @@ test('la prima que ves antes de cerrar el año es la que se cobra, aunque cumpla
   assert.equal(Ins.quote(g, 'vida', 1e6), Math.round(1e6 * MV.deathRate(65) * 1.25));
   assert.match(Ins.buy(g, 'vida', 500000), new RegExp(`Prima: \\${U.money(Ins.quote(g, 'vida', 500000))}`));
 });
+
+// ——— Ronda 1: empezar con el mínimo ———
+/** Fundas con lo justo y vas con prudencia: juegos chicos y poco equipo, o representados de nivel bajo. */
+function cheap(type, seed, staff) {
+  const g = adult(seed, MV.COMPANY_TYPES[type].cost, 25);
+  const p = g.p; p.housing = 'propia';
+  Object.keys(p.skills).forEach((k) => { p.skills[k] = U.int(20, 70); });
+  const C = MV.sys.company;
+  C.found(g, type, 'X');
+  const id = p.companies[0].id;
+  for (let y = 0; y < 5; y++) {
+    g.queue = []; p.yearActs = {};
+    const c = C.get(g, id);
+    if (!c) return null;
+    ['programador', 'artista'].slice(0, staff).forEach((r) => {
+      if (c.staff.some((e) => e.role === r)) return;
+      const L = C.candidates(g, id, r);
+      C.hire(g, id, r, L.indexOf(L.reduce((m, x) => (x.level < m.level ? x : m))));
+    });
+    if (type === 'estudio') { if (!c.project && c.cash >= 50000) MV.sys.studio.startGame(g, id, 'J', 'plataformas', 'chico'); } else {
+      MV.sys.agency.talents(g, id);
+      for (let i = 0; i < 3; i++) {
+        const k = MV.sys.agency.talents(g, id).findIndex((x) => x.level <= 2);
+        if (k >= 0 && c.clients.length < 6 && c.cash > 15000) MV.sys.agency.signClient(g, id, k, 0.15);
+      }
+    }
+    p.age++; g.year++; g.log.push({ age: p.age, year: g.year, items: [] });
+    MV.sys.world.yearly(g); C.yearly(g);
+  }
+  return C.get(g, id);
+}
+
+test('fundar con el mínimo no es una ruina segura: a los 5 años sigue en pie entre el 40 y el 65 %', () => {
+  [['estudio', 1], ['estudio', 2], ['representacion', 0]].forEach(([type, staff]) => {
+    const N = 500, alive = [];
+    for (let s = 1; s <= N; s++) { const c = cheap(type, 4000 + s, staff); if (c) alive.push(c.cash); }
+    const share = alive.length / N, med = quantile(sorted(alive), 0.5), cost = MV.COMPANY_TYPES[type].cost;
+    assert.ok(share >= 0.39 && share <= 0.66, `${type} con ${staff}: ${share}`);
+    // La mediana de las que siguen crece, pero despacio.
+    assert.ok(med > cost * 0.5 && med < cost * 15, `${type} con ${staff}: caja mediana ${med}`);
+  });
+});
+
+// ——— Ronda 1: la suerte se sortea una vez ———
+test('cerrar y volver a fundar no cambia el alcance de la agencia ni el techo de la red social', () => {
+  const g = adult(350, 1e8);
+  const C = MV.sys.company;
+  const found = (type) => { C.found(g, type, 'X'); return g.p.companies[g.p.companies.length - 1]; };
+  const draw = () => {
+    const a = found('representacion'), s = found('social');
+    const out = [MV.sys.agency.reach(g, a), MV.sys.studio.ceiling(g, s)];
+    C.close(g, a.id); C.close(g, s.id);
+    return out;
+  };
+  const first = draw();
+  for (let i = 0; i < 8; i++) assert.deepEqual(draw(), first);
+  assert.deepEqual([g.p.luck.representacion, g.p.luck.social], first);
+  // Cada persona tiene la suya, y el heredero empieza sin nada sorteado.
+  const seen = new Set();
+  for (let s = 0; s < 30; s++) { const h = adult(360 + s, 1e8); C.found(h, 'social', 'X'); seen.add(MV.sys.studio.ceiling(h, h.p.companies[0])); }
+  assert.ok(seen.size > 25);
+  const kid = MV.newNPC(g, { age: 25 });
+  MV.addRel(g, kid, 'hijo', 80);
+  MV.sys.legacy.die(g, 'x');
+  assert.ok(!MV.sys.legacy.continueAs(g, kid.id).p.luck);
+});
+
+// ——— Ronda 1: red social ———
+test('una red social de antes con más de 50 millones baja en unos 5 años, con aviso', () => {
+  const g = adult(390, 1e6);
+  MV.sys.company.found(g, 'social', 'Vieja');
+  const c = g.p.companies[0];
+  c.users = 8e8; delete c.ceil; c.cash = 1e9;
+  const seen = [c.users];
+  for (let y = 0; y < 5; y++) { MV.sys.studio.revenueSocial(g, c); seen.push(c.users); }
+  assert.ok(seen[1] > 3e8 && seen[1] < 6e8, `primer año ${seen[1]}`);
+  seen.slice(1).forEach((u, i) => assert.ok(u < seen[i]));
+  assert.ok(Math.abs(c.users - 5e7) <= 5e7 * 0.02, `al quinto ${c.users}`);
+  assert.equal((logText(g).match(/50 millones/g) || []).length, 1);
+});
+
+test('la ficha de la red social dice cuánto público queda por ganar', () => {
+  const g = adult(391, 1e6);
+  MV.sys.company.found(g, 'social', 'X');
+  const c = g.p.companies[0];
+  const left = MV.sys.studio.ceiling(g, c) - c.users;
+  assert.match(MV.sys.studio.audience(g, c), new RegExp(`Te queda por ganar un público de unas ${U.num(left).replace(/\./g, '\\.')} personas`));
+  c.users = c.ceil;
+  assert.match(MV.sys.studio.audience(g, c), /Ya llegaste a todo tu público/);
+});

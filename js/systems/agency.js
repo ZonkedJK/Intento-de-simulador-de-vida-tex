@@ -8,7 +8,7 @@
   /** Alcance de una agencia de representación: algunas no consiguen nada más que la comisión pelada. */
   const REACH = [{ w: 35, mult: 0.7 }, { w: 45, mult: 1.1 }, { w: 20, mult: 1.8 }];
   /** Representados: lo que cuesta firmarlos y lo que cuesta atenderlos cada año, según su nivel (1 a 5). */
-  const SIGN_FEE = [5000, 15000, 60000, 250000, 1200000], CLIENT_COST = [4000, 12000, 45000, 180000, 800000];
+  const SIGN_FEE = [5000, 15000, 60000, 250000, 1200000], CLIENT_COST = [5000, 12000, 45000, 180000, 800000];
   const mine = (g, cid, type) => { const c = C().get(g, cid); return c && c.type === type ? c : null; };
   const profName = (prof, gender) => { const n = MV.AGENCY_PROFS[prof].name.split('|'); return gender === 'f' ? n[1] : n[0]; };
   const lawyers = (c) => Math.min(3, (c.staff || []).filter((e) => e.role === 'abogado').length);
@@ -137,7 +137,7 @@
       let total = 0;
       (c.clients || []).slice().forEach((x) => {
         if (x.slump) { x.salary = x.base; x.slump = 0; }
-        total += Math.round(x.salary * x.commission * agency.reach(c));
+        total += Math.round(x.salary * x.commission * agency.reach(g, c));
         const before = x.salary;
         x.salary = Math.round(x.salary * agency.clientGrowth());
         x.down = x.salary < before ? (x.down || 0) + 1 : 0;
@@ -155,8 +155,15 @@
       return total;
     },
 
-    /** Lo que la agencia logra sacarle a cada contrato (marcas, giras, publicidad): se sortea una vez. */
-    reach(c) { if (c.reach == null) c.reach = U.pickW(REACH, 'w').mult; return c.reach; },
+    /**
+     * Lo que logras sacarle a cada contrato (marcas, giras, publicidad). La suerte se sortea una vez por persona:
+     * cerrar la agencia y abrir otra no la cambia.
+     */
+    reach(g, c) {
+      const luck = g.p.luck || (g.p.luck = {});
+      if (luck.representacion == null) luck.representacion = (c && c.reach) || U.pickW(REACH, 'w').mult;
+      return luck.representacion;
+    },
 
     /** Cambio anual del sueldo de un representado (promedio apenas por encima de 1). */
     clientGrowth() { return U.float(0.85, 1.2); },
