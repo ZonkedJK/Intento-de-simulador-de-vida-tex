@@ -166,3 +166,148 @@ test('al entrar preso hay una sola tarjeta que dice qué se pierde y qué sigue'
   MV.ageUp(g);
   assert.ok(!g.queue.some((q) => /Despedido/.test(JSON.stringify(q))), 'sin segunda tarjeta');
 });
+
+test('un medio tiempo no reemplaza un empleo de tiempo completo', () => {
+  const MV = load({ seed: 8 });
+  const g = adult(MV, 20, 30);
+  MV.sys.career.hire(g, MV.jobById('gerente'), 4);
+  g.queue.length = 0;
+  assert.match(MV.sys.career.apply(g, 'lavaplatos'), /dejar antes tu puesto de CEO/);
+  assert.equal(g.queue.length, 0);
+  assert.equal(g.p.job.id, 'gerente');
+  const free = adult(MV, 21, 30);
+  MV.sys.career.hire(free, MV.jobById('boletero'));
+  assert.equal(MV.sys.career.apply(free, 'lavaplatos'), '', 'de un medio tiempo a otro sí');
+});
+
+test('las opciones que te sacan del empleo lo avisan', () => {
+  const MV = load({ seed: 9 });
+  const g = adult(MV, 22, 28);
+  MV.sys.career.hire(g, MV.jobById('cajero'));
+  g.p.stats.looks = 90;
+  [['representante', {}], ['audicion', { job: 'actor' }], ['eleccion', { job: 'politico' }], ['mafia_invitacion', {}], ['prueba_deportiva', { sport: 'futbol', sname: 'Fútbol' }]].forEach(([id, ctx]) => {
+    g.queue.length = 0;
+    g.p.skills.crimen = 40;
+    MV.EV.push(g, id, ctx, true);
+    const v = MV.EV.view(g);
+    assert.match(v.choices[0].sub || '', /Dejas tu puesto de Cajer/, id);
+  });
+  g.p.job = null;
+  g.queue.length = 0;
+  MV.EV.push(g, 'representante', {}, true);
+  assert.ok(!MV.EV.view(g).choices[0].sub);
+});
+
+test('cirujano pide la especialidad médica y juez no se consigue con un MBA', () => {
+  const MV = load({ seed: 10 });
+  const g = adult(MV, 23, 40);
+  const p = g.p;
+  p.stats.smarts = 95; p.stats.health = 95;
+  p.edu.degrees = [{ kind: 'universidad', major: 'medicina' }, { kind: 'universidad', major: 'derecho' }, { kind: 'posgrado', type: 'mba', major: 'medicina' }];
+  const ok = (id) => MV.sys.career.meets(g, MV.jobById(id)).ok;
+  assert.equal(ok('cirujano'), false);
+  assert.equal(ok('juez'), false);
+  assert.equal(ok('astronauta'), false);
+  p.edu.degrees.push({ kind: 'posgrado', type: 'especialidad', major: 'medicina' });
+  assert.equal(ok('cirujano'), true);
+  p.edu.degrees.push({ kind: 'posgrado', type: 'master', major: 'derecho' });
+  assert.equal(ok('juez'), true);
+});
+
+test('socializar conoce a alguien como mucho cada dos años; al irte quedan solo los cercanos', () => {
+  const MV = load({ seed: 11 });
+  const g = adult(MV, 24, 30);
+  const p = g.p;
+  MV.sys.career.hire(g, MV.jobById('cajero'));
+  const count = () => Object.values(p.rels).filter((r) => r.type === 'companero' || r.type === 'enemigo').length;
+  const social = () => { const a = MV.sys.career.actions(g).find((x) => x.id === 'companeros'); return MV.doAction(g, a); };
+  const before = count();
+  for (let y = 0; y < 10; y++) {
+    p.yearActs = {};
+    social(); social();
+    p.age++;
+  }
+  assert.ok(count() - before <= 5, 'gente nueva en 10 años: ' + (count() - before));
+  const mates = MV.rels(g, 'companero');
+  mates.forEach((x, i) => { x.r.rel = i === 0 ? 60 : 59; });
+  MV.sys.career.leave(g, 'renuncia');
+  assert.equal(MV.rels(g, 'companero').length, 0);
+  assert.equal(MV.relOf(g, mates[0].n.id).type, 'amigo');
+  mates.slice(1).forEach((x) => assert.equal(MV.relOf(g, x.n.id), undefined));
+});
+
+test('la oferta internacional respeta el techo y cambia jefe y compañeros', () => {
+  const MV = load({ seed: 12 });
+  const g = adult(MV, 25, 30);
+  const p = g.p;
+  MV.sys.career.hire(g, MV.jobById('cajero'), 2);
+  const cap = MV.sys.workplace.salaryCap(g);
+  p.job.salary = cap - 100;
+  const boss = p.job.boss.id, mates = p.job.mates.map((m) => m.id), country = p.country;
+  MV.EV.push(g, 'oferta_exterior', { pais: Object.keys(MV.COUNTRIES).find((c) => c !== country) }, true);
+  MV.EV.choose(g, 0);
+  assert.notEqual(p.country, country);
+  assert.equal(p.job.salary, cap);
+  assert.notEqual(p.job.boss.id, boss);
+  assert.ok(p.job.mates.every((m) => !mates.includes(m.id)));
+});
+
+test('quien pasó por la escuela de aviación gana más que quien solo tiene la licencia', () => {
+  const MV = load({ seed: 13 });
+  const school = MV.jobById('piloto').pay, lic = MV.jobById('piloto_comercial').pay;
+  school.forEach((v, i) => assert.ok(v > lic[i], `nivel ${i}`));
+  assert.ok(school[school.length - 1] > lic[lic.length - 1]);
+});
+
+test('el examen se paga al empezar y la clase de manejo descarta una respuesta en 3 preguntas', () => {
+  const MV = load({ seed: 14 });
+  const g = adult(MV, 26, 20);
+  const p = g.p;
+  p.money = 1000;
+  const clases = MV.ACTS.find((a) => a.id === 'clases');
+  MV.doAction(g, clases, 'manejo');
+  const paid = p.money;
+  const exam = MV.sys.license.begin(g, 'auto');
+  assert.equal(p.money, paid - MV.LICENSES.auto.cost);
+  const hinted = exam.questions.filter((q) => q.hint);
+  assert.equal(hinted.length, 3);
+  hinted.forEach((q) => {
+    assert.equal(q.options.length, 2);
+    const Q = MV.QUIZ.auto.find((x) => x.id === q.id);
+    assert.equal(q.options[q.answer], Q.a);
+  });
+  const res = MV.sys.license.grade(g, 'auto', exam, exam.questions.map((q) => q.answer), true);
+  assert.equal(res.passed, true);
+  assert.equal(p.money, paid - MV.LICENSES.auto.cost, 'no se cobra dos veces');
+  assert.ok(!MV.sys.license.begin(g, 'auto').questions.some((q) => q.hint), 'la pista se gasta');
+});
+
+test('actor, músico, modelo y político se jubilan desde los 55 con pensión; la mafia no', () => {
+  const MV = load({ seed: 15 });
+  ['actor', 'musico', 'politico', 'mafia'].forEach((id, i) => {
+    const g = adult(MV, 27 + i, 54);
+    MV.sys.career.hire(g, MV.FAME[id], 2);
+    const has = () => MV.sys.career.actions(g).some((a) => a.id === 'jubilarse');
+    assert.equal(has(), false, id + ' antes de los 55');
+    g.p.age = 60;
+    assert.equal(has(), id !== 'mafia', id);
+    if (id === 'mafia') return;
+    g.p.job.best = [400000, 300000, 200000]; g.p.job.salary = 10000; g.p.job.start = 30;
+    MV.sys.career.retire(g);
+    assert.ok(g.p.pension >= 150000, `${id}: pensión ${g.p.pension}`);
+  });
+  // Modelo: la carrera termina a los 45; la jubilación llega a los 55.
+  const g = adult(MV, 35, 44);
+  g.p.stats.looks = 90;
+  MV.sys.career.hire(g, MV.FAME.modelo, 2);
+  g.p.job.start = 20;
+  g.p.age = 45;
+  MV.sys.career.yearly(g);
+  assert.equal(g.p.job, null);
+  g.queue.length = 0;
+  assert.equal(MV.sys.retirement.canRetireIdle(g.p), false);
+  g.p.age = 55;
+  assert.equal(MV.sys.retirement.canRetireIdle(g.p), true);
+  MV.sys.retirement.retireWithSavings(g);
+  assert.ok(g.p.retired && g.p.pension > 50000, 'pensión ' + g.p.pension);
+});

@@ -52,7 +52,7 @@
     id: 'representante', manual: true, prison: 'any', icon: '🕶️', scene: 'escenario', title: 'Un representante',
     text: 'Un representante con lentes de sol bajo techo te escuchó tocar en el bar. Quiere firmarte un contrato.',
     choices: [
-      { t: '✍️ Firmar el contrato', eff: (g) => {
+      { t: '✍️ Firmar el contrato', sub: (g) => MV.sys.career.leaving(g), eff: (g) => {
         const J = MV.FAME.musico, lvl = g.p.skills.musica >= 60 ? 2 : 1;
         MV.sys.career.hire(g, J, lvl); MV.fx.stat(g, 'fame', U.int(3, 6)); MV.fx.stat(g, 'happy', 10);
         return `Firmaste. Ahora eres ${MV.sys.career.title(g.p).toLowerCase()} y ganas ${U.money(g.p.job.salary)} al año.`;

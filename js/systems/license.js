@@ -36,10 +36,33 @@
       return { kind, questions };
     },
 
-    /** Corrige el examen: cobra el intento y, si aprueba, guarda la licencia. */
-    grade(g, kind, exam, answers) {
+    /**
+     * Pista de la clase de manejo: en 3 preguntas del próximo examen de conducir se descarta una respuesta.
+     * Gasta la pista.
+     */
+    hint(g, exam) {
+      if (exam.kind !== 'auto' || !g.p.flags.driveHint) return exam;
+      delete g.p.flags.driveHint;
+      U.shuffle(exam.questions.slice()).slice(0, 3).forEach((q) => {
+        const right = q.options[q.answer];
+        const out = U.pick(q.options.filter((o) => o !== right));
+        q.options = q.options.filter((o) => o !== out);
+        q.answer = q.options.indexOf(right);
+        q.hint = true;
+      });
+      return exam;
+    },
+
+    /** Empieza el examen: cobra el intento (cerrarlo a mitad es reprobar) y arma las preguntas. */
+    begin(g, kind) {
+      MV.fx.money(g, -MV.LICENSES[kind].cost);
+      return license.hint(g, license.exam(kind));
+    },
+
+    /** Corrige el examen: cobra el intento (salvo `paid`, ya cobrado al empezar) y, si aprueba, guarda la licencia. */
+    grade(g, kind, exam, answers, paid) {
       const L = MV.LICENSES[kind], p = g.p;
-      MV.fx.money(g, -L.cost);
+      if (!paid) MV.fx.money(g, -L.cost);
       const mistakes = [];
       let correct = 0;
       exam.questions.forEach((q, i) => {
@@ -58,10 +81,10 @@
     /** Rinde el examen (con las respuestas de la hoja o simuladas) y devuelve el texto. */
     take(g, kind, o) {
       const L = MV.LICENSES[kind], p = g.p;
-      const exam = (o && o.exam) || license.exam(kind);
+      const exam = (o && o.exam) || license.hint(g, license.exam(kind));
       const hit = U.clamp(0.55 + p.stats.smarts / 250, 0.05, 0.98);
-      const answers = (o && o.answers) || exam.questions.map((q) => (U.chance(hit) ? q.answer : (q.answer + U.int(1, 2)) % 3));
-      const r = license.grade(g, kind, exam, answers);
+      const answers = (o && o.answers) || exam.questions.map((q) => (U.chance(q.hint ? hit + (1 - hit) / 2 : hit) ? q.answer : (q.answer + U.int(1, q.options.length - 1)) % q.options.length));
+      const r = license.grade(g, kind, exam, answers, !!(o && o.paid));
       if (r.passed) {
         MV.fx.stat(g, 'happy', 6);
         MV.ach.unlock(g, L.ach);

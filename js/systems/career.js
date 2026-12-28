@@ -19,6 +19,8 @@
       if (r.maxAge && p.age > r.maxAge) why.push(`Edad máxima ${r.maxAge}`);
       if (J.type === 'part' && p.age < 14) why.push('Edad mínima 14');
       if (J.type === 'full' && p.age < 16) why.push('Edad mínima 16');
+      // Un medio tiempo no te saca de un empleo de verdad.
+      if (J.type === 'part' && p.job && p.job.type !== 'part') why.push(`dejar antes tu puesto de ${career.title(p)}`);
       const altOk = r.alt ? r.alt(g) : false;
       if (!altOk) {
         if (r.edu && lvl < MV.EDU.order.indexOf(r.edu)) why.push(MV.EDU.names[r.edu]);
@@ -26,6 +28,7 @@
         if (r.tech && !r.tech.some((t) => MV.hasDegree(p, 'tecnica', t))) why.push('Técnica en ' + r.tech.map((t) => MV.EDU.tech[t].name).join(' o '));
         if (r.post && !p.edu.degrees.some((d) => d.kind === 'posgrado')) why.push('Un posgrado');
         if (r.postType && !p.edu.degrees.some((d) => d.type === r.postType)) why.push(MV.EDU.post[r.postType].name);
+        if (r.postAny && !p.edu.degrees.some((d) => r.postAny.includes(d.type))) why.push(r.postAny.map((t) => MV.EDU.post[t].name).join(' o '));
         if (r.skill) Object.keys(r.skill).forEach((k) => { if (p.skills[k] < r.skill[k]) why.push(`${MV.SKILLS[k].name} ${r.skill[k]}+`); });
         if (r.alt && why.length && J.id === 'cocinero') why.splice(0, why.length, 'Cocina 20+ o técnica en Gastronomía');
       }
@@ -43,6 +46,9 @@
     /** Entrevistas, castings, pruebas y campañas: un intento por año para cada puesto, carrera o deporte. */
     tried: (p, key) => !!(p.yearActs || {})['intento:' + key],
     markTry(p, key) { p.yearActs = p.yearActs || {}; p.yearActs['intento:' + key] = 1; },
+
+    /** Aviso para la opción que te saca de tu empleo actual ('' si no tienes uno). */
+    leaving(g) { return g.p.job ? `Dejas tu puesto de ${career.title(g.p)}` : ''; },
 
     /** Empieza el proceso de entrevista (evento). */
     apply(g, jobId) {
@@ -68,6 +74,12 @@
       MV.sys.workplace.staff(g);
       MV.ach.check(g);
       return p.job;
+    },
+
+    /** Promedio de los mejores años (hasta 5) de tu carrera de fama actual. */
+    bestPay(job) {
+      const best = job.best && job.best.length ? job.best : [job.salary];
+      return Math.round(U.sum(best, (x) => x) / best.length);
     },
 
     leave(g, why) {
@@ -116,6 +128,7 @@
       if (!p.job || p.age < MV.sys.retirement.MIN_AGE) return 'Aún no puedes jubilarte.';
       const P = MV.sys.retirement.pensionFor(g);
       p.pension = P.total;
+      delete p.famePay; // ya está contado en la pensión
       p.pensionFund = 0; // el fondo se vuelve renta
       const t = career.title(p);
       career.leave(g, 'jubilación');
@@ -178,9 +191,11 @@
       const key = J.key(p);
       // Ingresos variables
       job.salary = Math.round(J.pay[job.level] * U.float(0.6, 1.4) * (0.7 + key / 200) * MV.sys.agency.managerBoost(p) * (job.deal || 1));
+      if (J.type === 'fame') job.best = (job.best || []).concat(job.salary).sort((a, b) => b - a).slice(0, 5);
       if (J.type === 'fame') MV.fx.stat(g, 'fame', job.level * 3 + U.int(0, 4));
       if (J.retireAge && p.age >= J.retireAge) {
         const t = career.title(p);
+        p.famePay = Math.max(p.famePay || 0, career.bestPay(job)); // se cobra al jubilarte
         career.leave(g, 'retiro');
         MV.EV.info(g, { title: 'Retiro', text: `Te retiraste de tu carrera como ${t}. El cuerpo (o la cara) ya no acompaña.`, icon: J.icon, scene: 'trabajo' });
         return;
@@ -226,6 +241,16 @@
           run: (g) => { MV.EV.push(g, 'pedir_aumento', {}, true); return ''; } });
         list.push({ id: 'companeros', icon: '☕', label: 'Socializar con compañeros', sub: 'Haz amigos (o enemigos)', limit: 2,
           run: (g) => {
+            // Gente nueva, como mucho cada dos años; si no, se estrecha lo que ya hay.
+            if (p.flags.socialNew != null && p.age - p.flags.socialNew < 2) {
+              const near = MV.rels(g, 'companero');
+              if (!near.length) { MV.fx.stat(g, 'happy', 1); return 'Tomaste el café de siempre con la gente de siempre. Nada nuevo en la oficina.'; }
+              const x = U.pick(near);
+              x.r.rel = U.clamp(x.r.rel + U.int(4, 9), 0, 100);
+              MV.fx.stat(g, 'happy', 3);
+              return `Tomaste café con ${x.n.first}. ${U.pick(['Se ríen de las mismas cosas.', 'Ahora se guardan el lugar en el almuerzo.', 'Te contó lo que de verdad pasó en la reunión.'])}`;
+            }
+            p.flags.socialNew = p.age;
             const c = MV.newNPC(g, { age: U.clamp(p.age + U.int(-8, 8), 18, 70), country: p.country, job: career.title(p) });
             if (U.chance(0.75)) { MV.addRel(g, c, 'companero', U.int(40, 70)); MV.fx.stat(g, 'happy', 3); return `Tomaste café con ${MV.fullName(c)}. ${U.pick(['Odian al mismo jefe. Base sólida.', 'Te contó todos los chismes de la oficina.', 'Resultó ser muy simpátic' + (c.gender === 'f' ? 'a' : 'o') + '.'])}`; }
             MV.addRel(g, c, 'enemigo', U.int(5, 25)); return `Discutiste con ${MV.fullName(c)} por el último café. Ahora es tu enemig${c.gender === 'f' ? 'a' : 'o'} declarad${c.gender === 'f' ? 'a' : 'o'}.`;
@@ -297,7 +322,7 @@
           const t = career.title(p); career.leave(g, 'renuncia'); MV.fx.stat(g, 'stress', -10);
           return `Renunciaste a tu puesto de ${t}. ${U.pick(['Saliste con la frente en alto y una abrochadora robada.', 'Le dijiste a tu jefe lo que pensabas. Todo.', 'Mandaste un correo de despedida a toda la empresa con un GIF.'])}`;
         } });
-      if (J.type === 'full' && p.age >= MV.sys.retirement.MIN_AGE) list.push({ id: 'jubilarse', icon: '🏖️', label: 'Jubilarte', sub: 'Cobrar pensión', limit: 1, confirm: '¿Jubilarte?', run: (g) => career.retire(g) });
+      if ((J.type === 'full' || J.type === 'fame') && p.age >= MV.sys.retirement.MIN_AGE) list.push({ id: 'jubilarse', icon: '🏖️', label: 'Jubilarte', sub: 'Cobrar pensión', limit: 1, confirm: '¿Jubilarte?', run: (g) => career.retire(g) });
       return list;
     },
 
@@ -366,6 +391,7 @@
     text: (g, ctx) => ({ actor: 'Sala llena de aspirantes con la misma foto de perfil. Te toca.', musico: 'Un productor con lentes de sol bajo techo te escucha.', atleta: 'El cazatalentos anota algo. Esperas que sea bueno.', modelo: 'Te piden caminar en línea recta sin caerte. Fácil, ¿no?' })[ctx.job],
     choices: [0, 1, 2, 3].map((i) => ({
       t: (g, ctx) => (friendly(g, ctx, i) ? '🙂 Caerle bien al director' : (AUD[MV.FAME[ctx.job].audition] || AUD.casting)[i]),
+      sub: (g) => career.leaving(g),
       when: (g) => i !== 3 || g.p.money >= 5000,
       eff: (g, ctx) => {
         const J = MV.FAME[ctx.job], p = g.p;
@@ -388,10 +414,10 @@
     title: (g, ctx) => ctx.reelect ? 'Año electoral' : 'Te postulas: ' + MV.gt(MV.FAME.politico.titles[0], g.p.gender),
     text: (g, ctx) => ctx.reelect ? `Hay elecciones. Eres ${career.title(g.p)}. ¿Cuál es tu estrategia?` : 'Es tu primera campaña. Tu cara está en carteles junto a un poste de luz. ¿Cómo haces campaña?',
     choices: [
-      { t: '📋 Propuestas serias', eff: (g, ctx) => career._election(g, ctx, 0.05, 0) },
-      { t: '🎪 Prometer lo imposible', eff: (g, ctx) => career._election(g, ctx, 0.12, -4) },
-      { t: '🗞️ Ensuciar al rival', eff: (g, ctx) => career._election(g, ctx, 0.08, -8) },
-      { t: '💵 Comprar votos ($50.000)', when: (g) => g.p.money >= 50000, eff: (g, ctx) => { MV.fx.money(g, -50000); return career._election(g, ctx, 0.25, -12, 0.15); } },
+      { t: '📋 Propuestas serias', sub: (g, ctx) => (ctx.reelect ? '' : career.leaving(g)), eff: (g, ctx) => career._election(g, ctx, 0.05, 0) },
+      { t: '🎪 Prometer lo imposible', sub: (g, ctx) => (ctx.reelect ? '' : career.leaving(g)), eff: (g, ctx) => career._election(g, ctx, 0.12, -4) },
+      { t: '🗞️ Ensuciar al rival', sub: (g, ctx) => (ctx.reelect ? '' : career.leaving(g)), eff: (g, ctx) => career._election(g, ctx, 0.08, -8) },
+      { t: '💵 Comprar votos ($50.000)', sub: (g, ctx) => (ctx.reelect ? '' : career.leaving(g)), when: (g) => g.p.money >= 50000, eff: (g, ctx) => { MV.fx.money(g, -50000); return career._election(g, ctx, 0.25, -12, 0.15); } },
       { t: '🙅 No presentarme', when: (g, ctx) => !!ctx.reelect, eff: (g) => { const t = career.title(g.p); career.leave(g, 'retiro'); return `Te retiraste de la política como ${t}. Escribirás memorias aburridísimas.`; } }
     ]
   });

@@ -357,7 +357,7 @@
       return `${U.cap(S.scout)} de ${ctx.club} te vio jugar ${S.team ? 'con tu equipo' : 'en un torneo'} y te ofrece ${U.money(ctx.salary)} al año como ${t}.`;
     },
     choices: [
-      { t: (g, ctx) => (ctx.uni ? '✍️ Firmar y dejar la universidad' : '✍️ Firmar el contrato'), eff: (g, ctx) => { if (ctx.uni && g.p.edu.stage) { g.p.edu.stage = null; g.p.edu.dropped = true; MV.sys.school.clearProf(g); } return sports.sign(g, ctx); } },
+      { t: (g, ctx) => (ctx.uni ? '✍️ Firmar y dejar la universidad' : '✍️ Firmar el contrato'), sub: (g) => MV.sys.career.leaving(g), eff: (g, ctx) => { if (ctx.uni && g.p.edu.stage) { g.p.edu.stage = null; g.p.edu.dropped = true; MV.sys.school.clearProf(g); } return sports.sign(g, ctx); } },
       { t: '🎓 Firmar y seguir estudiando a distancia', when: (g, ctx) => !!ctx.uni, eff: (g, ctx) => { MV.fx.stat(g, 'stress', 12); g.p.edu.perf = U.clamp(g.p.edu.perf - 15, 0, 100); return sports.sign(g, ctx) + ' Estudiarás en los viajes del equipo.'; } },
       { t: '💬 Pedir más dinero', eff: (g, ctx) => {
         if (U.chance(0.3 + g.p.skills.carisma / 160)) { const o = Object.assign({}, ctx, { salary: Math.round(ctx.salary * U.float(1.2, 1.5)) }); MV.fx.skill(g, 'carisma', 2); if (o.uni && g.p.edu.stage) { g.p.edu.stage = null; g.p.edu.dropped = true; MV.sys.school.clearProf(g); } return 'Negociaste como un tiburón. ' + sports.sign(g, o); }
@@ -373,10 +373,10 @@
     id: 'prueba_deportiva', manual: true, icon: '🏟️', scene: 'escenario', title: 'Prueba de {sname}',
     text: (g, ctx) => `Hay 80 aspirantes y solo dos lugares. Tu nivel en ${MV.SPORTS[ctx.sport].name.toLowerCase()}: ${sports.rating(g, ctx.sport)}/100. ¿Cómo encaras la prueba?`,
     choices: [
-      { t: '🔥 Darlo todo', eff: (g, ctx) => sports._tryout(g, ctx, 0.05, U.chance(0.05)) },
-      { t: '🧠 Jugar con inteligencia', eff: (g, ctx) => sports._tryout(g, ctx, g.p.stats.smarts / 600) },
-      { t: '😤 Provocar a los rivales', eff: (g, ctx) => { MV.fx.stat(g, 'karma', -2); return sports._tryout(g, ctx, g.p.skills.carisma / 500 - 0.05); } },
-      { t: '💵 Pagarle al entrenador ($5.000)', when: (g) => g.p.money >= 5000, eff: (g, ctx) => { MV.fx.money(g, -5000); MV.fx.stat(g, 'karma', -5); return sports._tryout(g, ctx, 0.15); } }
+      { t: '🔥 Darlo todo', sub: (g) => MV.sys.career.leaving(g), eff: (g, ctx) => sports._tryout(g, ctx, 0.05, U.chance(0.05)) },
+      { t: '🧠 Jugar con inteligencia', sub: (g) => MV.sys.career.leaving(g), eff: (g, ctx) => sports._tryout(g, ctx, g.p.stats.smarts / 600) },
+      { t: '😤 Provocar a los rivales', sub: (g) => MV.sys.career.leaving(g), eff: (g, ctx) => { MV.fx.stat(g, 'karma', -2); return sports._tryout(g, ctx, g.p.skills.carisma / 500 - 0.05); } },
+      { t: '💵 Pagarle al entrenador ($5.000)', sub: (g) => MV.sys.career.leaving(g), when: (g) => g.p.money >= 5000, eff: (g, ctx) => { MV.fx.money(g, -5000); MV.fx.stat(g, 'karma', -5); return sports._tryout(g, ctx, 0.15); } }
     ]
   });
   sports._tryout = function (g, ctx, bonus, hurt) {

@@ -9,14 +9,21 @@
     if (MV.usesLeft(g, action) <= 0) { UI.toast('⏳', '', 'Ya rendiste dos veces este año. El examinador necesita vacaciones.'); return; }
     const can = MV.sys.license.canTake(g, kind);
     if (!can.ok) { UI.toast(L.icon, L.name, `No puedes rendir: ${can.why.join(', ').toLowerCase()}.`); return; }
-    const exam = MV.sys.license.exam(kind);
+    // El intento se cuenta y se cobra al empezar: cerrar a mitad es reprobar.
+    let exam = null;
+    const start = MV.doAction(g, { id: action.id, icon: action.icon, limit: action.limit, run: (gg) => { exam = MV.sys.license.begin(gg, kind); return ''; } });
+    if (start.blocked || !exam) return;
+    UI.save();
+    UI.refreshGame(true);
+    UI.refreshSheets();
     const st = { answers: [] };
     UI.sheet({
       title: L.name, icon: L.icon,
       render: (body) => {
         const i = st.answers.length, q = exam.questions[i];
         const ok = st.answers.filter((a, k) => a === exam.questions[k].answer).length;
-        body.append(h('p', { class: 'note', id: 'quiz-progress', 'aria-live': 'polite' }, `Pregunta ${i + 1} de ${exam.questions.length} · ✔ ${ok} · ✘ ${i - ok} · Apruebas con ${L.pass}. Cuesta ${MV.U.money(L.cost)} al terminar.`));
+        body.append(h('p', { class: 'note', id: 'quiz-progress', 'aria-live': 'polite' }, `Pregunta ${i + 1} de ${exam.questions.length} · ✔ ${ok} · ✘ ${i - ok} · Apruebas con ${L.pass}. Ya pagaste ${MV.U.money(L.cost)}: si cierras, cuenta como reprobado.`));
+        if (q.hint) body.append(h('p', { class: 'note', id: 'quiz-hint' }, '🚗 Te acuerdas de la clase de manejo: descartaste una respuesta.'));
         if (q.sign) { const pic = h('div', { class: 'quiz-sign' }); pic.innerHTML = UI.signSVG(q.sign); body.append(pic); }
         body.append(h('p', { class: 'hand quiz-q', id: 'quiz-q' }, q.q));
         const list = h('div', { class: 'choices' });
@@ -24,7 +31,8 @@
           st.answers.push(k);
           if (st.answers.length < exam.questions.length) { UI.refreshSheets(); return; }
           UI.closeSheets();
-          UI.execAction(action, { exam, answers: st.answers.slice() }, undefined, undefined, undefined, () => mistakesBox(exam, st.answers));
+          UI.execAction({ id: action.id + '_fin', icon: action.icon, run: (gg) => MV.sys.license.take(gg, kind, { exam, answers: st.answers.slice(), paid: true }) },
+            undefined, undefined, undefined, undefined, () => mistakesBox(exam, st.answers));
         } }, opt)));
         body.append(list);
       }

@@ -44,7 +44,7 @@
     const l = h('div', { class: 'list' });
     RT.RATES.forEach((r) => l.append(UI.row('🐷', r ? `Aportar ${Math.round(r * 100)} %` : 'No aportar', r ? (p.job ? `${U.money(Math.round((p.job.salary || 0) * r))} al año` : 'Se aporta cuando tienes trabajo') : 'Nada se descuenta del sueldo',
       rate === r ? '✓' : null, () => UI.runSystem('🐷', () => RT.setRate(g, r)), rate === r)));
-    if (!p.job && p.age >= RT.MIN_AGE && fund > 0) l.append(UI.row('🏖️', 'Retirarte con tu ahorro', `Pensión de ${U.money(P.total)} al año`, null, () => UI.confirm('¿Retirarte con tu ahorro?', () => UI.runSystem('🏖️', () => RT.retireWithSavings(g)), 'Retirarme')));
+    if (RT.canRetireIdle(p)) l.append(UI.row('🏖️', fund > 0 ? 'Retirarte con tu ahorro' : 'Jubilarte por tu carrera', `Pensión de ${U.money(P.total)} al año`, null, () => UI.confirm('¿Jubilarte?', () => UI.runSystem('🏖️', () => RT.retireWithSavings(g)), 'Retirarme')));
     if (fund > 0) l.append(UI.row('💸', 'Sacar el fondo (−30 %)', `Cobras ${U.money(Math.round(fund * 0.7))} ahora`, null, () => UI.confirm('¿Sacar el fondo? Pierdes el 30 %.', () => UI.runSystem('💸', () => RT.withdraw(g)), 'Sacar')));
     return h('div', null, title('Jubilación'), h('div', { id: 'pension-box' }, box, l));
   }
@@ -176,7 +176,7 @@
         items.forEach(({ J, m }) => {
           const t = MV.gt(J.titles[0], g.p.gender);
           const tried = m.ok && MV.sys.career.tried(g.p, J.id);
-          const sub = tried ? MV.sys.career.TRIED : m.ok ? `${J.sector}, ${U.money(J.pay[0])} al año` : 'Requiere: ' + m.why.join(', ');
+          const sub = tried ? MV.sys.career.TRIED : m.ok ? `${J.sector}, ${U.money(J.pay[0])} al año` : (J.type === 'part' && g.p.job && g.p.job.type !== 'part' ? `No se puede: tendrías que dejar tu puesto de ${MV.sys.career.title(g.p)}` : 'Requiere: ' + m.why.join(', '));
           list.append(UI.row(J.icon, t, sub, m.ok && !tried ? 'Postular' : '', () => {
             const r = MV.sys.career.apply(g, J.id);
             if (r) { UI.toast('🚫', t, r); return; }
@@ -199,7 +199,7 @@
           const m = MV.sys.career.meets(g, J);
           const mine = g.p.job && g.p.job.id === J.id;
           const tried = m.ok && !mine && MV.sys.career.tried(g.p, J.id);
-          list.append(UI.row(J.icon, J.sector, mine ? 'Ya es tu carrera' : tried ? MV.sys.career.TRIED : m.ok ? `Empiezas como ${MV.gt(J.titles[0], g.p.gender).toLowerCase()}` : 'Requiere: ' + m.why.join(', '), m.ok && !mine && !tried ? (J.id === 'politico' ? 'Postularte' : 'Probar') : '', () => {
+          list.append(UI.row(J.icon, J.sector, mine ? 'Ya es tu carrera' : tried ? MV.sys.career.TRIED : m.ok ? [`Empiezas como ${MV.gt(J.titles[0], g.p.gender).toLowerCase()}`, MV.sys.career.leaving(g)].filter(Boolean).join('. ') : 'Requiere: ' + m.why.join(', '), m.ok && !mine && !tried ? (J.id === 'politico' ? 'Postularte' : 'Probar') : '', () => {
             const r = MV.sys.career.audition(g, J.id);
             if (r) UI.runSystem(J.icon, () => r);
             else UI.flushQueue(() => UI.refreshSheets());

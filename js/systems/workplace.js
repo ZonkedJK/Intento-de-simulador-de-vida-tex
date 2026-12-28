@@ -39,10 +39,8 @@
         const r = MV.relOf(g, job.boss.id);
         if (r && r.type === 'jefe') { if (r.rel >= 80) r.type = 'amigo'; else MV.removeRel(g, job.boss.id); }
       }
-      (job.mates || []).forEach((m) => { // la pareja o el enemigo de la oficina siguen siéndolo
-        const r = MV.relOf(g, m.id);
-        if (r && r.type === 'companero') { if (r.rel > 60) r.type = 'amigo'; else MV.removeRel(g, m.id); }
-      });
+      // Los del equipo y los que conociste socializando. La pareja o el enemigo de la oficina siguen siéndolo.
+      MV.rels(g, 'companero', true).forEach(({ r, n }) => { if (r.rel >= 60) r.type = 'amigo'; else MV.removeRel(g, n.id); });
       job.boss = null;
       job.mates = [];
     },
@@ -86,6 +84,9 @@
       return J ? 2 * J.pay[J.pay.length - 1] : Infinity;
     },
     capSalary(g, s) { return Math.min(Math.round(s), workplace.salaryCap(g)); },
+
+    /** Sueldo al trasladarte: +30 % sin pasar el techo del puesto (ni bajarte el que ya tienes). */
+    movedSalary(g) { return Math.max(g.p.job.salary, workplace.capSalary(g, g.p.job.salary * 1.3)); },
 
     /** Suma a la chance de aumento según el carácter del jefe. */
     raiseMod(g) {
@@ -152,12 +153,13 @@
     },
 
     /** Traslado a otro país con +30 %: país y ciudad nuevos, jefe y compañeros nuevos. Pareja, hijos y bienes no cambian. */
-    move(g) {
+    move(g, to) {
       const p = g.p;
-      const k = U.pick(Object.keys(MV.COUNTRIES).filter((c) => c !== p.country)), C = MV.COUNTRIES[k];
+      const k = to || U.pick(Object.keys(MV.COUNTRIES).filter((c) => c !== p.country)), C = MV.COUNTRIES[k];
+      const salary = workplace.movedSalary(g);
       p.country = k;
       p.city = U.pick(C.cities);
-      p.job.salary = workplace.capSalary(g, p.job.salary * 1.3);
+      p.job.salary = salary;
       workplace.restaff(g);
       MV.fx.stat(g, 'happy', 5);
       MV.fx.stat(g, 'stress', 5);

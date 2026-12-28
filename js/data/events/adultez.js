@@ -132,9 +132,16 @@
     ] });
   ev({ id: 'oferta_exterior', age: [24, 55], when: H.job, icon: '🌎', title: 'Oferta internacional',
     ctx: (g) => ({ pais: U.pick(Object.keys(MV.COUNTRIES).filter((c) => c !== g.p.country)) }),
-    text: (g, ctx) => `Te ofrecen un puesto similar en ${MV.COUNTRIES[ctx.pais].name} ${MV.COUNTRIES[ctx.pais].flag} con 30% más de sueldo.`,
+    text: (g, ctx) => `Te ofrecen un puesto similar en ${MV.COUNTRIES[ctx.pais].name} ${MV.COUNTRIES[ctx.pais].flag}${g.p.job ? ` por ${U.money(MV.sys.workplace.movedSalary(g))} al año` : ''}.`,
     choices: [
-      { t: 'Aceptar y mudarme', eff: (g, ctx) => { const k = ctx.pais; const Cc = MV.COUNTRIES[k]; g.p.country = k; g.p.city = U.pick(Cc.cities); g.p.flags.emigro = true; if (g.p.job) g.p.job.salary = Math.round(g.p.job.salary * 1.3); MV.ach.unlock(g, 'emigrante'); MV.rels(g, ['amigo', 'companero']).forEach((x) => { x.r.rel = U.clamp(x.r.rel - 15, 0, 100); }); fx.stat(g, 'stress', 8); return `Te mudaste a ${g.p.city}, ${Cc.name}. Nueva vida, nuevo sueldo, nuevo idioma para equivocarte.`; } },
+      { t: 'Aceptar y mudarme', eff: (g, ctx) => {
+        g.p.flags.emigro = true; MV.ach.unlock(g, 'emigrante');
+        MV.rels(g, ['amigo', 'companero']).forEach((x) => { x.r.rel = U.clamp(x.r.rel - 15, 0, 100); });
+        fx.stat(g, 'stress', 3);
+        if (g.p.job) return MV.sys.workplace.move(g, ctx.pais);
+        const Cc = MV.COUNTRIES[ctx.pais]; g.p.country = ctx.pais; g.p.city = U.pick(Cc.cities);
+        return `Te mudaste a ${g.p.city}, ${Cc.name}. Nueva vida, nuevo idioma para equivocarte.`;
+      } },
       { t: 'Rechazar', eff: { msg: 'Rechazaste la oferta. Te quedas cerca de los tuyos (y de tu panadería favorita).' } }
     ] });
   ev({ id: 'hijo_dibujo', age: [20, 70], when: H.has('hijo', (n) => n.age >= 3 && n.age <= 9), target: H.rel('hijo', (n) => n.age >= 3 && n.age <= 9), icon: '🖍️', text: '{t} te dibujó como un monstruo con colmillos y cuchillos. Dice que es "un retrato de la familia".', auto: { happy: 2, rel: 3 } });
@@ -261,7 +268,7 @@
   ev({ id: 'mafia_invitacion', age: [18, 55], when: (g) => g.p.skills.crimen >= 20 && (!g.p.job || g.p.job.id !== 'mafia') && !g.p.prison, icon: '🕴️', scene: 'ciudad', title: 'Una invitación muy insistente',
     text: 'Un señor de traje y anillo dorado te invita a "trabajar para la familia". Tu fama en la calle llegó lejos.',
     choices: [
-      { t: 'Aceptar', eff: (g) => { C().hire(g, MV.FAME.mafia); fx.stat(g, 'karma', -8); return 'Ahora trabajas para la familia. El seguro médico es raro, pero el sueldo es bueno.'; } },
+      { t: 'Aceptar', sub: (g) => C().leaving(g), eff: (g) => { C().hire(g, MV.FAME.mafia); fx.stat(g, 'karma', -8); return 'Ahora trabajas para la familia. El seguro médico es raro, pero el sueldo es bueno.'; } },
       { t: 'Rechazar con respeto', eff: { msg: 'Rechazaste con respeto. Te dio una palmada en la mejilla. Aún no sabes si fue una amenaza.' } },
       { t: 'Denunciarlo a la policía', eff: (g) => { fx.stat(g, 'karma', 6); MV.EV.later(g, 'venganza_mafia', U.int(1, 4)); return 'Lo denunciaste. La policía tomó nota. La familia también.'; } }
     ] });

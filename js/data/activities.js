@@ -62,11 +62,11 @@
     run: (g, k) => MV.sys.wellbeing.hobby(g, k) });
   A({ id: 'clases', cat: 'mente', icon: '🧑‍🏫', label: 'Tomar una clase', sub: '$200 · baile, idiomas, manejo o cocina', minAge: 10, limit: 2, when: (g) => g.p.money >= 200,
     opts: () => [{ id: 'baile', icon: '💃', label: 'Baile', sub: '+carisma, +deporte' }, { id: 'idiomas', icon: '🗣️', label: 'Idiomas', sub: '+idiomas' },
-      { id: 'manejo', icon: '🚗', label: 'Manejo', sub: 'Para no chocar el primer día' }, { id: 'cocina', icon: '👨‍🍳', label: 'Cocina', sub: '+cocina, +salud' }],
+      { id: 'manejo', icon: '🚗', label: 'Manejo', sub: 'Pista en 3 preguntas del próximo examen de conducir' }, { id: 'cocina', icon: '👨‍🍳', label: 'Cocina', sub: '+cocina, +salud' }],
     run: (g, k) => { fx.money(g, -200);
       if (k === 'baile') { fx.skill(g, 'carisma', 2); fx.skill(g, 'deporte', 1); fx.stat(g, 'happy', 3); return U.pick(['Aprendiste salsa. Pisaste a tu pareja de baile 11 veces, pero con ritmo.', 'Fuiste a clase de tango. El profesor dijo que "tienes actitud". No dijo nada del talento.']); }
       if (k === 'idiomas') { fx.skill(g, 'idiomas', 4); return U.pick(['Clase de italiano: ya sabes pedir una pizza y quejarte de ella.', 'Clase de japonés: aprendiste a decir "gracias" y "perdón". Lo básico para sobrevivir.']); }
-      if (k === 'manejo') { fx.stat(g, 'smarts', 1); fx.stat(g, 'stress', -1); return g.p.age < 16 ? 'Te dejaron manejar en un estacionamiento vacío. Le diste a un cono. El cono se lo merecía.' : U.pick(['Practicaste estacionar en paralelo. A la sexta, salió.', 'Tu instructor frenó con su pedal 14 veces. Dice que vas mejorando.']); }
+      if (k === 'manejo') { if (!MV.sys.license.has(g, 'auto')) g.p.flags.driveHint = true; fx.stat(g, 'smarts', 1); fx.stat(g, 'stress', -1); return g.p.age < 16 ? 'Te dejaron manejar en un estacionamiento vacío. Le diste a un cono. El cono se lo merecía.' : U.pick(['Practicaste estacionar en paralelo. A la sexta, salió.', 'Tu instructor frenó con su pedal 14 veces. Dice que vas mejorando.']); }
       fx.skill(g, 'cocina', 4); fx.stat(g, 'health', 1); return U.pick(['Aprendiste a hacer pasta casera. Tu cocina parece una nevada de harina.', 'Hiciste tu primer flan sin que se desarme. Casi lloras.']); } });
   A({ id: 'museo', cat: 'mente', icon: '🏛️', label: 'Ir a un museo', sub: '$20 · +inteligencia, +arte', minAge: 6, limit: 1, when: (g) => g.p.money >= 20,
     run: (g) => { fx.money(g, -20); fx.stat(g, 'smarts', U.int(1, 3)); fx.skill(g, 'arte', 1);
@@ -341,7 +341,7 @@
   // Licencias: examen de preguntas (hoja propia en la interfaz; sin respuestas, se simula).
   Object.keys(MV.LICENSES).forEach((kind) => {
     const L = MV.LICENSES[kind];
-    A({ id: 'lic_' + kind, cat: 'tramites', icon: L.icon, label: L.label, sub: `${U.money(L.cost)} · examen de ${L.n} preguntas`, minAge: L.minAge, limit: 2, ui: 'quiz', license: kind,
+    A({ id: 'lic_' + kind, cat: 'tramites', icon: L.icon, label: L.label, sub: `${U.money(L.cost)} al empezar · ${L.n} preguntas · cerrarlo a mitad es reprobar`, minAge: L.minAge, limit: 2, ui: 'quiz', license: kind,
       when: (g) => !g.p.prison && !MV.sys.license.has(g, kind) && (!L.requires || MV.sys.license.has(g, L.requires)),
       check: (g) => { const c = MV.sys.license.canTake(g, kind); return c.ok ? null : `No puedes rendir: ${c.why.join(', ').toLowerCase()}.`; },
       run: (g, o) => MV.sys.license.take(g, kind, o) });

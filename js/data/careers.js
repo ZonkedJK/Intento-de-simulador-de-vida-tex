@@ -54,7 +54,7 @@
   J('electricista', 'Oficios', '⚡', ['Ayudante de electricista', 'Electricista', 'Contratista eléctrico|Contratista eléctrica'], [17000, 34000, 62000], { tech: ['electricidad'] }, { stress: 3 });
   J('webdev', 'Tecnología', '🖥️', ['Desarrollador web junior|Desarrolladora web junior', 'Desarrollador web|Desarrolladora web', 'Líder técnico|Líder técnica'], [26000, 46000, 78000], { tech: ['programacion'], alt: (g) => g.p.skills.programacion >= 55 }, { stress: 5, skillUp: 'programacion' });
   J('controlador', 'Aeropuerto', '🛫', ['Controlador aéreo en práctica|Controladora aérea en práctica', 'Controlador aéreo|Controladora aérea', 'Jefe de torre|Jefa de torre'], [38000, 70000, 105000], { tech: ['aviacion'], smarts: 65 }, { stress: 9 });
-  J('piloto', 'Aviación', '✈️', ['Copiloto', 'Piloto', 'Comandante de vuelo'], [52000, 98000, 165000], { tech: ['aviacion'], health: 70, smarts: 50, clean: true }, { stress: 6 });
+  J('piloto', 'Aviación', '✈️', ['Copiloto', 'Piloto', 'Comandante de vuelo'], [68000, 125000, 260000], { tech: ['aviacion'], health: 70, smarts: 50, clean: true }, { stress: 6 });
 
   // — Universitarios —
   J('medico', 'Medicina', '🩺', ['Médico residente|Médica residente', 'Médico|Médica', 'Médico especialista|Médica especialista', 'Jefe de servicio|Jefa de servicio', 'Director médico|Directora médica'], [32000, 62000, 98000, 150000, 220000], { major: ['medicina'] }, { stress: 8 });
@@ -86,10 +86,10 @@
   J('comentarista', 'Televisión deportiva', '🎙️', ['Comentarista deportivo|Comentarista deportiva', 'Analista estrella de TV', 'Voz oficial del Mundial'], [45000, 220000, 700000], { edu: 'secundaria', skill: { carisma: 55 }, major: ['periodismo'], alt: (g) => !!g.p.flags.exAtleta && g.p.fame >= 30 }, { stress: 4, skillUp: 'carisma' });
 
   // — Posgrado —
-  J('cirujano', 'Cirugía', '🔪', ['Cirujano|Cirujana', 'Cirujano jefe|Cirujana jefa', 'Eminencia de la cirugía'], [160000, 260000, 420000], { major: ['medicina'], post: true, smarts: 70 }, { stress: 9 });
-  J('juez', 'Poder Judicial', '👨‍⚖️', ['Juez|Jueza', 'Juez de cámara|Jueza de cámara', 'Juez de la Corte Suprema|Jueza de la Corte Suprema'], [120000, 175000, 265000], { major: ['derecho'], post: true, smarts: 65, clean: true, age: 35 }, { stress: 6 });
+  J('cirujano', 'Cirugía', '🔪', ['Cirujano|Cirujana', 'Cirujano jefe|Cirujana jefa', 'Eminencia de la cirugía'], [160000, 260000, 420000], { major: ['medicina'], postType: 'especialidad', smarts: 70 }, { stress: 9 });
+  J('juez', 'Poder Judicial', '👨‍⚖️', ['Juez|Jueza', 'Juez de cámara|Jueza de cámara', 'Juez de la Corte Suprema|Jueza de la Corte Suprema'], [120000, 175000, 265000], { major: ['derecho'], postAny: ['master', 'doctorado'], smarts: 65, clean: true, age: 35 }, { stress: 6 });
   J('profesor', 'Universidad', '🎓', ['Profesor adjunto|Profesora adjunta', 'Profesor titular|Profesora titular', 'Decano|Decana'], [40000, 72000, 125000], { postType: 'doctorado' }, { stress: 4 });
-  J('astronauta', 'Agencia espacial', '🚀', ['Candidato a astronauta|Candidata a astronauta', 'Astronauta', 'Comandante de misión'], [72000, 125000, 210000], { major: ['ingenieria', 'biologia', 'medicina', 'informatica'], post: true, smarts: 85, health: 80, maxAge: 50 }, { stress: 8 });
+  J('astronauta', 'Agencia espacial', '🚀', ['Candidato a astronauta|Candidata a astronauta', 'Astronauta', 'Comandante de misión'], [72000, 125000, 210000], { major: ['ingenieria', 'biologia', 'medicina', 'informatica'], postAny: ['master', 'doctorado', 'especialidad'], smarts: 85, health: 80, maxAge: 50 }, { stress: 8 });
 
   // — Medio tiempo (14+) —
   const PART = [];
